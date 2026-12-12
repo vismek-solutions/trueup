@@ -60,6 +60,14 @@ What you get: dead code, dependency and catalog hygiene, cycles, leaked private 
 
 What you do not: health, security, feature flags and semantic similarity are separate fallow commands, and this runner does not call them.
 
+With no command given, the runner fetches fallow 3.57.0 through npx. That is the version it was checked against, and each trueup release moves it forward. A project that installs fallow itself points the runner at its own copy:
+
+```ts
+fallowRunner({ command: ["node_modules/.bin/fallow"] })
+```
+
+fallow stamps its output with a schema number, which changes when the shape of its findings may have changed. The runner reads schemas 9 to 13. On any other it fails the run with the schema it saw, rather than guess at fields it was never written against.
+
 Some of fallow's rules ship switched **off**. A category resting on one of those still appears in fallow's output, empty, and an empty category prints the same way as a clean one. So the fallow runner reads fallow's own resolved config, and fails when a category it consumes rests on a rule that is off:
 
 ```

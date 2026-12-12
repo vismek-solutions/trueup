@@ -1,11 +1,11 @@
 import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import type { Severity } from "../ports/severity.ts";
-import { createOffsetReader, type OffsetOf } from "./source-offset.ts";
+import { clonesIn, type FindingInput } from "./fallow-clones.ts";
+import { createOffsetReader } from "./source-offset.ts";
 import { absoluteIn, numberOf, objectOf, stringOf } from "./tool-output.ts";
 import { jsonRunner, readToolJson } from "./tool-process.ts";
 
-// 10 only added a policy rule kind, so every field read here is the same in both
-const FALLOW_CHECK_SCHEMAS: ReadonlySet<unknown> = new Set([9, 10]);
+const FALLOW_CHECK_SCHEMAS: ReadonlySet<unknown> = new Set([9, 10, 11, 12, 13]);
 
 const FALLOW_CATEGORY_RULES: Readonly<Record<string, string>> = {
   unused_files: "unused-files",
@@ -78,42 +78,68 @@ export interface FallowRunnerOptions {
   readonly severity?: Severity | undefined;
 }
 
-interface RawFinding {
+interface RawSite {
   readonly path?: unknown;
   readonly line?: unknown;
   readonly col?: unknown;
-  readonly export_name?: unknown;
-  readonly name?: unknown;
-  readonly cycle?: unknown;
 }
 
-interface RawInstance {
-  readonly file?: unknown;
-  readonly start_line?: unknown;
-  readonly start_col?: unknown;
-}
-
-interface RawGroup {
-  readonly instances?: unknown;
-  readonly line_count?: unknown;
-  readonly fingerprint?: unknown;
+interface RawFinding extends RawSite, Readonly<Record<string, unknown>> {
+  readonly files?: unknown;
+  readonly member_name?: unknown;
+  readonly parent_name?: unknown;
 }
 
 type Payload =
   | { readonly kind: "payload"; readonly check: Record<string, unknown>; readonly dupes: unknown }
   | { readonly kind: "failed"; readonly reason: string };
 
-interface FindingInput {
-  readonly root: string;
-  readonly offsetOf: OffsetOf;
-  readonly severity: Severity;
-}
+const SUBJECT_FIELDS = [
+  "export_name",
+  "package_name",
+  "entry_name",
+  "raw_key",
+  "catalog_name",
+  "url",
+  "directive",
+  "rule_id",
+] as const;
 
-const describe = (category: string, raw: RawFinding): string => {
-  const cycle = Array.isArray(raw.cycle) ? raw.cycle.join(" -> ") : null;
-  const subject = stringOf(raw.export_name) ?? stringOf(raw.name) ?? cycle ?? stringOf(raw.path) ?? "";
+const SITE_LISTS = ["locations", "imported_from"] as const;
+
+const subjectOf = (raw: RawFinding): string => {
+  if (Array.isArray(raw.files)) return raw.files.join(" -> ");
+
+  const member = stringOf(raw.member_name);
+  if (member !== null) {
+    const parent = stringOf(raw.parent_name);
+    return parent === null ? member : `${parent}.${member}`;
+  }
+
+  const named = SUBJECT_FIELDS.map((field) => stringOf(raw[field])).find((name) => name !== null);
+  return named ?? stringOf(raw.path) ?? "";
+};
+
+const sitesOf = (raw: RawFinding): readonly RawSite[] => {
+  const listed = SITE_LISTS.map((field) => raw[field]).find(Array.isArray);
+  if (listed !== undefined) return listed as readonly RawSite[];
+
+  const first = Array.isArray(raw.files) ? raw.files[0] : undefined;
+  return [{ path: raw.path ?? first, line: raw.line, col: raw.col }];
+};
+
+const siteName = (site: RawSite): string | null => {
+  const path = stringOf(site.path);
+  const line = numberOf(site.line);
+  return path === null || line === null ? null : `${path}:${line}`;
+};
+
+const describe = (category: string, raw: RawFinding, elsewhere: readonly RawSite[]): string => {
+  const subject = subjectOf(raw);
   const what = category.replaceAll("_", " ");
-  return subject === "" ? what : `${what}: ${subject}`;
+  const described = subject === "" ? what : `${what}: ${subject}`;
+  const others = elsewhere.map(siteName).filter((name) => name !== null);
+  return others.length === 0 ? described : `${described}, also at ${others.join(" · ")}`;
 };
 
 const readPayload = (report: Record<string, unknown>): Payload => {
@@ -136,13 +162,14 @@ const findingOf = (
   raw: RawFinding,
   { root, offsetOf, severity }: FindingInput,
 ): RunnerFinding => {
-  const path = absoluteIn(root, stringOf(raw.path));
-  const line = numberOf(raw.line);
-  const column = numberOf(raw.col) ?? 0;
+  const [site = {}, ...elsewhere] = sitesOf(raw);
+  const path = absoluteIn(root, stringOf(site.path));
+  const line = numberOf(site.line);
+  const column = numberOf(site.col) ?? 0;
 
   return {
     category,
-    message: describe(category, raw),
+    message: describe(category, raw, elsewhere),
     file: path,
     start: path === null || line === null ? null : offsetOf(path, line, column),
     severity,
@@ -160,48 +187,6 @@ const findingsIn = (
     : null;
 };
 
-const DUPLICATION_CATEGORY = "code_duplication";
-
-const placeOf = (raw: RawInstance): string | null => {
-  const file = stringOf(raw.file);
-  const line = numberOf(raw.start_line);
-  return file === null || line === null ? null : `${file}:${line}`;
-};
-
-const cloneFindings = (group: RawGroup, input: FindingInput): readonly RunnerFinding[] => {
-  const instances: readonly RawInstance[] = Array.isArray(group.instances) ? group.instances : [];
-  const places = instances.map(placeOf);
-  if (places.filter((place) => place !== null).length < 2) return [];
-
-  const lines = numberOf(group.line_count) ?? 0;
-  const fingerprint = stringOf(group.fingerprint) ?? places.join("|");
-
-  return instances.flatMap((instance, at) => {
-    const path = absoluteIn(input.root, stringOf(instance.file));
-    const line = numberOf(instance.start_line);
-    if (path === null || line === null) return [];
-
-    const elsewhere = places.filter((place, other) => other !== at && place !== null);
-    return [
-      {
-        category: DUPLICATION_CATEGORY,
-        message: `${lines} lines written the same way at ${elsewhere.join(" · ")}`,
-        file: path,
-        start: input.offsetOf(path, line, numberOf(instance.start_col) ?? 0),
-        severity: input.severity,
-        group: fingerprint,
-      },
-    ];
-  });
-};
-
-const clonesIn = (dupes: unknown, input: FindingInput): readonly RunnerFinding[] | null => {
-  if (dupes === null || typeof dupes !== "object") return null;
-
-  const groups = (dupes as { clone_groups?: unknown }).clone_groups;
-  return Array.isArray(groups) ? groups.flatMap((group) => cloneFindings(group as RawGroup, input)) : null;
-};
-
 const duplicationArgs = ({ mode, minLines, minTokens }: FallowDuplicationOptions): string[] => [
   ...(mode === undefined ? [] : ["--dupes-mode", mode]),
   ...(minLines === undefined ? [] : ["--dupes-min-lines", String(minLines)]),
@@ -209,7 +194,7 @@ const duplicationArgs = ({ mode, minLines, minTokens }: FallowDuplicationOptions
 ];
 
 export function fallowRunner(options: FallowRunnerOptions = {}): Runner {
-  const command = options.command ?? ["npx", "--yes", "fallow@latest"];
+  const command = options.command ?? ["npx", "--yes", "fallow@3.57.0"];
   const categories = options.categories ?? [...DEFAULT_FALLOW_CATEGORIES];
   const severity = options.severity ?? "error";
   const duplication = options.duplication;
