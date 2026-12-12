@@ -10,6 +10,7 @@
 - A dependency finding from fallow names the package rather than the package.json it sits in, and an unlisted dependency is placed at the file that imports it.
 - An unused enum or class member from fallow names the member under its parent, such as Color.Blue, rather than repeating the file path.
 - A fallow finding that names nothing but its file, such as an unused file, no longer repeats the path in its message. The message is part of the baseline key, so an accepted finding of that kind reports as new until it is accepted again.
+- A fallow finding keeps the severity fallow gave it, so a rule fallow reports as a warning, such as dev-dependencies-in-production, prints as a warning rather than an error. The runner's severity option still overrides fallow for every finding when it is set.
 
 ### Changed
 

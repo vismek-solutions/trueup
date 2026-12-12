@@ -88,6 +88,7 @@ interface RawFinding extends RawSite, Readonly<Record<string, unknown>> {
   readonly files?: unknown;
   readonly member_name?: unknown;
   readonly parent_name?: unknown;
+  readonly effective_severity?: unknown;
 }
 
 type Payload =
@@ -127,6 +128,8 @@ const sitesOf = (raw: RawFinding): readonly RawSite[] => {
   const first = Array.isArray(raw.files) ? raw.files[0] : undefined;
   return [{ path: raw.path ?? first, line: raw.line, col: raw.col }];
 };
+
+const severityOf = (raw: unknown): Severity => (raw === "warn" ? "warning" : "error");
 
 const siteName = (site: RawSite): string | null => {
   const path = stringOf(site.path);
@@ -172,7 +175,7 @@ const findingOf = (
     message: describe(category, raw, elsewhere),
     file: path,
     start: path === null || line === null ? null : offsetOf(path, line, column),
-    severity,
+    severity: severity ?? severityOf(raw.effective_severity),
   };
 };
 
@@ -196,7 +199,7 @@ const duplicationArgs = ({ mode, minLines, minTokens }: FallowDuplicationOptions
 export function fallowRunner(options: FallowRunnerOptions = {}): Runner {
   const command = options.command ?? ["npx", "--yes", "fallow@3.57.0"];
   const categories = options.categories ?? [...DEFAULT_FALLOW_CATEGORIES];
-  const severity = options.severity ?? "error";
+  const severity = options.severity;
   const duplication = options.duplication;
   const extra = duplication === undefined ? [] : duplicationArgs(duplication);
 

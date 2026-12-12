@@ -51,7 +51,9 @@ const check = {
       ],
     },
   ],
-  unused_dependencies: [{ package_name: "left-pad", location: "dependencies", path: "package.json", line: 7 }],
+  unused_dependencies: [
+    { package_name: "left-pad", location: "dependencies", path: "package.json", line: 7, effective_severity: "warn" },
+  ],
   unlisted_dependencies: [{ package_name: "chalk", imported_from: [{ path: "src/engine/runner.ts", line: 1, col: 0 }] }],
   unused_enum_members: [
     { path: "src/domain/thing.ts", parent_name: "Color", member_name: "Blue", kind: "enum_member", line: 1, col: 13 },

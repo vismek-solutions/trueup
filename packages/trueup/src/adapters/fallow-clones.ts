@@ -6,7 +6,7 @@ import { absoluteIn, numberOf, stringOf } from "./tool-output.ts";
 export interface FindingInput {
   readonly root: string;
   readonly offsetOf: OffsetOf;
-  readonly severity: Severity;
+  readonly severity: Severity | undefined;
 }
 
 interface RawInstance {
@@ -49,7 +49,7 @@ const cloneFindings = (group: RawGroup, input: FindingInput): readonly RunnerFin
         message: `${lines} lines written the same way at ${elsewhere.join(" · ")}`,
         file: path,
         start: input.offsetOf(path, line, numberOf(instance.start_col) ?? 0),
-        severity: input.severity,
+        severity: input.severity ?? "error",
         group: fingerprint,
       },
     ];

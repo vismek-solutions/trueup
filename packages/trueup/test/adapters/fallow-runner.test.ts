@@ -92,6 +92,20 @@ describe("reading a delegated tool's output", () => {
     ]);
   });
 
+  it("keeps the severity fallow gave each finding, unless the runner was given one", async () => {
+    const severities = async (severity?: "error") =>
+      findingsOf(
+        await fallowRunner({
+          command: ["node", TOOL, "ok"],
+          categories: ["unused_exports", "unused_dependencies"],
+          severity,
+        }).run(ROOT),
+      ).map((finding) => finding.severity);
+
+    expect(await severities(), "fallow's own").toEqual(["error", "warning"]);
+    expect(await severities("error"), "the runner's").toEqual(["error", "error"]);
+  });
+
   it("names the category alone when the entry names no subject to hang it on", async () => {
     expect(findingsOf(await runWith("ok", ["a_category_fallow_added"]))).toEqual([
       {
