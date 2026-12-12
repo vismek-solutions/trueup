@@ -117,7 +117,7 @@ const subjectOf = (raw: RawFinding): string => {
   }
 
   const named = SUBJECT_FIELDS.map((field) => stringOf(raw[field])).find((name) => name !== null);
-  return named ?? stringOf(raw.path) ?? "";
+  return named ?? "";
 };
 
 const sitesOf = (raw: RawFinding): readonly RawSite[] => {

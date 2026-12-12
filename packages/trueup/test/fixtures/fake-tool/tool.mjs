@@ -56,6 +56,9 @@ const check = {
   unused_enum_members: [
     { path: "src/domain/thing.ts", parent_name: "Color", member_name: "Blue", kind: "enum_member", line: 1, col: 13 },
   ],
+  mixed_client_server_barrels: [
+    { path: "src/domain/thing.ts", client_origin: "src/a.ts", server_origin: "src/b.ts", line: 1, col: 0 },
+  ],
   a_category_fallow_added: [{}],
   unused_types: [
     { export_name: "Placeless", line: 4, col: 2 },

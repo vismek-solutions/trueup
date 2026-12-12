@@ -9,6 +9,7 @@
 - A duplicate export from fallow is placed at its first location and names the others. It used to carry no file.
 - A dependency finding from fallow names the package rather than the package.json it sits in, and an unlisted dependency is placed at the file that imports it.
 - An unused enum or class member from fallow names the member under its parent, such as Color.Blue, rather than repeating the file path.
+- A fallow finding that names nothing but its file, such as an unused file, no longer repeats the path in its message. The message is part of the baseline key, so an accepted finding of that kind reports as new until it is accepted again.
 
 ### Changed
 

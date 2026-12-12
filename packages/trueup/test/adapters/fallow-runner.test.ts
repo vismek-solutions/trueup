@@ -87,6 +87,9 @@ describe("reading a delegated tool's output", () => {
     expect(await found("unused_enum_members"), "a member, under its parent").toEqual([
       { message: "unused enum members: Color.Blue", file: thing, start: 13 },
     ]);
+    expect(await found("mixed_client_server_barrels"), "a file alone, without repeating its path").toEqual([
+      { message: "mixed client server barrels", file: thing, start: 0 },
+    ]);
   });
 
   it("names the category alone when the entry names no subject to hang it on", async () => {
