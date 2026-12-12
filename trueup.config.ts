@@ -50,6 +50,7 @@ export default defineConfig({
   command: "node ./packages/trueup/bin/trueup.js",
   maxFilesPerDirectory: 12,
   duplication: 60,
+  deferAtWrite: ["no-declaration-is-written-twice"],
   readerships: true,
   colocation: true,
   testInternals: true,
