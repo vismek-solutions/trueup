@@ -60,6 +60,30 @@ What you get: dead code, dependency and catalog hygiene, cycles, leaked private 
 
 What you do not: health, security, feature flags and semantic similarity are separate fallow commands, and this runner does not call them.
 
+With no command given, the runner fetches fallow 3.57.0 through npx. That is the version it was checked against, and each trueup release moves it forward. A project that installs fallow itself points the runner at its own copy:
+
+```ts
+fallowRunner({ command: ["node_modules/.bin/fallow"] })
+```
+
+fallow stamps its output with a schema number, which changes when the shape of its findings may have changed. The runner reads schemas 9 to 13. On any other it fails the run with the schema it saw, rather than guess at fields it was never written against.
+
+fallow finds dead files by walking out from your project's entry points, and nothing tells it that your rulebook is one. So the rulebook, and any rule file it imports, come back as unused:
+
+```
+fallow/unused_files                         2 errors
+    rules/no-console.ts  unused files
+    trueup.config.ts  unused files
+```
+
+Name the rulebook as a support entry in fallow's own config, the place for tooling files that never run in production:
+
+```json
+{ "supportEntry": ["trueup.config.ts"] }
+```
+
+The list adds to the entry points fallow finds by itself. Use supportEntry rather than entry. Under entry, fallow counts the rulebook as production code, and reports trueup in your devDependencies as a dev dependency used in production.
+
 Some of fallow's rules ship switched **off**. A category resting on one of those still appears in fallow's output, empty, and an empty category prints the same way as a clean one. So the fallow runner reads fallow's own resolved config, and fails when a category it consumes rests on a rule that is off:
 
 ```

@@ -57,11 +57,53 @@ describe("reading a delegated tool's output", () => {
     ]);
   });
 
-  it("describes a cycle by its members", async () => {
-    const outcome = await runWith("ok", ["circular_dependencies"]);
-    expect(outcome.kind === "findings" && outcome.findings[0]?.message).toBe(
-      "circular dependencies: a.ts -> b.ts",
-    );
+  it("gives every finding shape fallow prints a file and the subject it is about", async () => {
+    const found = async (category: string) =>
+      findingsOf(await runWith("ok", [category])).map(({ message, file, start }) => ({ message, file, start }));
+    const runner = join(ROOT, "src/engine/runner.ts");
+    const thing = join(ROOT, "src/domain/thing.ts");
+
+    expect(await found("circular_dependencies"), "a cycle, from its files").toEqual([
+      {
+        message: "circular dependencies: src/engine/runner.ts -> src/domain/thing.ts",
+        file: runner,
+        start: 9,
+      },
+      {
+        message: "circular dependencies: src/domain/thing.ts -> src/engine/runner.ts",
+        file: thing,
+        start: 13,
+      },
+    ]);
+    expect(await found("duplicate_exports"), "a duplicate export, from its locations").toEqual([
+      { message: "duplicate exports: thing, also at src/engine/runner.ts:3", file: thing, start: 13 },
+    ]);
+    expect(await found("unused_dependencies"), "a dependency, by its package").toEqual([
+      { message: "unused dependencies: left-pad", file: join(ROOT, "package.json"), start: null },
+    ]);
+    expect(await found("unlisted_dependencies"), "an unlisted dependency, at its import").toEqual([
+      { message: "unlisted dependencies: chalk", file: runner, start: 0 },
+    ]);
+    expect(await found("unused_enum_members"), "a member, under its parent").toEqual([
+      { message: "unused enum members: Color.Blue", file: thing, start: 13 },
+    ]);
+    expect(await found("mixed_client_server_barrels"), "a file alone, without repeating its path").toEqual([
+      { message: "mixed client server barrels", file: thing, start: 0 },
+    ]);
+  });
+
+  it("keeps the severity fallow gave each finding, unless the runner was given one", async () => {
+    const severities = async (severity?: "error") =>
+      findingsOf(
+        await fallowRunner({
+          command: ["node", TOOL, "ok"],
+          categories: ["unused_exports", "unused_dependencies"],
+          severity,
+        }).run(ROOT),
+      ).map((finding) => finding.severity);
+
+    expect(await severities(), "fallow's own").toEqual(["error", "warning"]);
+    expect(await severities("error"), "the runner's").toEqual(["error", "error"]);
   });
 
   it("names the category alone when the entry names no subject to hang it on", async () => {
@@ -277,10 +319,14 @@ describe("refusing to trust a delegated tool", () => {
   });
 
   it("reads the check schemas it was written against and fails on any other", async () => {
-    const ten = await runWith("ok", ["unused_exports"]);
-    expect(findingsOf(await runWith("schema-9", ["unused_exports"])), "schema 9").toEqual(findingsOf(ten));
-    expect(findingsOf(ten), "schema 10").toHaveLength(1);
-    expect(reasonOf(await runWith("old-schema"))).toContain("check schema 1 is not one of the expected 9, 10");
+    const thirteen = await runWith("ok", ["unused_exports"]);
+    expect(findingsOf(await runWith("schema-9", ["unused_exports"])), "schema 9").toEqual(
+      findingsOf(thirteen),
+    );
+    expect(findingsOf(thirteen), "schema 13").toHaveLength(1);
+    expect(reasonOf(await runWith("old-schema"))).toContain(
+      "check schema 1 is not one of the expected 9, 10, 11, 12, 13",
+    );
   });
 
   it("fails when the output carries no check section", async () => {

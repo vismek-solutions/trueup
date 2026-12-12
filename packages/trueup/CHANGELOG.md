@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.11.2
+
+### Fixed
+
+- The fallow runner reads fallow 3.43.0 and later, which mark their check output as schema 11, 12 or 13. The runner refused anything but 9 and 10, so a run with the default command failed on every current fallow release. The fields it reads are the same in all five.
+- A cycle from fallow names the file it starts in. It used to carry no file, so every cycle printed the same bare line and a project with many cycles saw them as one.
+- A duplicate export from fallow is placed at its first location and names the others. It used to carry no file.
+- A dependency finding from fallow names the package rather than the package.json it sits in, and an unlisted dependency is placed at the file that imports it.
+- An unused enum or class member from fallow names the member under its parent, such as Color.Blue, rather than repeating the file path.
+- A fallow finding that names nothing but its file, such as an unused file, no longer repeats the path in its message. The message is part of the baseline key, so an accepted finding of that kind reports as new until it is accepted again.
+- A fallow finding keeps the severity fallow gave it, so a rule fallow reports as a warning, such as dev-dependencies-in-production, prints as a warning rather than an error. The runner's severity option still overrides fallow for every finding when it is set.
+
+### Changed
+
+- The fallow runner's default command runs fallow 3.57.0 instead of the latest release, so a new fallow schema no longer breaks a project that set no command. Each trueup release moves the pin.
+
 ## 0.11.1
 
 ### Fixed

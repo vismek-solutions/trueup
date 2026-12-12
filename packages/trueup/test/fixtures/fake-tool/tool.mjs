@@ -34,19 +34,42 @@ if (mode === "old-schema") {
   process.exit(0);
 }
 
+// entries keep the field shapes fallow 3.57.0 printed for a throwaway project, moved onto this fixture's files
 const check = {
-  schema_version: mode === "schema-9" ? 9 : 10,
+  schema_version: mode === "schema-9" ? 9 : 13,
   unused_exports: [{ path: "src/engine/runner.ts", export_name: "run", line: 3, col: 13 }],
-  circular_dependencies: [{ cycle: ["a.ts", "b.ts"] }],
+  circular_dependencies: [
+    { files: ["src/engine/runner.ts", "src/domain/thing.ts"], length: 2, line: 1, col: 9 },
+    { files: ["src/domain/thing.ts", "src/engine/runner.ts"], length: 2, line: 1, col: 13 },
+  ],
+  duplicate_exports: [
+    {
+      export_name: "thing",
+      locations: [
+        { path: "src/domain/thing.ts", line: 1, col: 13 },
+        { path: "src/engine/runner.ts", line: 3, col: 13 },
+      ],
+    },
+  ],
+  unused_dependencies: [
+    { package_name: "left-pad", location: "dependencies", path: "package.json", line: 7, effective_severity: "warn" },
+  ],
+  unlisted_dependencies: [{ package_name: "chalk", imported_from: [{ path: "src/engine/runner.ts", line: 1, col: 0 }] }],
+  unused_enum_members: [
+    { path: "src/domain/thing.ts", parent_name: "Color", member_name: "Blue", kind: "enum_member", line: 1, col: 13 },
+  ],
+  mixed_client_server_barrels: [
+    { path: "src/domain/thing.ts", client_origin: "src/a.ts", server_origin: "src/b.ts", line: 1, col: 0 },
+  ],
   a_category_fallow_added: [{}],
   unused_types: [
-    { name: "Placeless", line: 4, col: 2 },
-    { path: "src/engine/runner.ts", name: "Lineless", col: 2 },
+    { export_name: "Placeless", line: 4, col: 2 },
+    { path: "src/engine/runner.ts", export_name: "Lineless", col: 2 },
   ],
 };
 
 if (mode === "argv") {
-  const seen = process.argv.slice(3).map((arg) => ({ name: arg }));
+  const seen = process.argv.slice(3).map((arg) => ({ export_name: arg }));
   const said = { check: { ...check, unused_exports: seen }, dupes: { clone_groups: [] } };
   process.stdout.write(JSON.stringify(said));
   process.exit(0);
