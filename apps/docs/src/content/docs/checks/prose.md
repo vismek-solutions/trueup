@@ -127,6 +127,12 @@ no-prose-is-assembled-from-parts            1 error
 
 Name the modules rather than the whole tree. A string holding a path, a glob or a class name is passed over already, and so is anything under four words. The layout of your own output reads as prose by every other measure, though, and you probably do not want a separator judged as punctuation.
 
+That test goes by character. A string holding any one of these is passed over whole, so a sentence that names a variable with an underscore goes unread:
+
+```
+/ \ * { } < > = | $ _ @ # ` [ ]
+```
+
 ### A passage belongs in one string
 
 The last claim above is what makes the others trustworthy. A passage built from parts and joined when the code runs looks like this:

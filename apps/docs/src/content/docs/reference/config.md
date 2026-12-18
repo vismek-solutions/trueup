@@ -117,6 +117,12 @@ The siblings pattern is a glob, and each star in it names a group of directories
 { siblings: "src/routes/*", except: ["_shared"] }
 ```
 
+Each exception is a glob matched against those names, so this one exempts every directory whose name starts with an underscore:
+
+```ts
+{ siblings: "src/routes/*", except: ["_*"] }
+```
+
 An exception written as an object is shared the same way, and its allow list says which of the other shared directories it may reach. A bare name reaches all of them. [How the order is read](/checks/isolation/#an-order-among-the-shared-directories).
 
 The wiring list names the files allowed to sit in the parent directory rather than inside one of the groups. Leave it out and that question is never asked. [What it reports](/checks/isolation/#files-that-sit-beside-the-group).
