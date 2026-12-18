@@ -116,6 +116,9 @@ describe("distrusting oxlint", () => {
   it("fails rather than reporting nothing found when the binary is missing", async () => {
     const outcome = await oxlintRunner({ command: ["./no-such-oxlint"] }).run(ROOT);
     expect(outcome.kind).toBe("failed");
+    expect(reasonOf(await oxlintRunner().run(ROOT)), "the project's own copy, never a download").toBe(
+      "node_modules/.bin/oxlint was not found: install it, or set the runner's command",
+    );
   });
 });
 

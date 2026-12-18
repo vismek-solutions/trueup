@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { resolve } from "node:path";
 import { cachedParse } from "../adapters/parse/facts-cache.ts";
 import { runActivate } from "./activate/run.ts";
 import { runAgentInstructions } from "./agent-instructions.ts";
@@ -32,13 +33,20 @@ const read = async (): Promise<string> => {
   return Buffer.concat(chunks).toString("utf8");
 };
 
+const CONFIG = "--config=";
+
+const READS_NO_RULEBOOK = new Set(["init", "docs"]);
+
 const cwd = process.cwd();
-const named = COMMANDS[argv[0] ?? ""];
+const given = READS_NO_RULEBOOK.has(argv[0] ?? "") ? undefined : argv.find((entry) => entry.startsWith(CONFIG));
+const config = given === undefined ? undefined : resolve(cwd, given.slice(CONFIG.length));
+const rest = argv.filter((entry) => entry !== given);
+const named = COMMANDS[rest[0] ?? ""];
 
 if (named !== undefined) {
-  process.exitCode = await named({ cwd, argv: argv.slice(1), write });
-} else if (argv[0] === "guard") {
-  process.exitCode = await runGuard({ cwd, stdin: await read(), write, parsingIn: cachedParse });
+  process.exitCode = await named({ cwd, argv: rest.slice(1), config, write });
+} else if (rest[0] === "guard") {
+  process.exitCode = await runGuard({ cwd, config, stdin: await read(), write, parsingIn: cachedParse });
 } else {
-  process.exitCode = await runCli({ cwd, argv, write, parsingIn: cachedParse });
+  process.exitCode = await runCli({ cwd, argv: rest, config, write, parsingIn: cachedParse });
 }

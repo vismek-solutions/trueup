@@ -29,10 +29,11 @@ const linesFor = (distribution: Distribution): readonly string[] => {
   ];
 };
 
-export async function runCalibrate({ cwd, argv, write }: CommandInput): Promise<number> {
+export async function runCalibrate(input: CommandInput): Promise<number> {
+  const { argv, write } = input;
   if (refusedArguments(argv, "text calibrate", write)) return EXIT_BAD_USAGE;
 
-  const opened = await openedIn(cwd, write);
+  const opened = await openedIn(input);
   if (typeof opened === "number") return opened;
 
   const { config, project } = opened;

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.3
+
+### Fixed
+
+- The guard judges an edit on the text it writes when the new text holds a dollar sequence. JavaScript read sequences such as a dollar and a backtick as patterns, so the guard judged a different file and could refuse a correct edit.
+- The eslint, biome and oxlint runners run the project's own copy in node_modules/.bin and never download one. With no command given they fetched the newest release through npx, so a run could judge the code with a linter the project never installed. A missing tool now fails the run and names the binary.
+- A file that does not parse, such as one holding a merge conflict marker, is reported under the-analysis-reached-files with the parser's message. The parser returns an empty program for any syntax error, so every other claim read such a file as holding no imports, exports or declarations, and said nothing about why.
+- no-declaration-is-written-twice matches a copy whether or not a formatter wrapped it. Wrapping a list one item per line adds a space inside the bracket and a trailing comma, so the wrapped copy went unmatched and counted as longer. Both are now dropped before comparing and measuring, so a declaration near the size you set may now be measured a few characters shorter.
+- no-prose-is-assembled-from-parts reports a list of templates joined together, as it reports a list of plain strings. Only plain strings counted as pieces, so the same passage written with templates passed.
+- The guard's review after a write says the edit is written. It used to say the edit broke a rule, which an agent read as a refusal and retried an edit already on disk.
+- A misspelled key inside a setting, such as one in an isolate entry, a zone or the text setting, refuses the config and names where it sits. Only top-level keys were checked, so the setting was ignored in silence.
+- Every command that reads a rulebook takes --config, the guard included. Only the plain check read it: explain, activate and text calibrate refused it, and agent-instructions and the guard ignored it and searched upward from the working directory.
+
+### Added
+
+- The package exports IGNORED_DIRECTORIES, the directories skipped when no ignoreDirectories is set. A rulebook that adds one directory can spread it rather than copy the list.
+
 ## 0.11.2
 
 ### Fixed

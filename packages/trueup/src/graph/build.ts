@@ -62,5 +62,7 @@ export function buildSymbolGraph({ modules, resolve }: BuildSymbolGraphDeps): Sy
     }
   }
 
-  return { files: new Set(byPath.keys()), edges, unresolvedImports };
+  const unparsedFiles = modules.flatMap(({ path, failure }) => (failure === null ? [] : [{ path, ...failure }]));
+
+  return { files: new Set(byPath.keys()), edges, unresolvedImports, unparsedFiles };
 }

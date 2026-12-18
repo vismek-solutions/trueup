@@ -28,6 +28,7 @@ import { forgivingReWordings, markingPriorFailures } from "./prior.ts";
 
 export interface RunGuardInput {
   readonly cwd: string;
+  readonly config?: string | undefined;
   readonly stdin: string;
   readonly write: (line: string) => void;
   readonly parsingIn?: ParsingIn | undefined;
@@ -123,8 +124,8 @@ const arrivingAt = (request: HookRequest, path: string | null): boolean => {
 type At = Omit<RunGuardInput, "stdin">;
 
 async function judge(at: At, payload: unknown, followsWorktrees: boolean): Promise<void> {
-  const { cwd, write, parsingIn } = at;
-  const found = findConfig(cwd);
+  const { cwd, config: given, write, parsingIn } = at;
+  const found = given ?? findConfig(cwd);
   if (found === null) return;
 
   const loaded = await rulebookAt(found, write);
@@ -137,7 +138,7 @@ async function judge(at: At, payload: unknown, followsWorktrees: boolean): Promi
   const named = targetOf(asked);
   const home = named === null ? null : checkoutHolding(root, named);
   if (home !== null && home.root !== root) {
-    if (followsWorktrees) await judge({ ...at, cwd: home.root }, payload, false);
+    if (followsWorktrees) await judge({ ...at, cwd: home.root, config: undefined }, payload, false);
     return;
   }
   const request = home === null ? asked : rebased(asked, home.path);

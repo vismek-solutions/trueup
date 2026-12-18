@@ -24,7 +24,7 @@ const REPORT_FLAGS = [
   "-h",
 ];
 
-const VALUED_FLAGS = ["--config=", "--next="];
+const VALUED_FLAGS = ["--next="];
 
 const unknownArgumentsIn = (argv: readonly string[], known: readonly string[]): readonly string[] =>
   argv.filter((entry) => !known.includes(entry) && !VALUED_FLAGS.some((flag) => entry.startsWith(flag)));
@@ -119,13 +119,12 @@ const usageIn = (argv: readonly string[], write: (line: string) => void): number
   return asked ? EXIT_CLEAN : EXIT_BAD_USAGE;
 };
 
-export async function runCli({ cwd, argv, write, parsingIn }: CommandInput): Promise<number> {
+export async function runCli({ cwd, argv, config: given, write, parsingIn }: CommandInput): Promise<number> {
   const usage = usageIn(argv, write);
   if (usage !== null) return usage;
 
   const updating = argv.includes("--update-baseline");
-  const explicit = argv.find((entry) => entry.startsWith("--config="))?.slice("--config=".length);
-  const path = explicit ?? findConfig(cwd);
+  const path = given ?? findConfig(cwd);
 
   if (path === null) {
     write("no trueup.config.ts found");

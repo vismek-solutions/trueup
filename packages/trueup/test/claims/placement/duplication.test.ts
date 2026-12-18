@@ -44,6 +44,20 @@ describe("finding the same declaration written twice", () => {
     );
   });
 
+  it("matches a copy a formatter wrapped one item per line, with the trailing comma it adds", async () => {
+    const report = await check({
+      root: ROOT,
+      zones: [{ name: "app", patterns: ["src/**"] }],
+      duplication: 40,
+      overlay: new Map([
+        [`${ROOT}/src/flat.ts`, 'export const tiers = ["bronze", "silver", "gold", "platinum"];\n'],
+        [`${ROOT}/src/wrapped.ts`, 'export const tiers = [\n  "bronze",\n  "silver",\n  "gold",\n  "platinum",\n];\n'],
+      ]),
+    });
+
+    expect(messagesIn(report, CLAIM)).toContain("declares tiers, which is written the same way in src/wrapped.ts");
+  });
+
   it("keeps the space that tells two texts apart, rather than deleting it", async () => {
     expect(messagesIn(await runWith(40), CLAIM).some((message) => message.includes("heading"))).toBe(false);
   });

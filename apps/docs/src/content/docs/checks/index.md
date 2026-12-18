@@ -18,7 +18,7 @@ Here is the whole list. Read down the right-hand column to see which ones matter
 
 | claim | what it says |
 |---|---|
-| `the-analysis-reached-files` | the run found files to look at |
+| `the-analysis-reached-files` | the run found files to look at, and could parse each one |
 | `every-import-resolves` | every import found the file it names |
 | `every-imported-name-is-exported` | every name you imported is really in the module it came from |
 | `every-imported-name-is-unambiguous` | no name arrives through two different re-export chains |

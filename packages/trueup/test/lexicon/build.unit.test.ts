@@ -20,6 +20,7 @@ const record: ModuleRecord = {
     { form: "re-export-star", specifier: "./c.ts", kind: "value", start: 60 },
   ],
   esm: true,
+  failure: null,
 };
 
 interface Counted {

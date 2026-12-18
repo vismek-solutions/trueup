@@ -49,28 +49,33 @@ describe("handing the whole report to another program", () => {
 
 describe("being told which rulebook to read", () => {
   const config = join(VIOLATING, "trueup.config.ts");
+  const spokenWith = async (cwd: string, rulebook: string, ...argv: readonly string[]): Promise<readonly string[]> => {
+    const lines: string[] = [];
+    await runCli({ cwd, argv, config: rulebook, write: (line) => lines.push(line) });
+    return lines.join("\n").split("\n");
+  };
 
   it("reads the file it was handed rather than searching upward from the directory", async () => {
-    const said = await nowhere((cwd) => spoken(cwd, `--config=${config}`));
+    const said = await nowhere((cwd) => spokenWith(cwd, config));
 
     expect(said.join("\n")).toContain("may not reach domain");
   });
 
   it("checks the tree around that rulebook, not the directory it was run from", async () => {
-    const said = await nowhere((cwd) => spoken(cwd, `--config=${config}`, "--dots"));
+    const said = await nowhere((cwd) => spokenWith(cwd, config, "--dots"));
 
     expect(said.join("\n")).not.toContain("no trueup.config.ts found");
   });
 
-  it("keeps the claim filter apart from the path, whichever order the two arrive in", async () => {
-    const [headline] = await nowhere((cwd) => spoken(cwd, `--config=${config}`, "--next=boundary"));
+  it("keeps the claim filter apart from the path", async () => {
+    const [headline] = await nowhere((cwd) => spokenWith(cwd, config, "--next=boundary"));
 
     expect(headline).toContain("in `boundary`");
   });
 
   it("leaves every rulebook out of the code it checks, the members' rulebooks included", async () => {
     const federated = join(fixtureAt("federated"), "trueup.config.ts");
-    const said = await nowhere((cwd) => spoken(cwd, `--config=${federated}`));
+    const said = await nowhere((cwd) => spokenWith(cwd, federated));
 
     expect(said.join("\n")).not.toContain("trueup.config.ts");
   });
@@ -157,7 +162,7 @@ const HELP = [
   "  --gitlab                the report as a GitLab code quality artifact",
   "  --github                the report as SARIF, for GitHub code scanning",
   "  --update-baseline       accept every finding standing now, so only new ones fail",
-  "  --config=<path>         read this rulebook instead of searching upward for one",
+  "  --config=<path>         read this rulebook instead of searching upward, for any command that reads one",
   "  --help                  this text",
   "",
   "commands",

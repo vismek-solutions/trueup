@@ -98,7 +98,7 @@ const unreportableIn = async (
 
 export function oxlintRunner(options: OxlintRunnerOptions = {}): Runner {
   const { command, paths, fixing } = toolCallFrom(options, {
-    command: ["npx", "--yes", "oxlint"],
+    command: ["node_modules/.bin/oxlint"],
     fix: ["--fix"],
   });
   const categories = options.categories ?? [];

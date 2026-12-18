@@ -114,7 +114,7 @@ describe("reviewing an edit Serena has already written", () => {
     const said = await afterEditIn(BUDGETED, "src/engine/runner.ts");
 
     expect(said).toContain("no-change-outgrows-its-review");
-    expect(said.split("\n")[0]).toContain("That edit broke");
+    expect(said.split("\n")[0]).toContain("it breaks one of the project's architecture rules");
   });
 
   it("carries only the refusal when the rules were the thing edited, with no note riding along", async () => {

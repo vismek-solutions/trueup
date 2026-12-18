@@ -4,7 +4,7 @@ import { inspect, type Overlay } from "../main.ts";
 import { findConfig, loadConfig, messageOf, resolveInclude, type LoadedConfig } from "../config/load.ts";
 import type { ResolvedConfig } from "../config/model.ts";
 import { DEFAULT_COMMAND } from "../report/invocation.ts";
-import { EXIT_BAD_RULEBOOK, EXIT_NO_CONFIG } from "./command.ts";
+import { type CommandInput, EXIT_BAD_RULEBOOK, EXIT_NO_CONFIG } from "./command.ts";
 
 export interface Analysable {
   readonly root: string;
@@ -58,11 +58,10 @@ export const rulebookAt = async (
   }
 };
 
-export const rulebookIn = async (
-  cwd: string,
-  write: (line: string) => void,
-): Promise<LoadedConfig | number> => {
-  const path = findConfig(cwd);
+export type RulebookRequest = Pick<CommandInput, "cwd" | "config" | "write">;
+
+export const rulebookIn = async ({ cwd, config, write }: RulebookRequest): Promise<LoadedConfig | number> => {
+  const path = config ?? findConfig(cwd);
   if (path === null) {
     write("no trueup.config.ts found");
     return EXIT_NO_CONFIG;
@@ -91,12 +90,8 @@ export interface Opened {
   readonly rulebooks: readonly string[];
 }
 
-export const openedIn = async (
-  cwd: string,
-  write: (line: string) => void,
-  overlay?: Overlay,
-): Promise<Opened | number> => {
-  const loaded = await rulebookIn(cwd, write);
+export const openedIn = async (asked: RulebookRequest, overlay?: Overlay): Promise<Opened | number> => {
+  const loaded = await rulebookIn(asked);
   if (typeof loaded === "number") return loaded;
 
   const rulebooks = [loaded.path, ...loaded.memberConfigs];

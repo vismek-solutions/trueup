@@ -57,7 +57,7 @@ Only the zones are required. Everything under them is optional, and a config wit
 | `extensions` | `string[]` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` | Replaces that list rather than adding to it. |
 | `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. |
 | `externals` | `string[]` | none | [Specifiers your build tool supplies](/concepts/boundaries/#imports-your-build-tool-supplies). |
-| `ignoreDirectories` | `string[]` | `.git node_modules dist build out coverage .next .turbo .trueup-cache` | Directory basenames never walked into. Replaces the list, so a list of your own should name `.trueup-cache` too. |
+| `ignoreDirectories` | `string[]` | `.git node_modules dist build out coverage .next .turbo .trueup-cache` | Directory basenames never walked into. Replaces the list. The package exports the defaults as `IGNORED_DIRECTORIES`, so `[...IGNORED_DIRECTORIES, "generated"]` adds one name and keeps the rest. |
 | `protect` | `string[]` or `{ paths?, decision? }` | every rulebook and the baseline, always | [Extra paths an agent may not edit](/agents/guard/#the-rulebook-goes-through-you). |
 | `deferAtWrite` | `string[]` | none | [Claims the guard lets through at write time](/agents/guard/#claims-that-can-wait-for-the-full-check). The full check still reports them. |
 | `maxFilesPerDirectory` | `number` | off | [Directory size limit](/checks/placement/#directory-size). |
@@ -115,6 +115,12 @@ The siblings pattern is a glob, and each star in it names a group of directories
 
 ```ts
 { siblings: "src/routes/*", except: ["_shared"] }
+```
+
+Each exception is a glob matched against those names, so this one exempts every directory whose name starts with an underscore:
+
+```ts
+{ siblings: "src/routes/*", except: ["_*"] }
 ```
 
 An exception written as an object is shared the same way, and its allow list says which of the other shared directories it may reach. A bare name reaches all of them. [How the order is read](/checks/isolation/#an-order-among-the-shared-directories).
@@ -214,7 +220,7 @@ The rulebook is the config file holding the rules, whether at the root or inside
 | `npx trueup --gitlab` | [GitLab Code Quality](/start/reports/#on-a-gitlab-merge-request) |
 | `npx trueup --github` | [SARIF for GitHub code scanning](/start/reports/#on-a-github-pull-request) |
 | `npx trueup --update-baseline` | record current violations |
-| `npx trueup --config=<path>` | use a specific config |
+| `npx trueup --config=<path>` | use a specific config; every command that reads one takes it, the guard included |
 | `npx trueup --help` | this list, printed by the tool itself |
 | `npx trueup explain <path>...` | what each file may reach, once for files that share an answer |
 | `npx trueup explain <path>#<name>` | who reads one name, and what moving it would cost |

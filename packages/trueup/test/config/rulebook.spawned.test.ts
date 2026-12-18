@@ -2,9 +2,10 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { fixtureAt } from "../support/fixtures.ts";
+import { fixtureAt, nowhere } from "../support/fixtures.ts";
 
 const SPLIT = fixtureAt("split-rulebook");
+const VIOLATING = fixtureAt("violating");
 const TYPELESS = fixtureAt("typeless-package");
 const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "bin", "trueup.js");
 
@@ -26,6 +27,37 @@ describe("a rulebook split across files, read by node rather than by the test ru
 
   it("runs those rules rather than loading the sibling and dropping them", () => {
     expect(underNode(SPLIT).status).toBe(0);
+  });
+});
+
+describe("a rulebook named with --config, from a directory holding none", () => {
+  const RUNNER = join(VIOLATING, "src", "engine", "runner.ts");
+  const told = (cwd: string, argv: readonly string[], input = ""): string =>
+    spawnSync(process.execPath, [BIN, ...argv, `--config=${join(VIOLATING, "trueup.config.ts")}`], {
+      cwd,
+      input,
+      encoding: "utf8",
+    }).stdout;
+
+  it("is read by every command that reads a rulebook, the guard included", async () => {
+    const write = JSON.stringify({
+      tool_name: "Write",
+      tool_input: { file_path: RUNNER, content: 'import { thing } from "../domain/thing.js";\nexport const run = () => thing;\n' },
+    });
+
+    const [activated, instructions, explained, judged] = await nowhere((cwd) =>
+      Promise.resolve([
+        told(cwd, ["activate"]),
+        told(cwd, ["agent-instructions"]),
+        told(cwd, ["explain", RUNNER]),
+        told(cwd, ["guard"], write),
+      ]),
+    );
+
+    expect(activated).toContain("engine");
+    expect(instructions).toContain("Zones: engine, domain");
+    expect(explained).toContain("engine");
+    expect(judged).toContain('"permissionDecision":"deny"');
   });
 });
 

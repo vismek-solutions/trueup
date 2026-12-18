@@ -86,8 +86,23 @@ describe("an analysis that reached nothing", () => {
     expect(messagesIn(await over("barrel"), REACHED)).toEqual([]);
   });
 
+  it("names a file the parser could not read, whose imports would otherwise vanish in silence", async () => {
+    const torn = join(fixtureAt("barrel"), "torn.ts");
+    const text = 'import { one } from "./index.js";\n<<<<<<< HEAD\nexport const a = one;\n=======\nexport const b = one;\n>>>>>>> theirs\n';
+    const report = await check({
+      root: fixtureAt("barrel"),
+      zones: [{ name: "all", patterns: ["**"] }],
+      overlay: new Map([[torn, text]]),
+    });
+
+    expect(findingsIn(report, REACHED).map(({ file, start, message }) => ({ file, start, message }))).toEqual([
+      { file: torn, start: text.indexOf("<<<"), message: "could not be parsed (Encountered diff marker), so no claim can read it" },
+    ]);
+    expect(claimIn(report, REACHED)?.guidance, "the remedy for a torn file, not for an empty run").not.toContain("`include`");
+  });
+
   it("tells the reader which two settings decide what was reached", async () => {
-    const guidance = claimIn(await over("barrel"), REACHED)?.guidance ?? "";
+    const guidance = claimIn(await over("exports-shapes"), REACHED)?.guidance ?? "";
 
     expect(guidance).toContain("`include`");
     expect(guidance).toContain("`extensions`");

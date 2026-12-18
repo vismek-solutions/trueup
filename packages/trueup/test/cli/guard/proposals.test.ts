@@ -216,7 +216,7 @@ describe("refusing to let the rules be edited", () => {
     const said: string = JSON.parse(output).hookSpecificOutput.additionalContext;
 
     expect(said.split("\n")[0]).toBe(
-      "That edit broke one of the project's architecture rules. Repair it before moving on.",
+      "That edit is written, and it breaks one of the project's architecture rules. Repair it before moving on.",
     );
     expect(said).toContain(CLAIM);
   });
