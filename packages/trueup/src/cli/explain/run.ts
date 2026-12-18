@@ -5,7 +5,7 @@ import { resolveInclude } from "../../config/load.ts";
 import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 
 import { EXIT_BAD_USAGE, type CommandInput } from "../command.ts";
-import { openedIn, type Opened } from "../preamble.ts";
+import { openedIn, type Opened, type RulebookRequest } from "../preamble.ts";
 import { items, tagged } from "../tags.ts";
 import { closesACycle, homeLines, probeFor, type Home } from "./homes.ts";
 import { nameLines, type Blocked } from "./name.ts";
@@ -23,12 +23,12 @@ const USAGE = [
   `       ${DEFAULT_COMMAND} explain ${NEEDS}<path>[,<path>] [${READ_BY}<path>[,<path>]]`,
 ];
 
-const ungovernedFor = async (cwd: string, write: (line: string) => void): Promise<number> => {
-  const opened = await openedIn(cwd, write);
+const ungovernedFor = async (asked: RulebookRequest): Promise<number> => {
+  const opened = await openedIn(asked);
   if (typeof opened === "number") return opened;
 
   const { config, project } = opened;
-  for (const line of ungovernedLines(ungovernedIn(project, config.boundaries))) write(line);
+  for (const line of ungovernedLines(ungovernedIn(project, config.boundaries))) asked.write(line);
   return 0;
 };
 
@@ -175,9 +175,9 @@ const groupedByBody = (answers: readonly Answer[]): readonly Answer[] => {
   return [...grouped.values()];
 };
 
-const explainTargets = async (cwd: string, entries: readonly string[], write: (line: string) => void): Promise<number> => {
+const explainTargets = async ({ cwd, argv: entries, config, write }: CommandInput): Promise<number> => {
   const targets = entries.map((entry) => targetOf(cwd, entry));
-  const opened = await openedIn(cwd, write, unwrittenIn(targets));
+  const opened = await openedIn({ cwd, config, write }, unwrittenIn(targets));
   if (typeof opened === "number") return opened;
 
   const answers = await Promise.all(targets.map((target) => answerFor(opened, target)));
@@ -196,14 +196,15 @@ const explainTargets = async (cwd: string, entries: readonly string[], write: (l
   return 0;
 };
 
-export async function runExplain({ cwd, argv, write }: CommandInput): Promise<number> {
+export async function runExplain(input: CommandInput): Promise<number> {
+  const { cwd, argv, write } = input;
   const refused = refusedIn(argv, write);
   if (refused !== null) return refused;
 
-  if (argv.includes(UNGOVERNED)) return ungovernedFor(cwd, write);
+  if (argv.includes(UNGOVERNED)) return ungovernedFor(input);
 
   if (argv.some(valued)) {
-    const opened = await openedIn(cwd, write);
+    const opened = await openedIn(input);
     return typeof opened === "number" ? opened : homesFrom({ opened, cwd, argv, write });
   }
 
@@ -212,5 +213,5 @@ export async function runExplain({ cwd, argv, write }: CommandInput): Promise<nu
     return EXIT_BAD_USAGE;
   }
 
-  return explainTargets(cwd, argv, write);
+  return explainTargets(input);
 }

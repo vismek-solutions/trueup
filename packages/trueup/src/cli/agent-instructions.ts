@@ -1,10 +1,5 @@
 import { DEFAULT_COMMAND } from "../report/invocation.ts";
-import { rulebookIn } from "./preamble.ts";
-
-export interface RunAgentInstructionsInput {
-  readonly cwd: string;
-  readonly write: (line: string) => void;
-}
+import { type RulebookRequest, rulebookIn } from "./preamble.ts";
 
 export const adviceLines = (command: string): readonly string[] => [
   `- \`${command} explain <file> <file>\` — run this **before** creating or moving files, naming them all in`,
@@ -30,8 +25,9 @@ export const adviceLines = (command: string): readonly string[] => [
   "them rather than reverting a change that was right.",
 ];
 
-export async function runAgentInstructions({ cwd, write }: RunAgentInstructionsInput): Promise<number> {
-  const loaded = await rulebookIn(cwd, write);
+export async function runAgentInstructions(asked: RulebookRequest): Promise<number> {
+  const { write } = asked;
+  const loaded = await rulebookIn(asked);
   if (typeof loaded === "number") return loaded;
 
   const { config } = loaded;

@@ -214,7 +214,7 @@ The rulebook is the config file holding the rules, whether at the root or inside
 | `npx trueup --gitlab` | [GitLab Code Quality](/start/reports/#on-a-gitlab-merge-request) |
 | `npx trueup --github` | [SARIF for GitHub code scanning](/start/reports/#on-a-github-pull-request) |
 | `npx trueup --update-baseline` | record current violations |
-| `npx trueup --config=<path>` | use a specific config |
+| `npx trueup --config=<path>` | use a specific config; every command that reads one takes it, the guard included |
 | `npx trueup --help` | this list, printed by the tool itself |
 | `npx trueup explain <path>...` | what each file may reach, once for files that share an answer |
 | `npx trueup explain <path>#<name>` | who reads one name, and what moving it would cost |

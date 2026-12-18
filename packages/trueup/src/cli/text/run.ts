@@ -26,10 +26,11 @@ const helpLines = (): readonly string[] => [
   ...listed(Object.fromEntries(Object.entries(COMMANDS).map(([name, one]) => [name, one.said]))),
 ];
 
-export function runText({ cwd, argv, write }: CommandInput): number | Promise<number> {
+export function runText(input: CommandInput): number | Promise<number> {
+  const { argv, write } = input;
   const [name = "", ...rest] = argv;
   const chosen = COMMANDS[name];
-  if (chosen !== undefined) return chosen.run({ cwd, argv: rest, write });
+  if (chosen !== undefined) return chosen.run({ ...input, argv: rest });
 
   if (!ASKED_FOR_HELP.has(name)) write(`unrecognised: ${argv.join(" ")}`);
   for (const line of helpLines()) write(line);

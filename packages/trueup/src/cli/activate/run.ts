@@ -63,10 +63,11 @@ const standingIn = (config: ResolvedConfig, root: string): readonly string[] => 
   return ["", ...tagged("this-branch", `+${added} / -${removed} so far, ${plural(left, "addition")} left`)];
 };
 
-export async function runActivate({ cwd, argv, write }: CommandInput): Promise<number> {
+export async function runActivate(input: CommandInput): Promise<number> {
+  const { argv, write } = input;
   if (refusedArguments(argv, "activate", write)) return EXIT_BAD_USAGE;
 
-  const opened = await openedIn(cwd, write);
+  const opened = await openedIn(input);
   if (typeof opened === "number") return opened;
 
   const { config, root, project } = opened;

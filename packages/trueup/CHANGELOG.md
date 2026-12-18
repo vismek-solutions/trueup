@@ -11,6 +11,7 @@
 - no-prose-is-assembled-from-parts reports a list of templates joined together, as it reports a list of plain strings. Only plain strings counted as pieces, so the same passage written with templates passed.
 - The guard's review after a write says the edit is written. It used to say the edit broke a rule, which an agent read as a refusal and retried an edit already on disk.
 - A misspelled key inside a setting, such as one in an isolate entry, a zone or the text setting, refuses the config and names where it sits. Only top-level keys were checked, so the setting was ignored in silence.
+- Every command that reads a rulebook takes --config, the guard included. Only the plain check read it: explain, activate and text calibrate refused it, and agent-instructions and the guard ignored it and searched upward from the working directory.
 
 ### Added
 

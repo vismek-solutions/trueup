@@ -5,6 +5,7 @@ export type ParsingIn = (root: string) => ParseSources;
 export interface CommandInput {
   readonly cwd: string;
   readonly argv: readonly string[];
+  readonly config?: string | undefined;
   readonly write: (line: string) => void;
   readonly parsingIn?: ParsingIn | undefined;
 }
