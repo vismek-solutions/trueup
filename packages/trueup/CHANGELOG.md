@@ -6,6 +6,7 @@
 
 - The guard judges an edit on the text it writes when the new text holds a dollar sequence. JavaScript read sequences such as a dollar and a backtick as patterns, so the guard judged a different file and could refuse a correct edit.
 - The eslint, biome and oxlint runners run the project's own copy in node_modules/.bin and never download one. With no command given they fetched the newest release through npx, so a run could judge the code with a linter the project never installed. A missing tool now fails the run and names the binary.
+- A file that does not parse, such as one holding a merge conflict marker, is reported under the-analysis-reached-files with the parser's message. The parser returns an empty program for any syntax error, so every other claim read such a file as holding no imports, exports or declarations, and said nothing about why.
 
 ## 0.11.2
 

@@ -1,4 +1,4 @@
-import type { BindingKind } from "../ports/module-record.ts";
+import type { BindingKind, ParseFailure } from "../ports/module-record.ts";
 
 export interface SymbolRef {
   readonly path: string;
@@ -31,10 +31,15 @@ export interface UnresolvedImport {
   readonly reason: string;
 }
 
+export interface UnparsedFile extends ParseFailure {
+  readonly path: string;
+}
+
 export interface SymbolGraph {
   readonly files: ReadonlySet<string>;
   readonly edges: readonly SymbolImportEdge[];
   readonly unresolvedImports: readonly UnresolvedImport[];
+  readonly unparsedFiles: readonly UnparsedFile[];
 }
 
 export function consumersOf(graph: SymbolGraph, target: SymbolRef): readonly SymbolImportEdge[] {

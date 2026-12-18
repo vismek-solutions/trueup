@@ -1,18 +1,36 @@
 import type { EdgeTarget } from "../graph/model.ts";
 import type { Claim } from "./model.ts";
 
-const theAnalysisReachedFiles: Claim = {
-  name: "the-analysis-reached-files",
-  check: ({ graph }) => ({
-    findings:
-      graph.files.size > 0
-        ? []
-        : [{ severity: "error", message: "no files were analysed", file: null, start: null }],
-    guidance: `No file matched the configured roots and extensions, so nothing was checked.
+const NOTHING_REACHED = `No file matched the configured roots and extensions, so nothing was checked.
 
 Do this:
-- Fix \`include\` or \`extensions\` in the config.`,
-  }),
+- Fix \`include\` or \`extensions\` in the config.`;
+
+const UNPARSED = `A file did not parse, so its imports, exports and declarations are unknown and every other claim reads it as empty.
+
+Do this:
+- Fix the syntax error the finding names, such as a merge conflict marker left in the file.
+
+Not the fix:
+- Ignoring the file. Its imports would still go unread, and the run would claim more than it checked.`;
+
+const theAnalysisReachedFiles: Claim = {
+  name: "the-analysis-reached-files",
+  check: ({ graph }) =>
+    graph.files.size === 0
+      ? {
+          findings: [{ severity: "error", message: "no files were analysed", file: null, start: null }],
+          guidance: NOTHING_REACHED,
+        }
+      : {
+          findings: graph.unparsedFiles.map(({ path, message, start }) => ({
+            severity: "error",
+            message: `could not be parsed (${message}), so no claim can read it`,
+            file: path,
+            start,
+          })),
+          guidance: UNPARSED,
+        },
 };
 
 const everyImportResolves: Claim = {
