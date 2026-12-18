@@ -19,6 +19,8 @@ Three other kinds of tool miss this. Every copy is used, so a dead-code checker 
 
 The number is the shortest declaration worth reporting, counted in characters, with runs of whitespace collapsed to one space.
 
+Spaces just inside brackets and a trailing comma are dropped too. A formatter adds both when it wraps a list one item per line. So a copy matches whether or not it was wrapped, and its length is the same either way.
+
 A declaration's name is not part of the comparison. A copy that was renamed on the way is still a copy, and renaming is exactly what happens when the second one is written from memory rather than pasted.
 
 ```

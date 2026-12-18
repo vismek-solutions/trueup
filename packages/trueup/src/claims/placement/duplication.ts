@@ -21,7 +21,12 @@ interface Copy {
   readonly start: number;
 }
 
-const collapsed = (text: string): string => text.replace(/\s+/gu, " ").trim();
+const collapsed = (text: string): string =>
+  text
+    .replace(/\s+/gu, " ")
+    .replace(/([([{]) /gu, "$1")
+    .replace(/(?:, ?| )(?=[)\]}])/gu, "")
+    .trim();
 
 const copiesIn = (project: Project, minSize: number): Map<string, Copy[]> => {
   const byBody = new Map<string, Copy[]>();
