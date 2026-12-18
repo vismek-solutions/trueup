@@ -161,7 +161,7 @@ const collect = (results: readonly RawResult[], input: CollectInput): RunnerOutc
 };
 
 export function eslintRunner(options: EslintRunnerOptions = {}): Runner {
-  const command = options.command ?? ["npx", "--yes", "eslint"];
+  const command = options.command ?? ["node_modules/.bin/eslint"];
   const patterns = options.patterns ?? ["."];
   const reportSuppressed = options.reportSuppressed ?? false;
 

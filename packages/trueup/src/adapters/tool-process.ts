@@ -48,6 +48,9 @@ export function awaitTool({ command, args, cwd }: ToolInvocation): Promise<Captu
         if (typeof failure.code === "number") {
           return settle(capturedFrom(failure.code, stdout, stderr));
         }
+        if (failure.code === "ENOENT") {
+          return settle({ kind: "failed", reason: `${executable} was not found: install it, or set the runner's command` });
+        }
         const signalled = failure.signal !== undefined && failure.signal !== null;
         return settle({ kind: "failed", reason: signalled ? KILLED : failure.message });
       },

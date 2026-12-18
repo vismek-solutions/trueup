@@ -186,6 +186,9 @@ describe("refusing to trust eslint", () => {
     expect((await eslintRunner({ command: ["definitely-not-a-real-binary-xyz"] }).run(ROOT)).kind).toBe(
       "failed",
     );
+    expect(reasonOf(await eslintRunner().run(ROOT)), "the project's own copy, never a download").toBe(
+      "node_modules/.bin/eslint was not found: install it, or set the runner's command",
+    );
   });
 
   it("fails when no command was configured at all", async () => {

@@ -128,7 +128,7 @@ const collect = (diagnostics: readonly unknown[], context: ConvertInput): Runner
 
 export function biomeRunner(options: BiomeRunnerOptions = {}): Runner {
   const { command, paths, fixing } = toolCallFrom(options, {
-    command: ["npx", "--yes", "@biomejs/biome", "lint"],
+    command: ["node_modules/.bin/biome", "lint"],
     fix: ["--write"],
   });
   const maxDiagnostics = options.maxDiagnostics ?? DEFAULT_MAX_DIAGNOSTICS;

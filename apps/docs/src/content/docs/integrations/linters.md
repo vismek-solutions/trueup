@@ -23,7 +23,7 @@ Four of them exist, one per tool:
 import { biomeRunner, eslintRunner, fallowRunner, oxlintRunner } from "@vismek-solutions/trueup";
 ```
 
-Add only the ones your project already installs. A runner whose binary is missing fails the run rather than reporting nothing.
+Add only the ones your project already installs. The eslint, biome and oxlint runners run the copy in node_modules/.bin under the project root and never download one. A runner whose binary is missing fails the run and names the binary, rather than reporting nothing. A project that keeps the tool elsewhere points the runner at it with the command option.
 
 [trueup init](/start/getting-started/) wires up the ones it finds in your package.json, and limits each one to the directories your zones cover. A zone is a name you give to a group of files, chosen by where the files sit. That limit is worth copying if you write the config by hand. Point oxlint or biome at the whole tree instead, and they will lint node_modules along with your code.
 

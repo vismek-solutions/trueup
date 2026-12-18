@@ -211,6 +211,9 @@ describe("refusing to trust biome", () => {
     const outcome = await biomeRunner({ command: ["definitely-not-a-real-binary-xyz"] }).run(ROOT);
 
     expect(reasonOf(outcome)).toContain("definitely-not-a-real-binary-xyz");
+    expect(reasonOf(await biomeRunner().run(ROOT)), "the project's own copy, never a download").toBe(
+      "node_modules/.bin/biome was not found: install it, or set the runner's command",
+    );
   });
 
   it("fails when no command was configured at all", async () => {
