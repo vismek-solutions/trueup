@@ -40,7 +40,7 @@ const editedText = (path: string, { from, to, all }: Replacement): string | null
     return null;
   }
   if (!current.includes(from)) return null;
-  return all ? current.replaceAll(from, to) : current.replace(from, to);
+  return all ? current.replaceAll(from, () => to) : current.replace(from, () => to);
 };
 
 const replacementIn = (path: string, replacement: Replacement): Proposal | null => {

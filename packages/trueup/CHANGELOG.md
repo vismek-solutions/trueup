@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The guard judges an edit on the text it writes when the new text holds a dollar sequence. JavaScript read sequences such as a dollar and a backtick as patterns, so the guard judged a different file and could refuse a correct edit.
+
 ## 0.11.2
 
 ### Fixed

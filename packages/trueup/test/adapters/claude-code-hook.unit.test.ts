@@ -69,6 +69,16 @@ describe("reading a proposed edit", () => {
     expect(proposalOf("Edit", input)).toEqual({ path: PATH, text: "two two two\n" });
   });
 
+  it("writes dollar sequences in the new text as they stand, as the tool does", () => {
+    const dollars = "$`$&$'$$";
+    const edit = { file_path: PATH, old_string: "one", new_string: dollars };
+
+    expect(proposalOf("Edit", edit)?.text, "once").toBe(`${dollars} two one\n`);
+    expect(proposalOf("Edit", { ...edit, replace_all: true })?.text, "everywhere").toBe(
+      `${dollars} two ${dollars}\n`,
+    );
+  });
+
   it("treats anything but true as once, since the flag is the tool's own", () => {
     const input = { file_path: PATH, old_string: "one", new_string: "two", replace_all: "yes" };
 
