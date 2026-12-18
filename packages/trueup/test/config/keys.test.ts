@@ -50,6 +50,19 @@ describe("a configuration key nothing reads", () => {
     );
   });
 
+  it("names a misspelled key inside a setting, saying where it sits and what that setting accepts", async () => {
+    const said = await refusalFor("stray-nested");
+
+    expect(said).toContain(
+      "sets `excpt` in isolate[0], which an isolation rule does not read. An isolation rule accepts `siblings`, `except`, `wiring`.",
+    );
+    expect(said).toContain("sets `alow` in isolate[1].except[0], which a shared sibling does not read.");
+    expect(said).toContain("sets `roles` in zones[0], which a zone does not read.");
+    expect(said).toContain("sets `maxSentenceWord` in text, which the text settings do not read.");
+    expect(said).toContain("sets `path` in protect, which the protect setting does not read.");
+    expect(said.endsWith("A key it does not read is ignored, so the run makes one fewer claim than you configured and nothing says so.")).toBe(true);
+  });
+
   it("leaves out where it belongs when the key belongs to neither", async () => {
     expect(await aboutMember("three")).not.toContain("belongs in the");
   });
