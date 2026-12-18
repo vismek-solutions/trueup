@@ -131,7 +131,7 @@ const headlineFor = (broke: boolean, spread: boolean): string => {
 
   return spread
     ? "That change could have touched any file, so this is the whole project. Some of it may pre-date the change; repair what the change caused."
-    : "That edit broke one of the project's architecture rules. Repair it before moving on.";
+    : "That edit is written, and it breaks one of the project's architecture rules. Repair it before moving on.";
 };
 
 export interface Framing {

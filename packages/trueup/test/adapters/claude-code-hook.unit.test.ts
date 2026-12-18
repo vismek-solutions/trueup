@@ -294,7 +294,7 @@ describe("answering the hook after the write", () => {
       hookSpecificOutput: {
         hookEventName: "PostToolUse",
         additionalContext:
-          "That edit broke one of the project's architecture rules. Repair it before moving on.\n\nfirst\n\nsecond",
+          "That edit is written, and it breaks one of the project's architecture rules. Repair it before moving on.\n\nfirst\n\nsecond",
       },
     });
   });
