@@ -67,6 +67,11 @@ const templated = (node: Node, text: string): Span | null => {
   return { text: blanked(text.slice(start, end), start, holes), start, end };
 };
 
+const spanOf = (node: Node, text: string): Span | null => {
+  if (node.type === "Literal") return quoted(node, text);
+  return node.type === "TemplateLiteral" ? templated(node, text) : null;
+};
+
 const joinedArrayOf = (node: Node, text: string): JoinedProse | null => {
   const callee = node.callee as Node | undefined;
   if (callee?.type !== "MemberExpression") return null;
@@ -76,15 +81,10 @@ const joinedArrayOf = (node: Node, text: string): JoinedProse | null => {
   if (array?.type !== "ArrayExpression" || property?.name !== "join") return null;
 
   const parts = ((array.elements ?? []) as Node[])
-    .map((element) => (element?.type === "Literal" ? quoted(element, text) : null))
+    .map((element) => (element === null ? null : spanOf(element, text)))
     .filter((part): part is Span => part !== null);
 
   return parts.length === 0 || typeof array.start !== "number" ? null : { parts, start: array.start };
-};
-
-const spanOf = (node: Node, text: string): Span | null => {
-  if (node.type === "Literal") return quoted(node, text);
-  return node.type === "TemplateLiteral" ? templated(node, text) : null;
 };
 
 export const readProse: ReadProse = (path, text) => {

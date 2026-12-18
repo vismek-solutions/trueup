@@ -147,7 +147,7 @@ const said = `The report names the file it found the problem in.
 It names the claim as well.`;
 ```
 
-A template carrying a value is fine and stays readable, since the value is blanked and the sentence around it is judged. This claim is about a paragraph split into pieces rather than about interpolation.
+A template carrying a value is fine and stays readable, since the value is blanked and the sentence around it is judged. This claim is about a paragraph split into pieces rather than about interpolation. Pieces written as templates are still pieces, so a list of templates joined together is reported like a list of plain strings.
 
 ## The claims
 

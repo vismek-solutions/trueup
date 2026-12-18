@@ -8,6 +8,7 @@
 - The eslint, biome and oxlint runners run the project's own copy in node_modules/.bin and never download one. With no command given they fetched the newest release through npx, so a run could judge the code with a linter the project never installed. A missing tool now fails the run and names the binary.
 - A file that does not parse, such as one holding a merge conflict marker, is reported under the-analysis-reached-files with the parser's message. The parser returns an empty program for any syntax error, so every other claim read such a file as holding no imports, exports or declarations, and said nothing about why.
 - no-declaration-is-written-twice matches a copy whether or not a formatter wrapped it. Wrapping a list one item per line adds a space inside the bracket and a trailing comma, so the wrapped copy went unmatched and counted as longer. Both are now dropped before comparing and measuring, so a declaration near the size you set may now be measured a few characters shorter.
+- no-prose-is-assembled-from-parts reports a list of templates joined together, as it reports a list of plain strings. Only plain strings counted as pieces, so the same passage written with templates passed.
 
 ## 0.11.2
 

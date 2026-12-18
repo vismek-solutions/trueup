@@ -28,4 +28,10 @@ describe("prose written into a string", () => {
       "builds a passage from parts, where one whole string would read as the text it is",
     ]);
   });
+
+  it("reads a joined passage built from templates, as it reads one built from plain strings", async () => {
+    expect(await messagesFor("no-prose-is-assembled-from-parts", "src/templated.ts")).toEqual([
+      "builds a passage from parts, where one whole string would read as the text it is",
+    ]);
+  });
 });
