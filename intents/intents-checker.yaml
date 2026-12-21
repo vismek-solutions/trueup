@@ -1,0 +1,34 @@
+intent: intents-checker
+goal: Nobody can call a feature done unless real check results stand behind every claim.
+covers: ["packages/intents/**"]
+claims:
+  - id: check-required
+    says: A claim that names no kind of check is refused as invalid.
+    check: test
+  - id: unknown-claim
+    says: A test title that names a claim that does not exist is an error.
+    check: test
+  - id: no-results
+    says: Without any recorded test the check is an error, never a pass.
+    check: test
+  - id: skipped
+    says: A claim whose test was skipped shows as not run.
+    check: test
+  - id: unloaded
+    says: A claim shows as not run when a test file that carries it did not load.
+    check: test
+  - id: retried
+    says: A claim whose test passed only after a retry shows as unstable.
+    check: test
+  - id: expected-failure
+    says: A test that is marked to fail never makes its claim pass.
+    check: test
+  - id: no-expect
+    says: A test that never calls expect never makes its claim pass.
+    check: test
+  - id: failing
+    says: A failing test makes its claim fail.
+    check: test
+  - id: exit-code
+    says: The command exits with an error when any claim blocks.
+    check: test
