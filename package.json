@@ -13,9 +13,9 @@
     "teaches": "node ./scripts/teaches/run.mjs",
     "precision": "node ./scripts/precision/run.mjs",
     "recall": "node ./scripts/recall/run.mjs",
-    "test": "pnpm --filter trueup run test",
-    "typecheck": "pnpm --filter trueup run typecheck",
-    "build": "pnpm --filter trueup run build",
+    "test": "pnpm --filter \"./packages/*\" run test",
+    "typecheck": "pnpm --filter \"./packages/*\" run typecheck",
+    "build": "pnpm --filter \"./packages/*\" run build",
     "staged": "npm stage list @vismek-solutions/trueup",
     "release": "node ./scripts/release-commands.mjs"
   },
