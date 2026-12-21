@@ -56,6 +56,7 @@ export default defineConfig({
             { label: "Where files belong", link: "/checks/placement/" },
             { label: "The same thing twice", link: "/checks/duplication/" },
             { label: "Rules you write", link: "/checks/custom-rules/" },
+            { label: "What a feature promises", link: "/checks/intents/" },
           ],
         },
         {

@@ -8,6 +8,7 @@ import { runDocs } from "./docs/run.ts";
 import { runExplain } from "./explain/run.ts";
 import { runGuard } from "./guard/run.ts";
 import { runInit } from "./init/run.ts";
+import { runIntentsCommand } from "./intents/run.ts";
 import { runCli } from "./main.ts";
 import { runText } from "./text/run.ts";
 
@@ -25,6 +26,7 @@ const COMMANDS: Record<string, Command> = {
   "agent-instructions": runAgentInstructions,
   docs: runDocs,
   text: runText,
+  intents: runIntentsCommand,
 };
 
 const read = async (): Promise<string> => {
@@ -35,7 +37,7 @@ const read = async (): Promise<string> => {
 
 const CONFIG = "--config=";
 
-const READS_NO_RULEBOOK = new Set(["init", "docs"]);
+const READS_NO_RULEBOOK = new Set(["init", "docs", "intents"]);
 
 const cwd = process.cwd();
 const given = READS_NO_RULEBOOK.has(argv[0] ?? "") ? undefined : argv.find((entry) => entry.startsWith(CONFIG));

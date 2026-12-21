@@ -233,6 +233,9 @@ The rulebook is the config file holding the rules, whether at the root or inside
 | `npx trueup docs <topic>` | one of those guides, printed in full |
 | `npx trueup text` | the prose commands, with what each one is for |
 | `npx trueup text calibrate` | [what your own prose measures](/checks/prose/#setting-a-limit-you-can-defend), so a text limit comes from it |
+| `npx trueup intents show` | [what each feature promises](/checks/intents/), and the status of each promise |
+| `npx trueup intents show <intent>` | the same for one feature |
+| `npx trueup intents check --results=<path>` | the same with the test behind each promise; fails when one of them is broken or its test did not run |
 | `npx trueup guard` | read a hook payload on stdin |
 
 An argument that is not on this list is an error rather than something to ignore quietly.

@@ -175,6 +175,7 @@ const HELP = [
   "  agent-instructions      a short block to paste into an agent's memory file",
   "  docs [<topic>]          the guides that ship with this version, one page at a time",
   "  text <command>          the prose side of the rulebook; its own help lists what is under it",
+  "  intents <command>       what each feature promises, and which promises have a passing test",
   "",
   "Exit codes: 0 clean · 1 errors · 2 the baseline has entries nothing reports any more ·",
   "3 no rulebook found · 4 an argument it does not know · 5 the rulebook would not load.",
