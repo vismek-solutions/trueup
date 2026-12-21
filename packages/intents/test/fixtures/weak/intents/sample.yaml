@@ -1,0 +1,16 @@
+intent: sample
+goal: Every way a test can look better than it is.
+covers: ["src/**"]
+claims:
+  - { id: clean, says: The price is added up., check: test }
+  - { id: skipped, says: Its test is skipped., check: test }
+  - { id: partly-skipped, says: One of its two tests is skipped., check: test }
+  - { id: unloaded, says: Its test file throws while loading., check: test }
+  - { id: retried, says: Its test passes on the second try., check: test }
+  - { id: expected-failure, says: Its test is marked to fail., check: test }
+  - { id: no-expect, says: Its test has an empty body., check: test }
+  - { id: failing, says: Its test fails., check: test }
+  - { id: broken-hook, says: A hook around its test throws., check: test }
+  - { id: conditional, says: Its test is only declared on some machines., check: test }
+  - { id: untested, says: Nothing tests it., check: test }
+  - { id: judged, says: It looks right., check: person }
