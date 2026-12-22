@@ -7,22 +7,31 @@ const [tag = "latest"] = process.argv.slice(2);
 const waitingFor = (name) => {
   const listed = execFileSync("npm", ["stage", "list", name, "--json"], { encoding: "utf8" });
   return JSON.parse(listed)
-    .filter((entry) => entry.tag === tag && entry.status === "staged")
+    .filter((entry) => entry.tag === tag)
     .toSorted((left, right) => right.createdAt.localeCompare(left.createdAt));
 };
 
-const commandsFor = (name) =>
-  waitingFor(name).map((entry, index) =>
-    index === 0
-      ? `npm stage approve ${entry.id}  # ${name} ${entry.version} under ${tag}\n`
-      : `npm stage reject ${entry.id}  # ${name} ${entry.version}, superseded\n`,
-  );
+const commandFor = (name, entry, index) =>
+  index === 0
+    ? `npm stage approve ${entry.id}  # ${name} ${entry.version} under ${tag}\n`
+    : `npm stage reject ${entry.id}  # ${name} ${entry.version}, superseded\n`;
 
-const commands = PACKAGES.flatMap(commandsFor);
+// npm checks a new version before anyone can approve it, and calls it validating until then
+const linesFor = (name) => {
+  const waiting = waitingFor(name);
+  const ready = waiting.filter(({ status }) => status === "staged");
+  const unready = waiting.filter(({ status }) => status !== "staged");
+  return [
+    ...ready.map((entry, index) => commandFor(name, entry, index)),
+    ...unready.map(({ version, status }) => `# ${name} ${version} cannot be approved yet, npm calls it ${status}\n`),
+  ];
+};
 
-if (commands.length === 0) {
+const lines = PACKAGES.flatMap(linesFor);
+
+if (lines.length === 0) {
   process.stderr.write(`nothing is staged under ${tag}\n`);
   process.exit(1);
 }
 
-process.stdout.write(commands.join(""));
+process.stdout.write(lines.join(""));
