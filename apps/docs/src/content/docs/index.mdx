@@ -1,9 +1,13 @@
 ---
 title: trueup
-description: Keeps a TypeScript codebase in the shape you meant it to have, and stops a coding assistant from quietly changing it.
+description: You decide how a TypeScript project is built. trueup holds coding agents to it.
 template: splash
+head:
+  - tag: title
+    content: trueup
 hero:
-  tagline: Keeps a TypeScript codebase in the shape you meant it to have, and stops a coding assistant from quietly changing it.
+  title: You decide how the project is built.<br>trueup holds coding agents to it.
+  tagline: Write down the structure of your TypeScript project and what each feature must do. From then on, trueup tells the agent, stops edits that break the structure, and shows which promises have a passing test.
   actions:
     - text: Getting started
       link: start/getting-started/
@@ -14,11 +18,84 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
+import { Card, CardGrid, Steps } from "@astrojs/starlight/components";
 
-Every project starts with an idea of how its parts fit together. This part may use that one. That folder knows nothing about this one. Usually the idea lives in somebody's head, or in a document nobody opens twice.
+A coding agent is an assistant that writes code in your project. Every edit it makes looks reasonable on its own. After a hundred edits, the project has a shape nobody chose, and a feature may have stopped doing what it promised.
 
-trueup lets you write that idea down in one small file. After that it reads your code and tells you, in plain words, whether the idea is still true.
+You cannot read your way out of that. Not reading every line is the reason you asked for help in the first place. So the rules have to sit where the agent meets them, every time, with nobody watching.
+
+## You write down two things
+
+**How the project is arranged.** One file, called the rulebook, names the parts of your project and says which part may use which. Here the checkout may use payments, and payments may use neither of the others:
+
+```ts
+// trueup.config.ts
+import { defineConfig } from "@vismek-solutions/trueup";
+
+export default defineConfig({
+  zones: [
+    { name: "pages", patterns: ["src/pages/**"] },
+    { name: "checkout", patterns: ["src/checkout/**"] },
+    { name: "payments", patterns: ["src/payments/**"] },
+  ],
+  boundaries: [
+    { from: "checkout", allow: ["payments"] },
+    { from: "payments", allow: [] },
+  ],
+});
+```
+
+**What each feature must do.** Each feature gets a short file that holds its promises as plain sentences. A test can prove most of them, and a few need a person to judge:
+
+```yaml
+# .intents/checkout.yaml
+intent: checkout
+goal: A shopper pays the price they were shown.
+covers: ["src/checkout/**"]
+claims:
+  - id: discount-once
+    says: A discount code is taken off once, however often it is entered.
+    check: test
+  - id: clear-refusal
+    says: The message for a refused card tells the shopper what to do next.
+    check: person
+```
+
+Start with either one, because each works without the other. The promises come in a second package and need git and [Vitest](https://vitest.dev).
+
+## trueup uses them at four moments
+
+<Steps>
+
+1. **Before the agent writes, it learns the rules.**
+
+   At the start of a session, a hook hands the agent every part of the project and what that part may use. The agent can also ask where a new file belongs, and read what a feature promises before it changes that feature.
+
+   How to set it up: [Teaching the agent](/agents/instructions/).
+
+2. **While it writes, a bad edit is refused.**
+
+   In Claude Code, trueup reads an edit before it is saved. An edit that breaks the structure is turned down, and the agent gets the reason. It corrects itself in the same turn, without a trip through you.
+
+   How to set it up: [Blocking a bad edit](/agents/guard/).
+
+3. **After it wrote, the whole project is checked.**
+
+   One command checks the structure, and can bring in findings from the linter you already use. A second one reads the results of your tests. It shows which promises have a passing test, which tests were skipped, and which promises nobody has tested.
+
+   What they print: [Reading a report](/start/reports/) and [What a feature promises](/checks/intents/).
+
+4. **Before the merge, your build runs the same checks.**
+
+   A broken rule or a failing promise fails the build. The report on the structure also comes in the formats GitLab and GitHub read, so a finding lands on the line that caused it. Problems you already had can be recorded, and then only new ones fail.
+
+   How to set it up: [Reports on a merge request](/start/reports/#on-a-gitlab-merge-request) and [Starting on existing code](/agents/baseline/).
+
+</Steps>
+
+An agent under pressure to make the build pass will widen a rule as readily as fix the code. So every message says which of the two we mean, and an agent's edit to the rulebook goes through you.
+
+A setup like this is often called [harness engineering](https://martinfowler.com/articles/harness-engineering.html): guides that steer an agent before it acts, and checks that help it correct itself afterwards.
 
 ## It reads between files, not inside them
 
@@ -28,32 +105,24 @@ trueup looks at the lines *between* files. Which parts of your project are allow
 
 None of that can be seen from inside any single file. That is why the shape of a project drifts for months and nobody notices.
 
-## Why it exists
-
-A coding agent is an assistant that writes code in your project. Every edit it makes looks reasonable on its own. Reaching into another part of the project is the shortest road to a working feature, the tests stay green, and nobody objects. After a hundred edits like that, the project has a shape nobody chose.
-
-You cannot read your way out of that. Not reading every line is the reason you asked for help in the first place.
-
-So the rules have to sit where the agent meets them, every time, with nobody watching. And because an agent under pressure to make the build pass will widen a rule as readily as fix the code, every message here says which of the two we mean.
-
 <CardGrid>
   <Card title="Sees through re-exports" icon="puzzle">
     Most projects have one file that gathers up a folder and passes it along. Other tools then see everybody importing that same file and cannot tell any of them apart. trueup follows the chain to the file where the thing you asked for is actually written.
   </Card>
-  <Card title="Refuses a bad edit" icon="error">
-    Run it as a hook in Claude Code and it inspects a change before the change is saved. The agent gets the reason back and corrects itself in the same turn, without a trip through you.
-  </Card>
   <Card title="Fails loudly" icon="warning">
     An import that leads nowhere. A rule that matches no file. A file no rule covers. Each of those is an error here, because a check that passes while checking nothing is worse than no check at all.
   </Card>
-  <Card title="One report" icon="document">
-    Findings from the linter you already use arrive in the same report, under the same pass or fail.
-  </Card>
 </CardGrid>
+
+## What it leaves to you
+
+- **Whether a test asks the right question.** trueup knows that a test passed. It prints the promise and the title of the test together, so that you can compare them.
+- **What an agent may run on your machine.** trueup is not a sandbox. It judges edits, and a shell command can change a file without passing through it. The full check still finds code that breaks a rule, but it follows the rulebook it is given. Please look at changes to that file before you merge.
+- **How the project should be arranged.** trueup holds the code to the arrangement you wrote down. It has no opinion on whether that arrangement is a good one.
 
 ## Is this for you?
 
-It helps most when you have a TypeScript project that more than one person or one agent works on, and you have an opinion about how that project should be arranged.
+It helps most when more than one person or agent works on your TypeScript project, and you have an opinion about how that project should be arranged.
 
 It helps least when the whole project still fits in your head, or when you have not made up your mind about the arrangement yet. In that case there is nothing to hold the code to, and you would only be writing down a guess.
 

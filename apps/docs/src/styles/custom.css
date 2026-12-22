@@ -20,6 +20,10 @@
   letter-spacing: -0.02em;
 }
 
+.hero h1 {
+  text-wrap: balance;
+}
+
 .sl-markdown-content table {
   font-size: var(--sl-text-sm);
 }

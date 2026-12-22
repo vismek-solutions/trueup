@@ -14,7 +14,7 @@ export default defineConfig({
     starlight({
       title: "trueup",
       description:
-        "Keeps a TypeScript codebase in the shape you meant it to have, and stops a coding agent from quietly changing it.",
+        "You decide how a TypeScript project is built. trueup holds coding agents to it.",
       customCss: ["./src/styles/custom.css"],
       lastUpdated: true,
       social: [
@@ -55,9 +55,13 @@ export default defineConfig({
             { label: "Seams", link: "/checks/seams/" },
             { label: "Where files belong", link: "/checks/placement/" },
             { label: "The same thing twice", link: "/checks/duplication/" },
+            { label: "The prose you ship", link: "/checks/prose/" },
             { label: "Rules you write", link: "/checks/custom-rules/" },
-            { label: "What a feature promises", link: "/checks/intents/" },
           ],
+        },
+        {
+          label: "Feature promises",
+          items: [{ label: "What a feature promises", link: "/checks/intents/" }],
         },
         {
           label: "Working with an agent",
