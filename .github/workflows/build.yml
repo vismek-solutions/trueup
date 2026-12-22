@@ -41,6 +41,7 @@ jobs:
           sarif_file: trueup.sarif
 
       - run: pnpm test
+      - run: node ./packages/trueup/bin/trueup.js intents check --results=.trueup-intents.json
       - run: pnpm typecheck
       - run: pnpm run build
 
