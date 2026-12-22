@@ -21,8 +21,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@types/node": "^24.19.2",
+    "@types/picomatch": "^4.0.3",
     "fallow": "^3.57.0",
     "oxlint": "^1.97.0",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
 }

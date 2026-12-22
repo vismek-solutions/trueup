@@ -169,12 +169,27 @@ importers:
       '@biomejs/biome':
         specifier: ^2.6.10
         version: 2.6.10
+      '@stryker-mutator/core':
+        specifier: ^10.1.1
+        version: 10.1.1(@types/node@24.19.2)
+      '@stryker-mutator/vitest-runner':
+        specifier: ^10.1.1
+        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@24.19.2))(vitest@5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1)))
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      '@types/picomatch':
+        specifier: ^4.0.3
+        version: 4.0.3
       fallow:
         specifier: ^3.57.0
         version: 3.57.0
       oxlint:
         specifier: ^1.97.0
         version: 1.97.0
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1))
@@ -196,22 +211,12 @@ importers:
       picomatch:
         specifier: ^4.0.7
         version: 4.0.7
+      vitest:
+        specifier: '>=5'
+        version: 5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1))
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
-    devDependencies:
-      '@types/node':
-        specifier: ^24.19.2
-        version: 24.19.2
-      '@types/picomatch':
-        specifier: ^4.0.3
-        version: 4.0.3
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/trueup:
     dependencies:
@@ -225,21 +230,6 @@ importers:
         specifier: ^4.0.7
         version: 4.0.7
     devDependencies:
-      '@stryker-mutator/core':
-        specifier: ^10.1.1
-        version: 10.1.1(@types/node@24.19.2)
-      '@stryker-mutator/vitest-runner':
-        specifier: ^10.1.1
-        version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@24.19.2))(vitest@5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1)))
-      '@types/node':
-        specifier: ^24.19.2
-        version: 24.19.2
-      '@types/picomatch':
-        specifier: ^4.0.3
-        version: 4.0.3
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1))

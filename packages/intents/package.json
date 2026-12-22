@@ -29,6 +29,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "prepack": "pnpm run build",
     "test": "vitest run",
+    "mutate": "stryker run ../../stryker.config.json --timeoutMS 30000",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -37,11 +38,5 @@
   },
   "peerDependencies": {
     "vitest": ">=5"
-  },
-  "devDependencies": {
-    "@types/node": "^24.19.2",
-    "@types/picomatch": "^4.0.3",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
   }
 }
