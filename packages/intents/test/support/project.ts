@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,7 +46,10 @@ export const projectFrom = (fixture: string): Project => {
       const { intents } = JSON.parse(ask("check", "--results=results.json", "--json").said);
       return intents[0].claims.find((claim: JudgedClaim) => claim.id === id);
     },
-    write: (file, text) => writeFileSync(join(root, file), text),
+    write: (file, text) => {
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      writeFileSync(join(root, file), text);
+    },
     rewriteResults: (change) =>
       writeFileSync(results, JSON.stringify(change(JSON.parse(readFileSync(results, "utf8"))))),
     discard: () => rmSync(root, { recursive: true, force: true }),

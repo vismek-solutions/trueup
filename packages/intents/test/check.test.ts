@@ -104,9 +104,11 @@ describe("checking every claim", () => {
   });
 
   it("[intents-checker/unknown-claim] is an error when a test title names a claim no intent holds", () => {
-    project.rewriteResults(withTest({ title: "[sample/clean] [sample/claen] adds the prices" }));
+    for (const unknown of ["[sample/claen]", "[shop/sample/clean]"]) {
+      project.rewriteResults(withTest({ title: `[sample/clean] ${unknown} adds the prices` }));
 
-    expect(check()).toMatchObject({ exit: 1, said: expect.stringContaining("names [sample/claen]") });
+      expect(check()).toMatchObject({ exit: 1, said: expect.stringContaining(`names ${unknown}`) });
+    }
   });
 });
 
@@ -167,8 +169,8 @@ describe("reading an intent file", () => {
     expect(refusalOf("")).toContain('"claims" holds no claim');
   });
 
-  it("refuses two files that describe the same intent", () => {
-    project.write(".intents/copy.yml", `${INTENT}    check: test\n`);
+  it("refuses two files that describe the same intent, whatever folder each is in", () => {
+    project.write(".intents/shop/basket/copy.yml", `${INTENT}    check: test\n`);
 
     expect(check()).toMatchObject({ exit: 1, said: expect.stringContaining('already describes the intent "sample"') });
   });

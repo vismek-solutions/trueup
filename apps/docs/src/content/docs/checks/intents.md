@@ -43,6 +43,15 @@ There are two kinds of check. A test can prove most promises. A few need a perso
 
 Every claim must name its kind, and a key the file cannot hold is an error. So is a covered path that matches no file.
 
+Once you have many features, you can sort the files into folders under `.intents`, as deep as you like:
+
+```
+.intents/auth/sign-in.yaml
+.intents/dashboard/overview.yaml
+```
+
+The folders are only there to keep the files in order. A test uses the name written under `intent`, so you can move a file without touching a test. That name must be unique across all the folders.
+
 ## Naming a claim in a test
 
 Put the intent and the claim in square brackets, anywhere in the title of the test:
@@ -56,7 +65,7 @@ it("[checkout/discount-once] takes a code off once when it is entered twice", ()
 
 Several tests may name the same claim, and then all of them have to pass.
 
-Two names with a slash between them, inside square brackets, are always read as a claim. When no intent holds that claim it is an error, so a typing mistake cannot hide a promise.
+Names joined by a slash, inside square brackets, are always read as a claim. When no intent holds that claim it is an error, so a typing mistake cannot hide a promise. The folder of the intent file is not part of the name, so a title that includes it is an error too.
 
 ## Recording a test run
 
