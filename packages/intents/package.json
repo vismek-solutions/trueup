@@ -1,6 +1,6 @@
 {
   "name": "@vismek-solutions/trueup-intents",
-  "version": "0.1.0",
+  "version": "0.12.0",
   "description": "Shows which promises of a feature have a passing test behind them",
   "repository": {
     "type": "git",
