@@ -3,6 +3,7 @@
 [![build](https://github.com/vismek-solutions/trueup/actions/workflows/build.yml/badge.svg)](https://github.com/vismek-solutions/trueup/actions/workflows/build.yml)
 [![npm](https://img.shields.io/npm/v/%40vismek-solutions%2Ftrueup)](https://www.npmjs.com/package/@vismek-solutions/trueup)
 [![node](https://img.shields.io/node/v/%40vismek-solutions%2Ftrueup)](https://nodejs.org)
+[![mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fvismek-solutions.github.io%2Ftrueup%2Fmutation-trueup%2Fscore.json)](https://vismek-solutions.github.io/trueup/reference/testing/)
 
 You decide how the project is built. trueup holds coding agents to it.
 
@@ -187,6 +188,8 @@ The same guides are published at [vismek-solutions.github.io/trueup](https://vis
 The suite is checked with [Stryker](https://stryker-mutator.io), which changes one thing in the source at a time and runs the tests again. A test that executes a branch without asserting anything about it lets the change through, so it counts as a gap here rather than as coverage.
 
 That is the same failure this tool exists to catch between files, turned back on the tests themselves.
+
+[The full reports](https://vismek-solutions.github.io/trueup/reference/testing/) are published with the guides. They show every change that was tried, and the ones no test noticed.
 
 ## Cost
 

@@ -6,8 +6,10 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
+  pull-requests: read
   id-token: write
 
 concurrency:
@@ -31,6 +33,10 @@ jobs:
           enablement: true
 
       - run: pnpm --filter @trueup/docs run build
+
+      - run: node scripts/mutation-reports.mjs apps/docs/dist
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - uses: actions/upload-pages-artifact@v5
         with:

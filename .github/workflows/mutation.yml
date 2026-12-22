@@ -1,0 +1,56 @@
+name: mutation
+
+on:
+  pull_request:
+    paths:
+      - packages/**
+      - stryker.config.json
+      - pnpm-lock.yaml
+      - scripts/mutation-badge.mjs
+      - .github/workflows/mutation.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [trueup, intents]
+    env:
+      REPORT: packages/${{ matrix.package }}/node_modules/.stryker-reports
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # a full run is slow, and a push that leaves the packages alone cannot alter its result
+      - id: report
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.REPORT }}
+          key: mutation-${{ matrix.package }}-${{ hashFiles('packages/**', '!packages/*/node_modules/**', 'stryker.config.json', 'pnpm-lock.yaml') }}
+
+      # a run that times out counts as caught, so more workers than cores would raise the score
+      - run: pnpm --dir packages/${{ matrix.package }} run mutate --concurrency 4
+        if: steps.report.outputs.cache-hit != 'true'
+      - run: node scripts/mutation-badge.mjs "$REPORT"
+
+      # the pages workflow finds these by name once the pull request is merged
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mutation-${{ matrix.package }}
+          path: |
+            ${{ env.REPORT }}/index.html
+            ${{ env.REPORT }}/score.json
+          include-hidden-files: true
+          if-no-files-found: error

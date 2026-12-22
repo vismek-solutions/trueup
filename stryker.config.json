@@ -5,7 +5,7 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "vitest": { "related": false },
   "disableTypeChecks": false,
-  "reporters": ["progress", "clear-text", "json"],
+  "reporters": ["progress", "clear-text", "json", "html"],
   "coverageAnalysis": "perTest",
   "ignoreStatic": true,
   "concurrency": 6,
@@ -14,6 +14,7 @@
   "incrementalFile": "node_modules/.stryker-reports/incremental.json",
   "tsconfigFile": "tsconfig.stryker-skip.json",
   "jsonReporter": { "fileName": "node_modules/.stryker-reports/mutation.json" },
+  "htmlReporter": { "fileName": "node_modules/.stryker-reports/index.html" },
   "clearTextReporter": { "allowColor": false, "maxTestsToLog": 0 },
   "mutate": ["src/**/*.ts"],
   "thresholds": { "high": 90, "low": 78, "break": 76 }

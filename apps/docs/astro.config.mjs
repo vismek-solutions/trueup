@@ -80,7 +80,10 @@ export default defineConfig({
         },
         {
           label: "Reference",
-          items: [{ label: "Configuration", link: "/reference/config/" }],
+          items: [
+            { label: "Configuration", link: "/reference/config/" },
+            { label: "How trueup is tested", link: "/reference/testing/" },
+          ],
         },
       ],
     }),

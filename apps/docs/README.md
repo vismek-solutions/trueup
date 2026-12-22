@@ -21,6 +21,11 @@ https://vismek-solutions.github.io/trueup/
 
 The workflow behind that lives in .github/workflows/pages.yml and enables Pages on the repository the first time it runs. The only setting a person has to touch is the repository being public.
 
+The mutation reports on the testing page come from pull requests. Stryker runs in each one that changes a package, through .github/workflows/mutation.yml. A push to main then picks up the reports of the last merged pull request whose run had finished.
+
+- **Merge after the run has finished.** Otherwise the site keeps the older reports until its next deploy. Starting the pages workflow by hand once the run is done brings the new ones in.
+- **A local build has no reports.** The links to them lead nowhere there.
+
 ## Links carry a base path
 
 That address ends in a path segment rather than a bare domain, so astro.config.mjs sets a matching base and every page URL starts with it. Astro leaves links inside a page alone, so the plugin in base-links.mjs adds the prefix while the page renders. Write a link from the site root and it comes out right:
