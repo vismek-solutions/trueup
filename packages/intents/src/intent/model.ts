@@ -10,8 +10,14 @@ export interface Intent {
   readonly file: string;
   readonly id: string;
   readonly goal: string;
+  readonly about: string | undefined;
   readonly covers: readonly string[];
   readonly claims: readonly Claim[];
+}
+
+export interface Term {
+  readonly name: string;
+  readonly means: string;
 }
 
 export interface Problem {

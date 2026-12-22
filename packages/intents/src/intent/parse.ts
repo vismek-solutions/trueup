@@ -1,22 +1,14 @@
-import { parseDocument } from "yaml";
+import { type Fields, isFields, isText, readFields, type Refuse } from "./fields.ts";
 import type { CheckKind, Claim, Intent, Problem } from "./model.ts";
-
-type Fields = Record<string, unknown>;
-type Refuse = (says: string, fix: string) => void;
 
 export type ParsedIntent =
   | { readonly kind: "valid"; readonly intent: Intent }
   | { readonly kind: "invalid"; readonly problems: readonly Problem[] };
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const INTENT_KEYS = ["intent", "goal", "covers", "claims"];
+const INTENT_KEYS = ["intent", "goal", "about", "covers", "claims"];
 const CLAIM_KEYS = ["id", "says", "check"];
 const KINDS = ["test", "person"] satisfies readonly CheckKind[];
-
-const isFields = (value: unknown): value is Fields =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
 const refuseUnknownKeys = (fields: Fields, known: readonly string[], refuse: Refuse): void => {
   for (const key of Object.keys(fields)) {
@@ -34,6 +26,13 @@ const sentenceIn = (value: unknown, key: string, refuse: Refuse): string => {
   if (isText(value)) return value.trim();
   refuse(`"${key}" is missing or empty`, "write one sentence");
   return "";
+};
+
+const aboutIn = (value: unknown, refuse: Refuse): string | undefined => {
+  if (value === undefined) return undefined;
+  if (isText(value)) return value.trim();
+  refuse('"about" is empty', "describe the feature in a few sentences, or remove the key");
+  return undefined;
 };
 
 const checkIn = (value: unknown, refuse: Refuse): CheckKind => {
@@ -84,19 +83,15 @@ export const parseIntent = (file: string, text: string): ParsedIntent => {
     problems.push({ file, says, fix });
   };
 
-  const document = parseDocument(text);
-  for (const { message } of document.errors) {
-    refuse(`it is not valid YAML: ${message.split("\n")[0]}`, "correct the line it names");
-  }
-  if (problems.length > 0) return { kind: "invalid", problems };
+  const fields = readFields(text, refuse);
+  if (fields === undefined) return { kind: "invalid", problems };
 
-  const written: unknown = document.toJS();
-  const fields = isFields(written) ? written : {};
   refuseUnknownKeys(fields, INTENT_KEYS, refuse);
   const intent: Intent = {
     file,
     id: idIn(fields.intent, "intent", refuse),
     goal: sentenceIn(fields.goal, "goal", refuse),
+    about: aboutIn(fields.about, refuse),
     covers: coversIn(fields.covers, refuse),
     claims: claimsIn(fields.claims, refuse),
   };

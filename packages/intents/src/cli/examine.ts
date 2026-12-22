@@ -1,8 +1,9 @@
 import { join, relative } from "node:path";
 import { fileAt, repositoryRoot, sourcesIn } from "../adapters/repository.ts";
 import { type ReadResults, readResults, type Sources } from "../evidence/results.ts";
-import type { Intent, Problem } from "../intent/model.ts";
+import type { Intent, Problem, Term } from "../intent/model.ts";
 import { parseIntent } from "../intent/parse.ts";
+import { parseTerms, TERMS_FILE, type WrittenTerms } from "../intent/terms.ts";
 import { covering } from "../status/changes.ts";
 import { judgeIntent } from "../status/judge.ts";
 import type { JudgedIntent } from "../status/model.ts";
@@ -13,6 +14,7 @@ export interface Examined {
   readonly invalid: readonly Problem[];
   readonly untrusted: readonly Problem[];
   readonly intents: readonly JudgedIntent[];
+  readonly terms: readonly Term[];
 }
 
 interface Written {
@@ -45,7 +47,7 @@ const uncovered = (intents: readonly Intent[], sources: Sources): readonly Probl
   );
 
 const writtenIn = (root: string, sources: Sources): Written => {
-  const files = Object.keys(sources).filter((file) => INTENT_FILE.test(file));
+  const files = Object.keys(sources).filter((file) => INTENT_FILE.test(file) && file !== TERMS_FILE);
   if (files.length === 0) {
     const fix = "write one YAML file for each feature, such as .intents/sign-in.yaml";
     return { intents: [], invalid: [{ file: ".intents", says: "there is no intent file here", fix }] };
@@ -56,6 +58,11 @@ const writtenIn = (root: string, sources: Sources): Written => {
   const invalid = parsed.flatMap((one) => (one.kind === "invalid" ? one.problems : []));
   return { intents, invalid: [...invalid, ...repeatedIds(intents), ...uncovered(intents, sources)] };
 };
+
+const explainedIn = (root: string, sources: Sources): WrittenTerms =>
+  Object.hasOwn(sources, TERMS_FILE)
+    ? parseTerms(textAt(join(root, TERMS_FILE)) ?? "")
+    : { terms: [], problems: [] };
 
 const namesIn = (root: string, sources: Sources): ReadonlyMap<string, readonly string[]> => {
   const files = new Map<string, string[]>();
@@ -76,6 +83,7 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
   const root = repositoryRoot(cwd);
   const sources = sourcesIn(root);
   const written = writtenIn(root, sources);
+  const { terms, problems } = explainedIn(root, sources);
   const read = readResults(resultsPath === undefined ? undefined : textAt(resultsPath));
   const names = namesIn(root, sources);
   const evidence = {
@@ -85,8 +93,9 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
   };
 
   return {
-    invalid: written.invalid,
+    invalid: [...written.invalid, ...problems],
     untrusted: doubted(read, written, relative(root, resultsPath ?? root)),
     intents: written.intents.map((intent) => judgeIntent(intent, evidence)),
+    terms,
   };
 };

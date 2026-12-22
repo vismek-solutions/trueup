@@ -29,6 +29,16 @@ claims:
     says: The prices are added up.
 `;
 
+const TERMS = `stock: What the shop keeps in stock.
+bag: What holds a basket on the way home.
+basket: What a shopper takes from the stock.
+old: Not new.
+price: What one item costs.
+refund: Money given back.
+same thing: >
+  One item, picked twice.
+`;
+
 const DIES_AS_IT_STARTS = `import IntentsReporter from "../../../src/reporter.ts";
 const dies = { onTestRunStart: () => process.exit(1) };
 export default { test: { reporters: [new IntentsReporter({ outputFile: "results.json" }), dies] } };
@@ -166,7 +176,21 @@ describe("reading an intent file", () => {
     expect(refusalOf(`${valid}    command: rm\n`)).toContain('"command" is not a key it can hold');
     expect(refusalOf(valid.replace("src/**", "source/**"))).toContain("names source/**, and no file matches it");
     expect(refusalOf(valid.replace("goal: ", "goal: ["))).toContain("it is not valid YAML");
+    expect(refusalOf(valid.replace("covers:", "about:\ncovers:"))).toContain('"about" is empty');
     expect(refusalOf("")).toContain('"claims" holds no claim');
+  });
+
+  it("refuses a list of terms that leaves a word unexplained", () => {
+    const refusalOfTerms = (text: string): string => {
+      project.write(".intents/terms.yaml", text);
+      const { exit, said } = project.ask("show");
+      expect(exit).toBe(1);
+      return said;
+    };
+
+    expect(refusalOfTerms("basket:\n")).toContain('"basket" has no sentence that explains it');
+    expect(refusalOfTerms("- basket: What a shopper is about to buy.\n")).toContain("it explains no word");
+    expect(refusalOfTerms("basket: One thing.\nbasket: Another thing.\n")).toContain("it is not valid YAML");
   });
 
   it("refuses two files that describe the same intent, whatever folder each is in", () => {
@@ -184,6 +208,30 @@ describe("showing an intent", () => {
     });
     expect(project.ask("show").said).toMatch(/not run +clean/);
     expect(project.ask("show", "smaple")).toMatchObject({ exit: 1, said: 'no intent is called "smaple"' });
+  });
+
+  it("prints what the feature is about, and explains the words it uses and no others", () => {
+    const about = "about: >\n  Two Bags can hold\n  the same thing.\n";
+    project.write(".intents/sample.yaml", `${INTENT.replace("covers:", `${about}covers:`)}    check: test\n`);
+    project.write(".intents/terms.yaml", TERMS);
+
+    expect(project.ask("show", "sample")).toEqual({
+      exit: 0,
+      said: `sample
+A shopper sees what the basket costs.
+
+Two Bags can hold the same thing.
+
+  not run     clean: The prices are added up.
+
+terms
+  bag: What holds a basket on the way home.
+  basket: What a shopper takes from the stock.
+  price: What one item costs.
+  same thing: One item, picked twice.
+  stock: What the shop keeps in stock.
+`,
+    });
   });
 
   it("refuses arguments it does not know, rather than ignoring them", () => {
