@@ -45,8 +45,14 @@ describe("a rulebook named with --config, from a directory holding none", () => 
       tool_input: { file_path: RUNNER, content: 'import { thing } from "../domain/thing.js";\nexport const run = () => thing;\n' },
     });
 
-    const [activated, instructions, explained, judged] = await nowhere((cwd) =>
+    const rewrite = JSON.stringify({
+      tool_name: "Write",
+      tool_input: { file_path: join(VIOLATING, "trueup.config.ts"), content: "" },
+    });
+
+    const [asked, activated, instructions, explained, judged] = await nowhere((cwd) =>
       Promise.resolve([
+        told(cwd, ["guard"], rewrite),
         told(cwd, ["activate"]),
         told(cwd, ["agent-instructions"]),
         told(cwd, ["explain", RUNNER]),
@@ -58,6 +64,25 @@ describe("a rulebook named with --config, from a directory holding none", () => 
     expect(instructions).toContain("Zones: engine, domain");
     expect(explained).toContain("engine");
     expect(judged).toContain('"permissionDecision":"deny"');
+    expect(asked, "the named rulebook is protected too").toContain('"permissionDecision":"ask"');
+  });
+});
+
+describe("the guard in a session that has left the project it was opened in", () => {
+  it("[unread-rulebook/own-root] still answers from the project, which Claude Code names in a variable", async () => {
+    const payload = { tool_name: "Write", tool_input: { file_path: join(VIOLATING, "trueup.config.ts"), content: "" } };
+    const { stdout } = await nowhere((cwd) =>
+      Promise.resolve(
+        spawnSync(process.execPath, [BIN, "guard"], {
+          cwd,
+          input: JSON.stringify(payload),
+          env: { ...process.env, CLAUDE_PROJECT_DIR: VIOLATING },
+          encoding: "utf8",
+        }),
+      ),
+    );
+
+    expect(stdout).toContain('"permissionDecision":"ask"');
   });
 });
 

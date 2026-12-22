@@ -1,11 +1,13 @@
 import { existsSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import picomatch from "picomatch";
 import { toPosix } from "../paths/posix.ts";
 
 const CONFIG_NAMES = ["trueup.config.ts", "trueup.config.js", "trueup.config.mjs"];
 
 const SKIPPED = new Set([".git", "node_modules", "dist", "build", "out", "coverage"]);
+
+export const namesRulebook = (path: string): boolean => CONFIG_NAMES.includes(basename(path));
 
 export const configIn = (directory: string): string | null => {
   for (const name of CONFIG_NAMES) {
@@ -35,9 +37,19 @@ const directoriesUnder = (root: string, depth: number): string[] => {
   return found;
 };
 
-export const memberDirectories = (root: string, patterns: readonly string[]): readonly string[] => {
+export const memberMatcher = (
+  root: string,
+  patterns: readonly string[],
+): ((directory: string) => boolean) => {
   const matches = picomatch([...patterns]);
-  return directoriesUnder(root, depthOf(patterns))
-    .filter((directory) => matches(toPosix(relative(root, directory))))
-    .sort();
+  const depth = depthOf(patterns);
+
+  return (directory) => {
+    const place = toPosix(relative(root, directory));
+    const segments = place.split("/");
+    return segments.length <= depth && !segments.some((name) => SKIPPED.has(name)) && matches(place);
+  };
 };
+
+export const memberDirectories = (root: string, patterns: readonly string[]): readonly string[] =>
+  directoriesUnder(root, depthOf(patterns)).filter(memberMatcher(root, patterns)).sort();

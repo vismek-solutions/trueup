@@ -34,16 +34,26 @@ const worktreesOf = (root: string): string[] => {
 const deepestHolding = (worktrees: readonly string[], path: string): string | undefined =>
   worktrees.filter((worktree) => within(worktree, path)).sort((a, b) => b.length - a.length)[0];
 
+const counterpartOf = (realFolder: string, realPath: string): string => {
+  const worktrees = worktreesOf(realFolder);
+  const here = deepestHolding(worktrees, realFolder);
+  const there = deepestHolding(worktrees, realPath);
+
+  if (here === undefined || there === undefined || there === here) return realFolder;
+  return join(there, relative(here, realFolder));
+};
+
 export function checkoutHolding(root: string, path: string): Checkout | null {
   const realRoot = realPathOf(root);
   const realPath = realPathOf(path);
 
-  const worktrees = worktreesOf(root);
-  const here = deepestHolding(worktrees, realRoot);
-  const there = deepestHolding(worktrees, realPath);
-  if (here !== undefined && there !== undefined && there !== here) {
-    return { root: join(there, relative(here, realRoot)), path: realPath };
-  }
+  const counterpart = counterpartOf(realRoot, realPath);
+  if (counterpart !== realRoot) return { root: counterpart, path: realPath };
 
   return within(realRoot, realPath) ? { root, path: join(root, relative(realRoot, realPath)) } : null;
 }
+
+export const sitsAbove = (path: string, folder: string): boolean => {
+  const realPath = realPathOf(path);
+  return within(dirname(realPath), counterpartOf(realPathOf(folder), realPath));
+};

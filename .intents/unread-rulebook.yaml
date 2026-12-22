@@ -1,0 +1,46 @@
+intent: unread-rulebook
+goal: An unreadable rulebook never switches the guard off in silence, and an unreadable package rulebook never opens the protected files.
+about: >
+  trueup checks that code keeps the structure its team agreed on, and its guard does that for every
+  edit an agent makes. When one rulebook cannot be read, trueup cannot judge the code at all, so
+  edits to ordinary files go through unchecked. This feature makes the guard say that, to the agent
+  and to the user. Protecting files needs only the root rulebook, so it goes on working while the
+  unreadable rulebook belongs to a package.
+covers:
+  - "packages/trueup/src/cli/guard/**"
+  - "packages/trueup/src/cli/preamble.ts"
+  - "packages/trueup/src/guard/**"
+  - "packages/trueup/src/config/**"
+  - "packages/trueup/src/adapters/claude-code-hook.ts"
+  - "packages/trueup/src/adapters/git/worktrees.ts"
+claims:
+  - id: agent-told
+    says: When an agent is about to make an edit and a rulebook cannot be read, the guard tells the agent why.
+    check: test
+  - id: user-told
+    says: In Claude Code, when an agent is about to make an edit and a rulebook cannot be read, the guard shows the user why.
+    check: test
+  - id: review-told
+    says: When an agent has just made an edit and a rulebook cannot be read, the guard tells the agent why.
+    check: test
+  - id: no-decision
+    says: While a rulebook cannot be read, an edit to an ordinary file goes on as it would without a guard.
+    check: test
+  - id: rulebooks-held
+    says: While only a package's rulebook cannot be read, every rulebook that exists is protected as usual, the unreadable one included.
+    check: test
+  - id: baseline-held
+    says: While only a package's rulebook cannot be read, the baseline is protected as usual.
+    check: test
+  - id: listed-held
+    says: While only a package's rulebook cannot be read, the files listed under protect are protected as usual.
+    check: test
+  - id: new-held
+    says: Adding a rulebook is protected like changing one, also when the old rulebook was removed or has another file name.
+    check: test
+  - id: root-unread
+    says: When the root rulebook itself cannot be read, the guard says that no file is protected.
+    check: test
+  - id: own-root
+    says: An edit is answered by the root rulebook of the checkout that holds the file, whichever folder the session is in.
+    check: test

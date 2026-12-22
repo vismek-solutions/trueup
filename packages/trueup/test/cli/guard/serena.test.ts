@@ -37,6 +37,13 @@ describe("guarding a replacement proposed through Serena", () => {
     const { output } = await guard(replacing({ mode: "regex", needle: "export const run.*", repl: "x" }));
     expect(output).toBe("");
   });
+
+  it("asks about a regex replacement in the rulebook, which needs no result to be ruled on", async () => {
+    const { output } = await guard(
+      replacing({ relative_path: "trueup.config.ts", mode: "regex", needle: "allow.*", repl: "x" }),
+    );
+    expect(JSON.parse(output).hookSpecificOutput.permissionDecision).toBe("ask");
+  });
 });
 
 const afterTool = (tool: string, input: Record<string, unknown>) => ({
