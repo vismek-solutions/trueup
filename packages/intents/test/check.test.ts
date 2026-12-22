@@ -145,7 +145,7 @@ describe("results older than the code", () => {
 
 describe("reading an intent file", () => {
   const refusalOf = (text: string): string => {
-    project.write("intents/sample.yaml", text);
+    project.write(".intents/sample.yaml", text);
     const { exit, said } = check();
     expect(exit).toBe(1);
     return said;
@@ -168,7 +168,7 @@ describe("reading an intent file", () => {
   });
 
   it("refuses two files that describe the same intent", () => {
-    project.write("intents/copy.yml", `${INTENT}    check: test\n`);
+    project.write(".intents/copy.yml", `${INTENT}    check: test\n`);
 
     expect(check()).toMatchObject({ exit: 1, said: expect.stringContaining('already describes the intent "sample"') });
   });

@@ -20,7 +20,7 @@ interface Written {
   readonly invalid: readonly Problem[];
 }
 
-const INTENT_FILE = /^intents\/.*\.ya?ml$/;
+const INTENT_FILE = /^\.intents\/.*\.ya?ml$/;
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
 
 const textAt = (path: string): string | undefined => fileAt(path)?.toString("utf8");
@@ -47,8 +47,8 @@ const uncovered = (intents: readonly Intent[], sources: Sources): readonly Probl
 const writtenIn = (root: string, sources: Sources): Written => {
   const files = Object.keys(sources).filter((file) => INTENT_FILE.test(file));
   if (files.length === 0) {
-    const fix = "write one YAML file for each feature, such as intents/sign-in.yaml";
-    return { intents: [], invalid: [{ file: "intents", says: "there is no intent file here", fix }] };
+    const fix = "write one YAML file for each feature, such as .intents/sign-in.yaml";
+    return { intents: [], invalid: [{ file: ".intents", says: "there is no intent file here", fix }] };
   }
 
   const parsed = files.map((file) => parseIntent(file, textAt(join(root, file)) ?? ""));

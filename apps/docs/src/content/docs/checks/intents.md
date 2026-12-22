@@ -11,10 +11,10 @@ It works without a rulebook, so you can use it in a project that has no zones ye
 
 ## Writing the promises down
 
-Write one YAML file for each feature, in a directory called intents at the root of your repository:
+Write one YAML file for each feature, in a directory called `.intents` at the root of your repository:
 
 ```yaml
-# intents/checkout.yaml
+# .intents/checkout.yaml
 intent: checkout
 goal: A shopper pays the price they were shown.
 covers: ["src/checkout/**"]
