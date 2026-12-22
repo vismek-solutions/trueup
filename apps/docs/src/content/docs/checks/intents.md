@@ -69,13 +69,13 @@ Names joined by a slash, inside square brackets, are always read as a claim. Whe
 
 ## Recording a test run
 
-The command lives in a package of its own:
+The command lives in a package of its own, which adds it to trueup. You need both:
 
 ```sh
-npm install --save-dev @vismek-solutions/trueup-intents
+npm install --save-dev @vismek-solutions/trueup @vismek-solutions/trueup-intents
 ```
 
-That package brings a Vitest reporter, which writes down how each test really went. Add it beside the reporter you already use:
+The second package brings a Vitest reporter, which writes down how each test really went. Add it beside the reporter you already use:
 
 ```ts
 // vitest.config.ts
