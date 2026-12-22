@@ -188,6 +188,28 @@ importers:
         specifier: ^7.5.0
         version: 7.5.0(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1)
 
+  packages/intents:
+    dependencies:
+      picomatch:
+        specifier: ^4.0.7
+        version: 4.0.7
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      '@types/picomatch':
+        specifier: ^4.0.3
+        version: 4.0.3
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1))
+
   packages/trueup:
     dependencies:
       oxc-parser:

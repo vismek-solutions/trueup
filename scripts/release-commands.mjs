@@ -1,23 +1,37 @@
 import { execFileSync } from "node:child_process";
 
-const PACKAGE = "@vismek-solutions/trueup";
+const PACKAGES = ["@vismek-solutions/trueup", "@vismek-solutions/trueup-intents"];
 
 const [tag = "latest"] = process.argv.slice(2);
 
-const listed = execFileSync("npm", ["stage", "list", PACKAGE, "--json"], { encoding: "utf8" });
-const waiting = JSON.parse(listed).filter((entry) => entry.tag === tag && entry.status === "staged");
+const waitingFor = (name) => {
+  const listed = execFileSync("npm", ["stage", "list", name, "--json"], { encoding: "utf8" });
+  return JSON.parse(listed)
+    .filter((entry) => entry.tag === tag)
+    .toSorted((left, right) => right.createdAt.localeCompare(left.createdAt));
+};
 
-if (waiting.length === 0) {
+const commandFor = (name, entry, index) =>
+  index === 0
+    ? `npm stage approve ${entry.id}  # ${name} ${entry.version} under ${tag}\n`
+    : `npm stage reject ${entry.id}  # ${name} ${entry.version}, superseded\n`;
+
+// npm checks a new version before anyone can approve it, and calls it validating until then
+const linesFor = (name) => {
+  const waiting = waitingFor(name);
+  const ready = waiting.filter(({ status }) => status === "staged");
+  const unready = waiting.filter(({ status }) => status !== "staged");
+  return [
+    ...ready.map((entry, index) => commandFor(name, entry, index)),
+    ...unready.map(({ version, status }) => `# ${name} ${version} cannot be approved yet, npm calls it ${status}\n`),
+  ];
+};
+
+const lines = PACKAGES.flatMap(linesFor);
+
+if (lines.length === 0) {
   process.stderr.write(`nothing is staged under ${tag}\n`);
   process.exit(1);
 }
 
-const [newest, ...older] = waiting.toSorted((left, right) =>
-  right.createdAt.localeCompare(left.createdAt),
-);
-
-process.stdout.write(`npm stage approve ${newest.id}  # ${newest.version} under ${tag}\n`);
-
-for (const entry of older) {
-  process.stdout.write(`npm stage reject ${entry.id}  # ${entry.version}, superseded\n`);
-}
+process.stdout.write(lines.join(""));

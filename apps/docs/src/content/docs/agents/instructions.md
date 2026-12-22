@@ -26,6 +26,8 @@ This project's structure is enforced. Zones: spec, components, hooks, api, domai
 - `trueup --next` — the first problem to fix, with its remedy. `--next=<claim>` picks the claim.
 - `trueup docs <topic>` — the guide behind a claim, when its printed remedy is not enough.
   Run it with no topic to list the pages; a claim name works as a topic.
+- `trueup intents show` — what each feature promises, when the project has a `.intents` directory.
+  Read it before changing a feature, and name the promise in the title of the test that proves it.
 
 Every finding is printed with an explanation of what it means and how to resolve it. Read that
 explanation before changing anything.

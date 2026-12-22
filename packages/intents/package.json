@@ -1,0 +1,47 @@
+{
+  "name": "@vismek-solutions/trueup-intents",
+  "version": "0.12.0",
+  "description": "Shows which promises of a feature have a passing test behind them",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vismek-solutions/trueup.git",
+    "directory": "packages/intents"
+  },
+  "homepage": "https://vismek-solutions.github.io/trueup/",
+  "bugs": "https://github.com/vismek-solutions/trueup/issues",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./reporter": "./dist/reporter.js"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepack": "pnpm run build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "picomatch": "^4.0.7",
+    "yaml": "^2.9.1"
+  },
+  "peerDependencies": {
+    "vitest": ">=5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@types/picomatch": "^4.0.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

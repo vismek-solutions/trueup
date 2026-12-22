@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+### Added
+
+- `trueup intents` shows which promises of a feature have a passing test behind them. The promises are plain sentences in YAML files under `.intents`, and a test names the one it proves in its title. The command lives in a package of its own, @vismek-solutions/trueup-intents, which shares the version number of trueup and brings the Vitest reporter that records each run. A skipped, retried or outdated test never counts as a pass. The advice block for agents names the command.
+
 ## 0.11.3
 
 ### Fixed

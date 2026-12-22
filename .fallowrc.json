@@ -4,6 +4,9 @@
     "packages/trueup/src/index.ts",
     "packages/trueup/bin/trueup.js",
     "packages/trueup/trueup.config.ts",
+    "packages/intents/src/index.ts",
+    "packages/intents/src/reporter.ts",
+    "packages/intents/trueup.config.ts",
     "trueup.config.ts",
     "apps/docs/src/styles/custom.css"
   ],
@@ -13,6 +16,9 @@
     "minTokens": 30
   },
   "ignorePatterns": ["**/fixtures/**"],
+  "usedClassMembers": [
+    { "implements": "Reporter", "members": ["onInit", "onTestRunStart", "onTestRunEnd"] }
+  ],
   "rules": {
     "private-type-leaks": "error",
     "require-suppression-reason": "error"

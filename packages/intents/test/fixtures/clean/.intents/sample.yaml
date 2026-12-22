@@ -1,0 +1,13 @@
+intent: sample
+goal: A shopper sees what the basket costs.
+covers: ["src/**"]
+claims:
+  - id: clean
+    says: The prices are added up.
+    check: test
+  - id: untested
+    says: Nothing tests this yet.
+    check: test
+  - id: judged
+    says: The total is easy to find.
+    check: person

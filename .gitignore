@@ -9,4 +9,5 @@ coverage/
 **/test/fixtures/*-run-*/
 /packages/trueup/README.md
 /trueup.sarif
+/.trueup-intents.json
 .DS_Store

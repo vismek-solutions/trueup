@@ -184,6 +184,7 @@ A full check on a 900-file monorepo takes about a tenth of a second. The guard t
 
 ```
 packages/trueup    the checker, the CLI, and the write-time guard
+packages/intents   the intents command and its Vitest reporter
 apps/docs          the documentation site
 trueup.config.ts   what this repo asserts about itself
 ```
