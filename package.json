@@ -16,7 +16,7 @@
     "test": "pnpm --filter \"./packages/*\" run test",
     "typecheck": "pnpm --filter \"./packages/*\" run typecheck",
     "build": "pnpm --filter \"./packages/*\" run build",
-    "staged": "npm stage list @vismek-solutions/trueup",
+    "staged": "npm stage list",
     "release": "node ./scripts/release-commands.mjs"
   },
   "devDependencies": {

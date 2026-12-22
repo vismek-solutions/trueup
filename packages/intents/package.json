@@ -1,7 +1,6 @@
 {
   "name": "@vismek-solutions/trueup-intents",
   "version": "0.1.0",
-  "private": true,
   "description": "Shows which promises of a feature have a passing test behind them",
   "repository": {
     "type": "git",
@@ -23,6 +22,9 @@
   "files": [
     "dist"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "prepack": "pnpm run build",
