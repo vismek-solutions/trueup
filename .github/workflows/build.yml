@@ -41,11 +41,12 @@ jobs:
           sarif_file: trueup.sarif
 
       - run: pnpm test
+      - run: node ./packages/trueup/bin/trueup.js intents check --results=.trueup-intents.json
       - run: pnpm typecheck
       - run: pnpm run build
 
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'push'
+        if: github.ref_type == 'tag'
         with:
           name: packages
           path: packages/*/dist
@@ -53,7 +54,7 @@ jobs:
 
   stage:
     needs: check
-    if: github.event_name == 'push'
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -81,7 +82,6 @@ jobs:
         run: cp README.md packages/trueup/README.md
 
       - name: Refuse a tag that does not match the version it claims
-        if: startsWith(github.ref, 'refs/tags/')
         working-directory: packages/${{ matrix.package }}
         run: |
           declared=$(node -p "require('./package.json').version")
@@ -89,13 +89,6 @@ jobs:
             echo "tag ${GITHUB_REF_NAME} does not match version ${declared} in package.json"
             exit 1
           fi
-
-      - name: Number the dev build
-        if: github.ref == 'refs/heads/main'
-        working-directory: packages/${{ matrix.package }}
-        run: |
-          declared=$(node -p "require('./package.json').version")
-          npm pkg set version="${declared}-dev.${{ github.run_number }}"
 
       # nothing reaches the registry until someone runs `npm stage approve <stage-id>`
       - name: Stage for publishing, unless this version is already out
@@ -106,4 +99,4 @@ jobs:
             echo "${release} is already on npm"
             exit 0
           fi
-          npm stage publish . --ignore-scripts --tag ${{ startsWith(github.ref, 'refs/tags/') && 'latest' || 'dev' }}
+          npm stage publish . --ignore-scripts
