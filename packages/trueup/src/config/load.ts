@@ -4,16 +4,15 @@ import { toPosix } from "../paths/posix.ts";
 import { doorNotes } from "./doors.ts";
 import { withDerivedDoors } from "./exports.ts";
 import { strayKeysIn, type ConfigKind } from "./keys.ts";
+import { configIn, memberDirectories } from "./member-folders.ts";
 import {
   apiSurfaces,
   assertReachable,
   boundariesOf,
-  configIn,
   directoryLimitsOf,
   expanded,
   grantsOf,
   isolateOf,
-  memberDirectories,
   reachRules,
   rulesOf,
   seamsOf,

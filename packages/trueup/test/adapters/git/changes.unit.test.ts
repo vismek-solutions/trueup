@@ -1,15 +1,11 @@
-import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { gitChanges } from "../../../src/adapters/git/changes.ts";
 import type { FileChange } from "../../../src/ports/changes.ts";
 import { fixtureAt } from "../../support/fixtures.ts";
-
-const git = (root: string, ...args: string[]) => spawnSync("git", ["-C", root, ...args]);
-
-const wrote = (root: string, file: string, text: string) => writeFileSync(join(root, file), text, "utf8");
+import { git, wrote } from "../../support/repository.ts";
 
 let REPO = "";
 

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { manifestIn } from "../../config/manifest.ts";
-import { configIn, memberDirectories } from "../../config/members.ts";
+import { configIn, memberDirectories } from "../../config/member-folders.ts";
 import { toPosix } from "../../paths/posix.ts";
 import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { EXIT_BAD_USAGE, type CommandInput } from "../command.ts";
