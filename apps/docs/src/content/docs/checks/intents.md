@@ -193,11 +193,94 @@ A shopper pays the price they were shown.
 
 The comparison covers the test file and everything under the paths in covers. Please keep those paths wide enough to hold all of the feature's code. A narrow list makes the command quieter without making the feature any safer.
 
+## Noticing when a promise changes
+
+A failing promise can be made to pass without fixing anything. Somebody softens the sentence or deletes the test, and the check command has nothing left to complain about. The compare command looks for that:
+
+```sh
+npx trueup intents compare --since=origin/main
+```
+
+It puts your promises beside the ones at the commit your work started from. Here somebody shortened one promise, dropped the test of another and added a third:
+
+```
+error  [checkout/discount-once]
+       this claim says something else
+       was: A discount code is taken off once, however often it is entered.
+       now: A discount code is taken off the price.
+
+error  [checkout/empty-basket]
+       fewer tests name this claim
+       was: 1
+       now: 0
+
+added  [checkout/free-delivery]
+       A basket over 50 euros is delivered for free.
+
+Differences from 49dddf9: 2.
+Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.
+```
+
+The command fails on any of these:
+
+- **A claim changed.** It was reworded or removed, or it moved between a test and a person.
+- **A goal was reworded.** The goal says what the claims are for, so it counts like a claim.
+- **A word means something else.** A claim uses a word that `terms.yaml` explains in another way than before.
+- **Fewer tests name a claim.** One was deleted, or the claim was taken out of its title.
+- **A Vitest settings file changed.** It can leave tests out, or alter how their results are written down.
+
+New claims are listed for you to read, and they never fail the command. You can also move an intent file or a test to another folder without an error.
+
+An error does not mean that the change is wrong. Promises do change, and the command makes sure that somebody decides it. Please do not put the claim into the title of an unrelated test to bring the number back. The error goes away, and so does the only sign that a promise lost its test.
+
+### Running it on every pull request
+
+Give the command a job of its own, so that a red result always means the same thing:
+
+```yaml
+# .github/workflows/promises.yml
+name: promises
+on: pull_request
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx trueup intents compare --since=HEAD^1
+```
+
+GitHub checks a pull request out as a merge commit, and its first parent is your main branch. A depth of 2 brings that parent along. On another build server, fetch the main branch with its history and name it instead. When the commit is missing, the command fails and says so.
+
+### Who may approve a change
+
+No program can tell whether a new sentence is weaker than the old one, so the command leaves that to you. Agree beforehand who decides what. Then the agent or person who made the change never has to pick. Here is a table to start from:
+
+| what changes | who approves it |
+|---|---|
+| the code, while every promise stays as it was | whoever writes it, an agent included |
+| a claim is added, and nothing else is different | a second agent or person, who has not heard the first one's opinion |
+| a goal is set, or the command reports an error | the person who decides about the feature |
+| something that cannot be undone and could hurt others | two people |
+
+Anything the table leaves out goes to the person who decides about the feature.
+
+Once they agree, merge while the job is still red. The next pull request is compared with the new main branch, so the job is green again. On GitHub, a ruleset can require the job and name the few people who may merge without it.
+
 ## What it cannot tell you
 
 - **Whether a test really checks its sentence.** The command knows that a test passed, and it cannot know that the test asks the right question. The claim and the test title are printed together so that you can compare them, and the last line reminds you every time.
 - **Whether something outside the covered paths changed.** A shared helper can break a promise without being noticed. Running the tests and the command one after the other in the same job closes that gap.
 - **Whether somebody edited the results.** They are a plain file. Trust the ones your build server recorded over a file from another machine.
+- **Whether a changed test still asks the same.** The comparison counts the places in your code that name a claim, comments included. A test rewritten to check less goes unnoticed, so read the changed tests yourself.
+- **Whether the comparison itself was changed.** A pull request can edit the workflow that runs it, or a file that your Vitest settings load. Read those changes with the same care.
+- **Who approved a change.** The command records no approval. The pull request is the place to write it down.
 
 The command reads one results file. In a workspace, record a single Vitest run that holds every test naming a claim.
 

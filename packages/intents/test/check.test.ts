@@ -354,6 +354,9 @@ terms
       "check reads every intent, so it does not take sample other": ["check", "sample", "other"],
       "show takes one intent, not sample other": ["show", "sample", "other"],
       "show does not take --json": ["show", "--json"],
+      "compare needs --since=<commit>": ["compare"],
+      "compare reads every intent, so it does not take sample": ["compare", "sample", "--since=HEAD"],
+      "compare does not take --results": ["compare", "--since=HEAD", "--results=results.json"],
       "unrecognised: --result=x": ["check", "--result=x"],
       "unrecognised: prove": ["prove"],
     };

@@ -4,6 +4,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Sources } from "../evidence/results.ts";
 
+export type Texts = ReadonlyMap<string, string>;
+
+interface Ran {
+  readonly ok: boolean;
+  readonly output: Buffer;
+  readonly complaint: string;
+}
+
 const MAX_BUFFER = 256 * 1024 * 1024;
 
 // a git hook sets these, and they would point git at another directory than the one asked about
@@ -12,16 +20,27 @@ const SET_BY_HOOKS = new Set(["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]);
 // a deleted file is still listed until the deletion is staged, and a submodule is listed as a directory
 const NOT_A_FILE = new Set(["ENOENT", "EISDIR"]);
 
-const git = (directory: string, args: readonly string[]): string => {
+const tryGit = (directory: string, args: readonly string[], input = ""): Ran => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !SET_BY_HOOKS.has(name)));
-  const ran = spawnSync("git", ["-C", directory, ...args], { encoding: "utf8", maxBuffer: MAX_BUFFER, env });
+  const ran = spawnSync("git", ["-C", directory, ...args], { maxBuffer: MAX_BUFFER, env, input });
   if (ran.error !== undefined) throw new Error("trueup intents could not run git", { cause: ran.error });
-  if (ran.status !== 0) throw new Error(`trueup intents reads the project through git: ${ran.stderr.trim()}`);
-  return ran.stdout;
+  return { ok: ran.status === 0, output: ran.stdout, complaint: ran.stderr.toString("utf8").trim() };
 };
 
+const git = (directory: string, args: readonly string[], input?: string): Buffer => {
+  const { ok, output, complaint } = tryGit(directory, args, input);
+  if (!ok) throw new Error(`trueup intents reads the project through git: ${complaint}`);
+  return output;
+};
+
+const entriesOf = (output: Buffer): readonly string[] =>
+  output
+    .toString("utf8")
+    .split("\0")
+    .filter((entry) => entry !== "");
+
 export const repositoryRoot = (directory: string): string =>
-  git(directory, ["rev-parse", "--show-toplevel"]).trim();
+  git(directory, ["rev-parse", "--show-toplevel"]).toString("utf8").trim();
 
 export const fileAt = (path: string): Buffer | undefined => {
   try {
@@ -32,11 +51,46 @@ export const fileAt = (path: string): Buffer | undefined => {
   }
 };
 
-export const sourcesIn = (root: string): Sources => {
-  const listed = git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
-  const hashes = listed.split("\0").flatMap((file): [string, string][] => {
-    const content = file === "" ? undefined : fileAt(join(root, file));
-    return content === undefined ? [] : [[file, createHash("sha256").update(content).digest("hex")]];
+const contentsIn = (root: string, wanted: (file: string) => boolean): readonly (readonly [string, Buffer])[] =>
+  entriesOf(git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]))
+    .filter(wanted)
+    .flatMap((file) => {
+      const content = fileAt(join(root, file));
+      return content === undefined ? [] : [[file, content] as const];
+    });
+
+export const sourcesIn = (root: string): Sources =>
+  Object.fromEntries(
+    contentsIn(root, () => true).map(([file, content]) => [file, createHash("sha256").update(content).digest("hex")]),
+  );
+
+export const textsIn = (root: string, wanted: (file: string) => boolean): Texts =>
+  new Map(contentsIn(root, wanted).map(([file, content]) => [file, content.toString("utf8")]));
+
+export const sharedCommit = (root: string, since: string): string | undefined => {
+  const { ok, output } = tryGit(root, ["merge-base", "--end-of-options", "HEAD", since]);
+  return ok ? output.toString("utf8").trim() : undefined;
+};
+
+export const changedSince = (root: string, commit: string): readonly string[] => [
+  ...entriesOf(git(root, ["diff", "-z", "--name-only", "--no-renames", commit, "--"])),
+  ...entriesOf(git(root, ["ls-files", "-z", "--others", "--exclude-standard"])),
+];
+
+export const textsAt = (root: string, commit: string, wanted: (file: string) => boolean): Texts => {
+  const blobs = entriesOf(git(root, ["ls-tree", "-r", "-z", commit])).flatMap((entry) => {
+    const [, blob, file = ""] = /^\d+ blob (\S+)\t(.*)$/s.exec(entry) ?? [];
+    return blob !== undefined && wanted(file) ? [{ file, blob }] : [];
   });
-  return Object.fromEntries(hashes);
+
+  const batch = git(root, ["cat-file", "--batch"], blobs.map(({ blob }) => `${blob}\n`).join(""));
+  let from = 0;
+  return new Map(
+    blobs.map(({ file }) => {
+      const start = batch.indexOf("\n", from) + 1;
+      const size = Number(batch.toString("utf8", from, start).trim().split(" ").at(-1));
+      from = start + size + 1;
+      return [file, batch.toString("utf8", start, start + size)];
+    }),
+  );
 };
