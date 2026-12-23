@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.13.0
+
+### Added
+
+- `trueup intents compare` reports a promise that changed or lost a test. It puts the promises beside the ones at an earlier commit, shows the old and the new version of each difference, and ends with an error. A new promise is listed and is never an error. A test rewritten to check something else still passes. The guide shows how to run the command on every pull request, and holds a table of who may approve a change.
+- An intent file may hold an `about` key, a few sentences for somebody who is new to the feature. An optional file, .intents/terms.yaml, explains each word once for the whole project. The show command prints both.
+
+### Changed
+
+- An intent file can no longer be named terms.yaml directly under .intents, because that name now belongs to the list of words. Give such a file another name before you update.
+- Adding a rulebook comes to you for approval the way changing one does. That covers the first rulebook of a new package, and one written in place of a rulebook that was deleted or renamed.
+
+### Fixed
+
+- The guard says why it did not check an edit when a rulebook cannot be read. One rulebook with a mistake in it stopped the whole check, so every edit went through without a word, edits to the rulebooks and the baseline included. The agent now gets the reason, and Claude Code shows it to you as well. The rulebooks, the baseline and the files under `protect` stay protected as long as the root rulebook can be read.
+- An edit is judged by the root rulebook of the project that holds the file, whichever folder the session is in. A session inside a package took that package's rulebook as the root one, so the files listed under `protect` in the real root were open to it.
+- A replacement by regular expression in a protected file is stopped before the write. The guard reviewed it only afterwards, when the file had already changed.
+
 ## 0.12.0
 
 ### Added
