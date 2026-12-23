@@ -36,6 +36,9 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # a release raises only the version, and no test reads it
+      - run: npm pkg set version=0.0.0
+        working-directory: ${{ env.PACKAGE }}
       - run: pnpm install --frozen-lockfile
 
       # stryker sees a change in a source or a test only, so any other change must not find earlier results
@@ -48,6 +51,7 @@ jobs:
             'pnpm-lock.yaml',
             format('{0}/**', env.PACKAGE),
             format('!{0}/node_modules/**', env.PACKAGE),
+            format('!{0}/CHANGELOG.md', env.PACKAGE),
             format('!{0}/src/**/*.ts', env.PACKAGE),
             format('!{0}/test/**/*.test.ts', env.PACKAGE),
             format('{0}/test/fixtures/**', env.PACKAGE)
