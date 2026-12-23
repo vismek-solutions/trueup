@@ -144,5 +144,5 @@ export const judgeIntent = (intent: Intent, evidence: Evidence): JudgedIntent =>
     const findings = FINDINGS[check]({ tag: tagOf(intent.id, id), inScope, evidence });
     return { id, says, status: worstOf(findings), findings };
   });
-  return { file: intent.file, id: intent.id, goal: intent.goal, claims };
+  return { file: intent.file, id: intent.id, goal: intent.goal, about: intent.about, claims };
 };

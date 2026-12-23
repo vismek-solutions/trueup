@@ -1,19 +1,19 @@
-import { dirname, isAbsolute, join, parse, relative, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { toPosix } from "../paths/posix.ts";
 import { doorNotes } from "./doors.ts";
 import { withDerivedDoors } from "./exports.ts";
 import { strayKeysIn, type ConfigKind } from "./keys.ts";
+import { configIn, memberDirectories } from "./member-folders.ts";
 import {
   apiSurfaces,
   assertReachable,
   boundariesOf,
-  configIn,
   directoryLimitsOf,
   expanded,
   grantsOf,
   isolateOf,
-  memberDirectories,
   reachRules,
   rulesOf,
   seamsOf,
@@ -30,17 +30,33 @@ export interface LoadedConfig {
   readonly memberConfigs: readonly string[];
 }
 
-export function findConfig(from: string): string | null {
+function* upwardsFrom(from: string): Generator<string> {
   let directory = resolve(from);
   for (;;) {
-    const candidate = configIn(directory);
-    if (candidate !== null) return candidate;
-
+    yield directory;
     const parent = dirname(directory);
-    if (parent === directory || directory === parse(directory).root) return null;
+    if (parent === directory) return;
     directory = parent;
   }
 }
+
+export function findConfig(from: string): string | null {
+  for (const directory of upwardsFrom(from)) {
+    const candidate = configIn(directory);
+    if (candidate !== null) return candidate;
+  }
+  return null;
+}
+
+export const rulebooksInCheckoutAbove = (from: string): string[] => {
+  const found: string[] = [];
+  for (const directory of upwardsFrom(from)) {
+    const candidate = configIn(directory);
+    if (candidate !== null) found.push(candidate);
+    if (found.length > 0 && existsSync(join(directory, ".git"))) break;
+  }
+  return found;
+};
 
 export const messageOf = (failure: unknown): string =>
   failure instanceof Error ? failure.message : String(failure);
@@ -141,15 +157,18 @@ const membersUnder = async (root: string, patterns: readonly string[]): Promise<
   return settled.filter((outcome) => outcome.status === "fulfilled").map((outcome) => outcome.value);
 };
 
-export async function loadConfig(path: string): Promise<LoadedConfig> {
+export const rootConfigAt = async (path: string): Promise<ArchitectureConfig> => {
   const exported = await exportedFrom(path, "root");
   const config = exported as ArchitectureConfig;
+
+  if ((config.members ?? []).length === 0 && !declaresZones(exported)) throw new Error(`${path} declares no zones`);
+  return config;
+};
+
+export async function loadConfig(path: string): Promise<LoadedConfig> {
+  const config = await rootConfigAt(path);
   const root = dirname(path);
-
-  const patterns = config.members ?? [];
-  if (patterns.length === 0 && !declaresZones(exported)) throw new Error(`${path} declares no zones`);
-
-  const members = await membersUnder(root, patterns);
+  const members = await membersUnder(root, config.members ?? []);
 
   return {
     config: withMembers(config, members, root),

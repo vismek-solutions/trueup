@@ -36,6 +36,7 @@ A claim here is a sentence you write about your feature. The claims on the other
 |---|---|
 | `intent` | a short name for the feature, which your tests will use |
 | `goal` | one sentence on what the feature is for |
+| `about` | optional, a few sentences for [someone new to the feature](#explaining-it-to-someone-new) |
 | `covers` | where its code lives, as paths or globs from the root of the repository |
 | `claims` | the promises, each with an `id`, the sentence it `says`, and the kind of `check` it needs |
 
@@ -51,6 +52,36 @@ Once you have many features, you can sort the files into folders under `.intents
 ```
 
 The folders are only there to keep the files in order. A test uses the name written under `intent`, so you can move a file without touching a test. That name must be unique across all the folders.
+
+## Explaining it to someone new
+
+People will read your promises who have never seen the feature. Two optional additions help them follow.
+
+The first is a description in the intent file, under `about`. Say what situation the feature deals with and why it exists:
+
+```yaml
+# .intents/checkout.yaml
+intent: checkout
+goal: A shopper pays the price they were shown.
+about: >
+  The basket page shows a total before the shopper pays. This feature makes sure
+  that the card is charged that same total, whatever happens in between.
+```
+
+The second is one list of terms for the whole project, in a file called `terms.yaml` directly under `.intents`. Write each word with a sentence on what it means:
+
+```yaml
+# .intents/terms.yaml
+basket: The things a shopper has picked and not paid for yet.
+discount code: A word the shopper types in to pay less.
+refund: Money that goes back to the shopper after a return.
+```
+
+Every intent shares this list, so a word means the same thing in all of them. A word without a sentence is an error, and so is a word explained twice.
+
+The [show command](#looking-up-one-feature) prints the description, then the terms the feature uses. A longer form of a word counts too, so a promise about baskets brings up the entry for basket.
+
+The command cannot tell whether an explanation makes sense. To find out, give what it prints to someone who does not know the feature, or to an agent in a new session. Ask them to explain the feature back to you and to list what they had to guess. Those guesses are what to write down next.
 
 ## Naming a claim in a test
 
@@ -182,9 +213,15 @@ npx trueup intents show checkout --results=.trueup-intents.json
 checkout
 A shopper pays the price they were shown.
 
+The basket page shows a total before the shopper pays. This feature makes sure that the card is charged that same total, whatever happens in between.
+
   passes      discount-once: A discount code is taken off once, however often it is entered.
   no test     empty-basket: An empty basket cannot be paid for.
   not signed  clear-refusal: The message for a refused card tells the shopper what to do next.
+
+terms
+  basket: The things a shopper has picked and not paid for yet.
+  discount code: A word the shopper types in to pay less.
 ```
 
-Leave the name out to see every feature. For a script, add the json flag to check, and the whole answer comes back in one object.
+Nothing here mentions a refund, so that term stays out. Leave the name out to see every feature. For a script, add the json flag to check, and the whole answer comes back in one object.

@@ -3,10 +3,22 @@
 [![build](https://github.com/vismek-solutions/trueup/actions/workflows/build.yml/badge.svg)](https://github.com/vismek-solutions/trueup/actions/workflows/build.yml)
 [![npm](https://img.shields.io/npm/v/%40vismek-solutions%2Ftrueup)](https://www.npmjs.com/package/@vismek-solutions/trueup)
 [![node](https://img.shields.io/node/v/%40vismek-solutions%2Ftrueup)](https://nodejs.org)
+[![mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fvismek-solutions.github.io%2Ftrueup%2Fmutation-trueup%2Fscore.json)](https://vismek-solutions.github.io/trueup/reference/testing/)
 
-trueup keeps a TypeScript codebase in the shape you meant it to have, and stops a coding agent from quietly changing that shape.
+You decide how the project is built. trueup holds coding agents to it.
+
+Write down the structure of your TypeScript project and what each feature must do. From then on, trueup tells the agent, stops edits that break the structure, and shows which promises have a passing test.
+
+| when | what trueup does |
+|---|---|
+| before the agent writes | hands it the structure, and what each feature promises |
+| while it writes | refuses an edit that breaks the structure |
+| after it wrote | checks the whole project, and shows which promises have a passing test |
+| before the merge | runs the same checks in your build, and fails it when a rule or a promise is broken |
 
 It reads your source files without running them, works out which file depends on which, and compares that against rules you wrote down. When something breaks a rule, it names the file, says what happened, and says what to do about it.
+
+The promises come in a second package, and [their guide](https://vismek-solutions.github.io/trueup/checks/intents/) shows how to set it up. The rest of this page is about the structure.
 
 [Read the guides](https://vismek-solutions.github.io/trueup/).
 
@@ -164,6 +176,7 @@ The same guides are published at [vismek-solutions.github.io/trueup](https://vis
 - [Boundaries](https://vismek-solutions.github.io/trueup/concepts/boundaries/), including why barrels defeat other tools
 - [Reading a report](https://vismek-solutions.github.io/trueup/start/reports/), and the quieter output modes
 - [Everything it checks](https://vismek-solutions.github.io/trueup/checks/), claim by claim
+- [What a feature promises](https://vismek-solutions.github.io/trueup/checks/intents/), and which promises have a passing test
 - [The write time guard](https://vismek-solutions.github.io/trueup/agents/guard/), in full
 - [Starting on code you already have](https://vismek-solutions.github.io/trueup/agents/baseline/)
 - [Keeping the linter you already have](https://vismek-solutions.github.io/trueup/integrations/linters/)
@@ -175,6 +188,8 @@ The same guides are published at [vismek-solutions.github.io/trueup](https://vis
 The suite is checked with [Stryker](https://stryker-mutator.io), which changes one thing in the source at a time and runs the tests again. A test that executes a branch without asserting anything about it lets the change through, so it counts as a gap here rather than as coverage.
 
 That is the same failure this tool exists to catch between files, turned back on the tests themselves.
+
+[The full reports](https://vismek-solutions.github.io/trueup/reference/testing/) are published with the guides. They show every change that was tried, and the ones no test noticed.
 
 ## Cost
 

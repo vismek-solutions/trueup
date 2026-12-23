@@ -30,8 +30,8 @@ const HELP = [
   "       trueup intents check --results=<path> [--json]",
   "",
   "commands",
-  "  show     the goal, the claims and the status of each claim",
-  "  check    the same with the tests behind each claim; exits 1 when a claim blocks",
+  "  show     the goal, the claims with their status, and the terms they use",
+  "  check    each claim with the tests behind it; exits 1 when a claim blocks",
   "",
   "options",
   "  --results=<path>  the file the Vitest reporter wrote",
@@ -50,10 +50,10 @@ const show = ({ input, results, json, names }: Asked): number => {
   if (json) return misused(input, "show does not take --json");
   if (names.length > 1) return misused(input, `show takes one intent, not ${names.join(" ")}`);
 
-  const { invalid, intents } = examine(input.cwd, results);
+  const { invalid, intents, terms } = examine(input.cwd, results);
   const [name] = names;
   const chosen = name === undefined ? intents : intents.filter(({ id }) => id === name);
-  for (const line of [...problemLines(invalid), ...shownLines(chosen)]) input.write(line);
+  for (const line of [...problemLines(invalid), ...shownLines(chosen, terms)]) input.write(line);
   if (name !== undefined && chosen.length === 0) input.write(`no intent is called "${name}"`);
 
   return invalid.length > 0 || (name !== undefined && chosen.length === 0) ? EXIT_ERRORS : EXIT_CLEAN;

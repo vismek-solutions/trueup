@@ -13,7 +13,7 @@
     "teaches": "node ./scripts/teaches/run.mjs",
     "precision": "node ./scripts/precision/run.mjs",
     "recall": "node ./scripts/recall/run.mjs",
-    "test": "pnpm --filter \"./packages/*\" run test",
+    "test": "vitest run",
     "typecheck": "pnpm --filter \"./packages/*\" run typecheck",
     "build": "pnpm --filter \"./packages/*\" run build",
     "staged": "npm stage list",
@@ -21,7 +21,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@types/node": "^24.19.2",
+    "@types/picomatch": "^4.0.3",
     "fallow": "^3.57.0",
-    "oxlint": "^1.97.0"
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

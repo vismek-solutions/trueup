@@ -46,8 +46,17 @@ describe("evidence recorded by the real Vitest", () => {
     expect(statusOf("broken-hook")).toBe("fails");
   });
 
+  it("gives each weak claim a reason of its own, and says what to do about it", () => {
+    const weak = ["skipped", "retried", "expected-failure", "failing", "broken-hook", "unloaded"];
+    const findings = [...weak, "conditional", "untested"].flatMap((id) => project.claim(id)?.findings ?? []);
+    const reasons = new Set(findings.map(({ says }) => says).filter((says) => says !== ""));
+
+    expect(reasons.size).toBe(weak.length + 2);
+    expect(findings.filter(({ fix = "" }) => fix === "")).toEqual([]);
+  });
+
   it("lists a claim nobody tested or signed without calling it a pass", () => {
-    expect(statusOf("untested")).toBe("no test");
+    expect(project.claim("untested")).toMatchObject({ status: "no test", findings: [{ status: "no test" }] });
     expect(statusOf("judged")).toBe("not signed");
   });
 });
@@ -61,7 +70,11 @@ describe("a test that never calls expect", () => {
       lax.runTests("--expect.requireAssertions=false");
       expect(lax.claim("no-expect")?.status).toBe("not run");
       expect(lax.claim("clean")?.findings).toMatchObject([
-        { status: "not run", says: expect.stringContaining("requireAssertions") },
+        {
+          status: "not run",
+          says: expect.stringContaining("requireAssertions"),
+          fix: expect.stringContaining("test.expect.requireAssertions to true"),
+        },
       ]);
     } finally {
       lax.discard();

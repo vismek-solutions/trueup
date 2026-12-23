@@ -1,34 +1,24 @@
 import { baselinePathIn, readBaseline } from "../../adapters/baseline-file.ts";
-import {
-  contextFor,
-  type Host,
-  hostOf,
-  modeOf,
-  rebased,
-  requestFrom,
-  verdictFor,
-} from "../../adapters/claude-code-hook.ts";
-import { checkoutHolding } from "../../adapters/git/worktrees.ts";
+import { contextFor, type Host, hostOf, verdictFor } from "../../adapters/claude-code-hook.ts";
 import { readSource } from "../../adapters/node-files.ts";
 import type { ParsingIn } from "../command.ts";
 import { check, placementOf } from "../../main.ts";
-import { findConfig, resolveInclude } from "../../config/load.ts";
+import { loadConfig, type LoadedConfig, messageOf, resolveInclude } from "../../config/load.ts";
 import type { ResolvedConfig } from "../../config/model.ts";
+import type { Root } from "../../config/roots.ts";
 import { decideOnProposal, type ReasonOf } from "../../guard/decide.ts";
-import { protectionOf } from "../../guard/protected.ts";
-import type { Protection } from "../../ports/protection.ts";
+import { unreadNotice } from "../../guard/unread.ts";
 import type { Decision, HookRequest } from "../../ports/proposal.ts";
 import { applyBaseline } from "../../ratchet/apply.ts";
 import { DEFAULT_COMMAND, withCommand } from "../../report/invocation.ts";
 import type { Report } from "../../report/model.ts";
 import { items, tagged } from "../tags.ts";
-import { type Analysable, rulebookAt, unanalysed } from "../preamble.ts";
+import { type Analysable, unanalysed } from "../preamble.ts";
 import { claimTag } from "../reports/tagged.ts";
+import { askedIn, type Start, targetOf } from "./asked.ts";
 import { forgivingReWordings, markingPriorFailures } from "./prior.ts";
 
-export interface RunGuardInput {
-  readonly cwd: string;
-  readonly config?: string | undefined;
+export interface RunGuardInput extends Start {
   readonly stdin: string;
   readonly write: (line: string) => void;
   readonly parsingIn?: ParsingIn | undefined;
@@ -38,18 +28,6 @@ interface Site {
   readonly root: string;
   readonly config: ResolvedConfig;
 }
-
-interface Rulebook {
-  readonly root: string;
-  readonly rulebooks: readonly string[];
-  readonly baseline: string;
-  readonly protect: Protection | undefined;
-  readonly mode: string | null;
-  readonly host: Host;
-}
-
-const targetOf = (request: HookRequest): string | null =>
-  request.kind === "propose" ? request.proposal.path : request.path;
 
 const spreadIn = (request: HookRequest): boolean => request.kind === "review" && request.spread;
 
@@ -81,10 +59,13 @@ interface Answer {
   readonly spread: boolean;
   readonly host: Host;
   readonly notes?: readonly string[] | undefined;
+  readonly notice?: string | null;
 }
 
-const answerTo = ({ request, decision, spread, host, notes = [] }: Answer): string | null =>
-  request.kind === "propose" ? verdictFor(decision) : contextFor(decision, { spread, notes, host });
+const answerTo = ({ request, decision, spread, host, notes = [], notice = null }: Answer): string | null =>
+  request.kind === "review"
+    ? contextFor(decision, { spread, notes, notice, host })
+    : verdictFor(decision, { notice, host });
 
 const noticesIn = (report: Report): string[] =>
   report.claims.flatMap((claim) =>
@@ -92,20 +73,6 @@ const noticesIn = (report: Report): string[] =>
       .filter((finding) => finding.severity === "warning" && finding.file === null)
       .map((finding) => `${claim.claim}\n  ${finding.message}`),
   );
-
-const refusalOver = (request: HookRequest, path: string | null, rulebook: Rulebook): string | null => {
-  if (path === null) return null;
-
-  const decision = protectionOf({
-    root: rulebook.root,
-    path,
-    always: [...rulebook.rulebooks, rulebook.baseline],
-    protect: rulebook.protect,
-    mode: rulebook.mode,
-  });
-
-  return decision.verdict === "allow" ? null : answerTo({ request, decision, spread: false, host: rulebook.host });
-};
 
 const analysed = (site: Analysable, path: string | null): boolean =>
   path === null || unanalysed(site, path) === null;
@@ -121,51 +88,38 @@ const arrivingAt = (request: HookRequest, path: string | null): boolean => {
   }
 };
 
+const loadedFrom = async (root: Root): Promise<LoadedConfig | string> => {
+  try {
+    return await loadConfig(root.path);
+  } catch (failure) {
+    return unreadNotice({ reason: messageOf(failure), rootRead: root.rules !== null });
+  }
+};
+
 type At = Omit<RunGuardInput, "stdin">;
 
-async function judge(at: At, payload: unknown, followsWorktrees: boolean): Promise<void> {
-  const { cwd, config: given, write, parsingIn } = at;
-  const found = given ?? findConfig(cwd);
-  if (found === null) return;
+async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<string | null> {
+  const asked = await askedIn(start, payload);
+  if (asked === null) return null;
 
-  const loaded = await rulebookAt(found, write);
-  if (loaded === null) return;
+  const { request, protection } = asked;
+  const host = hostOf(payload);
+  const loaded = asked.root === null ? null : await loadedFrom(asked.root);
+  const notice = typeof loaded === "string" ? loaded : null;
+
+  if (loaded === null || typeof loaded === "string" || protection.verdict !== "allow") {
+    return answerTo({ request, decision: protection, spread: false, host, notice });
+  }
+  if (request.kind === "opaque") return null;
 
   const { config, root, memberConfigs } = loaded;
-  const asked = requestFrom(payload, root);
-  if (asked === null) return;
-
-  const named = targetOf(asked);
-  const home = named === null ? null : checkoutHolding(root, named);
-  if (home !== null && home.root !== root) {
-    if (followsWorktrees) await judge({ ...at, cwd: home.root, config: undefined }, payload, false);
-    return;
-  }
-  const request = home === null ? asked : rebased(asked, home.path);
-
-  const rulebooks = [found, ...memberConfigs];
+  const rulebooks = [loaded.path, ...memberConfigs];
   const target = targetOf(request);
-  const baseline = baselinePathIn(root);
-  const host = hostOf(payload);
-  const refusal = refusalOver(request, target, {
-    root,
-    rulebooks,
-    baseline,
-    protect: config.protect,
-    mode: modeOf(payload),
-    host,
-  });
-
-  if (refusal !== null) {
-    write(refusal);
-    return;
-  }
-
   const spread = spreadIn(request);
   const checked = spread ? null : target;
 
   const roots = resolveInclude(root, config.include);
-  if (!analysed({ root, config, roots }, checked)) return;
+  if (!analysed({ root, config, roots }, checked)) return null;
 
   const report = withCommand(
     await check({
@@ -195,7 +149,7 @@ async function judge(at: At, payload: unknown, followsWorktrees: boolean): Promi
     config.command ?? DEFAULT_COMMAND,
   );
 
-  const recorded = readBaseline(baseline);
+  const recorded = readBaseline(baselinePathIn(root));
   const { report: effective } = applyBaseline({ report, baseline: recorded, root });
 
   const marked = markingPriorFailures(forgivingReWordings(effective, request), request, checked);
@@ -208,8 +162,7 @@ async function judge(at: At, payload: unknown, followsWorktrees: boolean): Promi
     reasonOf: taggedReason,
   });
   const reach = withReach(decision, checked, { root, config });
-  const output = answerTo({ request, decision: reach, spread, host, notes: noticesIn(effective) });
-  if (output !== null) write(output);
+  return answerTo({ request, decision: reach, spread, host, notes: noticesIn(effective) });
 }
 
 export async function runGuard({ stdin, ...at }: RunGuardInput): Promise<number> {
@@ -220,6 +173,7 @@ export async function runGuard({ stdin, ...at }: RunGuardInput): Promise<number>
     return 0;
   }
 
-  await judge(at, payload, true);
+  const answer = await answerIn(at, payload);
+  if (answer !== null) at.write(answer);
   return 0;
 }

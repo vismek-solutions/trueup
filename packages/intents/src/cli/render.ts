@@ -1,4 +1,5 @@
-import type { Problem } from "../intent/model.ts";
+import type { Problem, Term } from "../intent/model.ts";
+import { termsIn } from "../intent/terms.ts";
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
 import type { Examined } from "./examine.ts";
 
@@ -22,8 +23,24 @@ const findingLines = ({ status, file, title, says, fix }: Finding): readonly str
 export const problemLines = (problems: readonly Problem[]): readonly string[] =>
   problems.flatMap(({ file, says, fix }) => [`error  ${file}`, `       ${says}`, `       fix: ${fix}`, ""]);
 
-export const shownLines = (intents: readonly JudgedIntent[]): readonly string[] =>
-  intents.flatMap((intent) => [...headline(intent), ...intent.claims.map(claimLine), ""]);
+const aboutLines = ({ about }: JudgedIntent): readonly string[] =>
+  about === undefined ? [] : [...about.split("\n"), ""];
+
+const wordingOf = ({ goal, about = "", claims }: JudgedIntent): string =>
+  [goal, about, ...claims.map(({ says }) => says)].join("\n");
+
+const termLines = (used: readonly Term[]): readonly string[] =>
+  used.length === 0 ? [] : ["terms", ...used.map(({ name, means }) => `  ${name}: ${means}`), ""];
+
+export const shownLines = (intents: readonly JudgedIntent[], terms: readonly Term[]): readonly string[] => [
+  ...intents.flatMap((intent) => [
+    ...headline(intent),
+    ...aboutLines(intent),
+    ...intent.claims.map(claimLine),
+    "",
+  ]),
+  ...termLines(termsIn(intents.map(wordingOf).join("\n"), terms)),
+];
 
 const passing = (intents: readonly JudgedIntent[]): number =>
   claimsOf(intents).filter(({ status }) => status === "passes").length;

@@ -20,6 +20,7 @@ export interface Project {
   readonly ask: (...argv: string[]) => Answer;
   readonly claim: (id: string) => JudgedClaim | undefined;
   readonly write: (file: string, text: string) => void;
+  readonly remove: (file: string) => void;
   readonly rewriteResults: (change: (results: Results) => Results) => void;
   readonly discard: () => void;
 }
@@ -50,6 +51,7 @@ export const projectFrom = (fixture: string): Project => {
       mkdirSync(dirname(join(root, file)), { recursive: true });
       writeFileSync(join(root, file), text);
     },
+    remove: (file) => rmSync(join(root, file)),
     rewriteResults: (change) =>
       writeFileSync(results, JSON.stringify(change(JSON.parse(readFileSync(results, "utf8"))))),
     discard: () => rmSync(root, { recursive: true, force: true }),

@@ -84,6 +84,8 @@ So the write lands, and [the duplication check](/checks/duplication/) keeps fail
 
 When the guard cannot make sense of the situation, it stands aside and lets the write happen. An edit it cannot read, a missing config, a file type you do not analyse: each of those allows the write. A guard that fell over on surprises would block every edit rather than the wrong ones.
 
+One of those surprises is worth hearing about, so the guard speaks up for it: [a rulebook that cannot be read](#when-a-rulebook-cannot-be-read).
+
 ## Claims that can wait for the full check
 
 Some findings are true while work is in flight and gone once it is finished. A component can name a class before its stylesheet exists, or a file can import one that is written next. Refusing those edits forces an order on the agent that the work itself does not need.
@@ -110,7 +112,9 @@ Your rulebook is the file your rules are read from, either at the root of the pr
 
 An edit to the rulebook is the one edit the guard will not settle by itself. It stops that edit, and hands the decision to you.
 
-Two files are covered with no configuration at all: the rulebook the rules were read from, and the baseline. Those are the two ways to make a failing check pass without touching any code. You can widen the boundary that objected, or you can record the violation as already known.
+Two kinds of file are covered with no configuration at all: every rulebook in the project, and the baseline. Those are the two ways to make a failing check pass without touching any code. You can widen the boundary that objected, or you can record the violation as already known.
+
+They are covered before they exist, too. The first rulebook of a new package comes to you the way a change to an old one does. So does one written in place of a rulebook that was deleted or renamed.
 
 The default is a permission prompt, not a refusal.
 
@@ -177,11 +181,59 @@ The guard runs before the filters for roots and file extensions. It also covers 
 
 It has no counterpart in a full run, because a snapshot of your code cannot show that the rulebook was edited on the way. This is the only rule that exists purely at write time.
 
-You still edit these files yourself, directly. The hook only sees what an agent does.
+You still edit these files yourself, directly. The hook only sees the tools an agent edits with.
+
+## Shell commands go around the guard
+
+A shell command is not one of those tools. An agent that runs `rm` or `mv` on a rulebook never meets the guard.
+
+Claude Code has a sandbox that closes most of this gap. It is off until you turn it on, and it holds for every program a command starts. The settings go in .claude/settings.json:
+
+```json
+{
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyWrite": ["./trueup.config.ts", "./packages/*/trueup.config.ts", "./trueup.baseline.json"]
+    }
+  }
+}
+```
+
+The second setting matters as much as the first. Without it, an agent may ask to run a refused command again outside the sandbox.
+
+- **The star works on macOS only.** On Linux, and on Windows under WSL2, name the rulebook of each package in full.
+- **Moving a whole package still works.** The rulebook travels with its folder, and the sandbox does not object to that.
+- **It limits more than these files.** Network access is restricted too, so read [its own guide](https://code.claude.com/docs/en/sandboxing) before you turn it on.
+
+## When a rulebook cannot be read
+
+One rulebook with a mistake in it stops the whole check, because rules that did not load cannot judge anything. The cause is usually small: a typo, an import that points nowhere, or a new package folder with no rulebook yet.
+
+Ordinary edits go through while that lasts, and the guard says so on each one. The agent gets the notice, and Claude Code shows it to you as well. Under Cursor only the agent gets it.
+
+```
+trueup did not check this edit, because a rulebook could not be read.
+
+  packages/checkout matches a `members` pattern but holds no configuration file
+
+Until it is repaired, no edit is checked. The rulebooks, the baseline and the files listed under `protect` are still protected as usual.
+```
+
+The last line is true because protection needs only the rulebook at the root. When that is the one with the mistake, nothing says what to protect, and the notice ends another way:
+
+```
+Until it is repaired, no edit is checked and no file is protected.
+```
+
+An agent can propose the repair of a package's rulebook, and you approve it like any other change to a rulebook. In a mode that asks you nothing that edit is refused, so the repair is yours to make.
 
 ## Why there are two hooks
 
 The guard has to know what the file would look like after the edit. A find and replace is something it can reproduce exactly, so edits of that kind are checked before the write and refused. An edit such as "replace this function's body" depends on the language server's idea of where the function ends. Those are checked immediately after the write and come back as a correction. The guard never guesses at how another tool's edits work.
+
+A protected file is the exception, because whether it may change does not depend on the result. Any edit that reaches the first hook is stopped there. That includes a replacement by regular expression, which for every other file is checked after the write.
 
 Delegated tools do not run here. A runner hands a job to another tool you already use, and starting a whole-repo lint on every edit would cost far more than it catches.
 
@@ -190,6 +242,12 @@ Delegated tools do not run here. A runner hands a job to another tool you alread
 The guard checks the whole project on every edit, so reading each file again would cost every edit the same parse. What it learns from a file is kept in a `.trueup-cache` folder at the project root and reused while the file's text is unchanged. The full check writes and reads the same folder, so a run in your gate keeps the guard's next edit quick.
 
 The folder carries its own ignore file, so git never shows it. Deleting it is always safe. The next run parses every file once and writes it again.
+
+## A session that changes folders
+
+An agent moves around while it works, and the hook starts in whatever folder the session is in. The rules do not move with it. An edit is judged by the root rulebook of the project that holds the file, whether the session is at the root, inside a package or somewhere else entirely.
+
+That holds for a session you open inside a package too. The guard finds the root above it, so the package's own rulebook never stands in for the one that lists your protected files.
 
 ## Edits in another worktree
 

@@ -48,7 +48,8 @@ const named = COMMANDS[rest[0] ?? ""];
 if (named !== undefined) {
   process.exitCode = await named({ cwd, argv: rest.slice(1), config, write });
 } else if (rest[0] === "guard") {
-  process.exitCode = await runGuard({ cwd, config, stdin: await read(), write, parsingIn: cachedParse });
+  const project = process.env.CLAUDE_PROJECT_DIR;
+  process.exitCode = await runGuard({ cwd, project, config, stdin: await read(), write, parsingIn: cachedParse });
 } else {
   process.exitCode = await runCli({ cwd, argv: rest, config, write, parsingIn: cachedParse });
 }

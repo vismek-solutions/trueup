@@ -4,12 +4,16 @@ import { fixtureAt } from "./fixtures.ts";
 
 export const GUARDED_FOR_SERENA = fixtureAt("guarded-serena");
 
+export const REACHES_DOMAIN =
+  'import { thing } from "../domain/thing.js";\n\nexport const added = thing;\n';
+
 export const guardFor =
-  (cwd: string) =>
+  (cwd: string, project?: string) =>
   async (payload: unknown): Promise<{ code: number; output: string }> => {
     let output = "";
     const code = await runGuard({
       cwd,
+      project,
       stdin: typeof payload === "string" ? payload : JSON.stringify(payload),
       write: (line) => (output += line),
     });

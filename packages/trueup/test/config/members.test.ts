@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runGuard } from "../../src/cli/guard/run.ts";
 import { loadConfig, resolveInclude } from "../../src/config/load.ts";
-import { memberDirectories } from "../../src/config/members.ts";
+import { memberDirectories } from "../../src/config/member-folders.ts";
 import { check, type Overlay } from "../../src/main.ts";
 import type { Report } from "../../src/report/model.ts";
 import { fixtureAt } from "../support/fixtures.ts";

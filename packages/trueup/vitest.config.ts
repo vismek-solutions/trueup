@@ -10,6 +10,7 @@ export default defineConfig({
       "test/fixtures/**",
       ...(process.env.TRUEUP_MUTATION === undefined ? [] : OUTSIDE_THE_SANDBOX),
     ],
+    expect: { requireAssertions: true },
     testTimeout: 60_000,
   },
 });

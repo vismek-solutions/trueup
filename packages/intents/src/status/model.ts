@@ -30,6 +30,7 @@ export interface JudgedIntent {
   readonly file: string;
   readonly id: string;
   readonly goal: string;
+  readonly about: string | undefined;
   readonly claims: readonly JudgedClaim[];
 }
 

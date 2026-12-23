@@ -47,6 +47,7 @@ export default defineConfig({
   zones: [
     { name: "docs", patterns: ["apps/docs/**"] },
     { name: "scripts", patterns: ["scripts/**"], role: "wiring" },
+    { name: "tooling", patterns: ["vitest.config.ts"], role: "wiring" },
   ],
   boundaries: [
     { from: "docs", allow: [] },

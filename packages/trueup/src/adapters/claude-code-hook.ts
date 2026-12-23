@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
-import type { Decision, HookRequest, Proposal } from "../ports/proposal.ts";
+import type { Decision, HookRequest } from "../ports/proposal.ts";
 import { stringOf } from "./tool-output.ts";
 
 const MCP_TOOL = /^mcp__.+?__(.+)$/;
@@ -43,9 +43,38 @@ const editedText = (path: string, { from, to, all }: Replacement): string | null
   return all ? current.replaceAll(from, () => to) : current.replace(from, () => to);
 };
 
-const replacementIn = (path: string, replacement: Replacement): Proposal | null => {
-  const text = editedText(path, replacement);
-  return text === null ? null : { path, text };
+type TextAfter = (path: string, input: Record<string, unknown>) => string | null;
+
+const BUILT_IN_EDITS = new Map<string, TextAfter>([
+  ["Write", (_path, input) => stringOf(input.content)],
+  [
+    "Edit",
+    (path, input) =>
+      editedText(path, {
+        from: stringOf(input.old_string),
+        to: stringOf(input.new_string),
+        all: input.replace_all === true,
+      }),
+  ],
+]);
+
+const MCP_EDITS = new Map<string, TextAfter>([
+  [
+    SERENA_REPLACE,
+    (path, input) =>
+      input.mode === "literal"
+        ? editedText(path, {
+            from: stringOf(input.needle),
+            to: stringOf(input.repl),
+            all: input.allow_multiple_occurrences === true,
+          })
+        : null,
+  ],
+]);
+
+const textAfterOf = (tool: string): TextAfter | undefined => {
+  const served = mcpToolOf(tool);
+  return served === null ? BUILT_IN_EDITS.get(tool) : MCP_EDITS.get(served);
 };
 
 const fileIn = (root: string, input: Record<string, unknown>): string | null => {
@@ -57,26 +86,13 @@ const fileIn = (root: string, input: Record<string, unknown>): string | null => 
   return isAbsolute(named) ? named : join(root, named);
 };
 
-const proposalIn = (tool: string, input: Record<string, unknown>, root: string): Proposal | null => {
+const requestBefore = (tool: string, input: Record<string, unknown>, root: string): HookRequest | null => {
   const path = fileIn(root, input);
-  if (path === null) return null;
+  const textAfter = textAfterOf(tool);
+  if (path === null || textAfter === undefined) return null;
 
-  if (tool === "Write") {
-    const content = stringOf(input.content);
-    return content === null ? null : { path, text: content };
-  }
-
-  if (tool === "Edit") {
-    const all = input.replace_all === true;
-    return replacementIn(path, { from: stringOf(input.old_string), to: stringOf(input.new_string), all });
-  }
-
-  if (mcpToolOf(tool) === SERENA_REPLACE && input.mode === "literal") {
-    const all = input.allow_multiple_occurrences === true;
-    return replacementIn(path, { from: stringOf(input.needle), to: stringOf(input.repl), all });
-  }
-
-  return null;
+  const text = textAfter(path, input);
+  return text === null ? { kind: "opaque", path } : { kind: "propose", proposal: { path, text } };
 };
 
 export function requestFrom(payload: unknown, root: string): HookRequest | null {
@@ -90,8 +106,7 @@ export function requestFrom(payload: unknown, root: string): HookRequest | null 
     return { kind: "review", path, spread };
   }
 
-  const proposal = proposalIn(tool, input, root);
-  return proposal === null ? null : { kind: "propose", proposal };
+  return requestBefore(tool, input, root);
 }
 
 export const rebased = (request: HookRequest, path: string): HookRequest =>
@@ -109,20 +124,37 @@ export function hostOf(payload: unknown): Host {
   return stringOf((payload as HookPayload).cursor_version) === null ? "claude" : "cursor";
 }
 
-export function verdictFor(decision: Decision): string | null {
-  if (decision.verdict === "allow") return null;
+const rulingOf = (decision: Decision): object => {
+  if (decision.verdict === "allow") return {};
 
   const headline =
     decision.verdict === "deny"
       ? "This edit is refused by the project's architecture rules."
       : "This edit needs your approval under the project's architecture rules.";
 
+  return {
+    permissionDecision: decision.verdict,
+    permissionDecisionReason: [headline, ...decision.reasons].join("\n\n"),
+  };
+};
+
+export interface Telling {
+  readonly notice?: string | null;
+  readonly host?: Host;
+}
+
+export function verdictFor(
+  decision: Decision,
+  { notice = null, host = "claude" }: Telling = {},
+): string | null {
+  if (decision.verdict === "allow" && notice === null) return null;
+
+  const ruling = { hookEventName: "PreToolUse", ...rulingOf(decision) };
+  if (notice === null) return JSON.stringify({ hookSpecificOutput: ruling });
+
   return JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: decision.verdict,
-      permissionDecisionReason: [headline, ...decision.reasons].join("\n\n"),
-    },
+    ...(host === "cursor" ? { additional_context: notice } : { systemMessage: notice }),
+    hookSpecificOutput: { ...ruling, additionalContext: notice },
   });
 }
 
@@ -134,17 +166,21 @@ const headlineFor = (broke: boolean, spread: boolean): string => {
     : "That edit is written, and it breaks one of the project's architecture rules. Repair it before moving on.";
 };
 
-export interface Framing {
+export interface Framing extends Telling {
   readonly spread: boolean;
   readonly notes?: readonly string[];
-  readonly host?: Host;
 }
 
-export function contextFor(decision: Decision, { spread, notes = [], host = "claude" }: Framing): string | null {
+export function contextFor(
+  decision: Decision,
+  { spread, notes = [], notice = null, host = "claude" }: Framing,
+): string | null {
   const broke = decision.verdict !== "allow";
-  if (!broke && notes.length === 0) return null;
+  const judged = broke || notes.length > 0 ? [headlineFor(broke, spread), ...decision.reasons, ...notes] : [];
+  const told = notice === null ? judged : [...judged, notice];
+  if (told.length === 0) return null;
 
-  const said = [headlineFor(broke, spread), ...decision.reasons, ...notes].join("\n\n");
+  const said = told.join("\n\n");
   const claude = { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: said } };
   // Cursor reads only a top-level additional_context after a tool runs
   return JSON.stringify(host === "cursor" ? { additional_context: said, ...claude } : claude);

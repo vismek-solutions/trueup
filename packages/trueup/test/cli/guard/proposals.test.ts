@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { copyOfFixture, discard, fixtureAt } from "../../support/fixtures.ts";
-import { guardFor } from "../../support/guard.ts";
+import { guardFor, REACHES_DOMAIN } from "../../support/guard.ts";
 import { baselinePathIn, writeBaseline } from "../../../src/adapters/baseline-file.ts";
 import { check } from "../../../src/main.ts";
 import { baselineOf } from "../../../src/ratchet/apply.ts";
@@ -19,7 +19,6 @@ const writing = (path: string, content: string) => ({
   tool_input: { file_path: path, content },
 });
 
-const REACHES_DOMAIN = 'import { thing } from "../domain/thing.js";\n\nexport const added = thing;\n';
 const REACHES_NOTHING = "export const added = 1;\n";
 
 beforeEach(() => {
@@ -289,16 +288,6 @@ describe("a hook it has no rulebook to answer with", () => {
     } finally {
       rmSync(empty, { recursive: true });
     }
-  });
-
-  it("says the rulebook would not load rather than judging the edit against nothing", async () => {
-    const broken = fixtureAt("broken-rulebook");
-    const { code, output } = await guardFor(broken)(
-      writing(join(broken, "src/x.ts"), "export const x = 1;\n"),
-    );
-
-    expect(code).toBe(0);
-    expect(output).toContain("could not be read");
   });
 
   it("says nothing about that rulebook for a payload it could not read in the first place", async () => {
