@@ -1,6 +1,7 @@
 import type { Problem, Term } from "../intent/model.ts";
-import { termsIn } from "../intent/terms.ts";
+import type { Compared, Difference } from "../status/compare.ts";
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
+import { termsIn } from "../status/terms.ts";
 import type { Examined } from "./examine.ts";
 
 const STATUS_WIDTH = 12;
@@ -52,6 +53,25 @@ export const checkedLines = ({ invalid, untrusted, intents }: Examined): readonl
     ...intent.claims.flatMap((claim) => [claimLine(claim), ...claim.findings.flatMap(findingLines), ""]),
   ]),
   `${passing(intents)} of ${claimsOf(intents).length} claims pass. Nobody has checked whether the tests match the claims.`,
+];
+
+const differenceLines = ({ subject, says, was, now }: Difference): readonly string[] => [
+  `error  ${subject}`,
+  `       ${says}`,
+  ...(was === undefined ? [] : [`       was: ${was}`]),
+  ...(now === undefined ? [] : [`       now: ${now}`]),
+  "",
+];
+
+export const comparedLines = (commit: string, { differences, added }: Compared): readonly string[] => [
+  ...differences.flatMap(differenceLines),
+  ...added.flatMap(({ subject, says }) => [`added  ${subject}`, `       ${says}`, ""]),
+  ...(differences.length === 0
+    ? [`No promise differs from ${commit}. Nobody has checked whether the tests still ask the same.`]
+    : [
+        `Differences from ${commit}: ${differences.length}.`,
+        "Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.",
+      ]),
 ];
 
 export const checkedJson = ({ invalid, untrusted, intents }: Examined, blocked: boolean): string =>

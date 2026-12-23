@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -9,6 +9,7 @@ import type { JudgedClaim } from "../../src/status/model.ts";
 
 const FIXTURES = fileURLToPath(new URL("../fixtures", import.meta.url));
 const VITEST = join(dirname(createRequire(import.meta.url).resolve("vitest/package.json")), "vitest.mjs");
+const COMMITTER = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
 
 export interface Answer {
   readonly exit: number;
@@ -21,6 +22,7 @@ export interface Project {
   readonly claim: (id: string) => JudgedClaim | undefined;
   readonly write: (file: string, text: string) => void;
   readonly remove: (file: string) => void;
+  readonly git: (...args: string[]) => string;
   readonly rewriteResults: (change: (results: Results) => Results) => void;
   readonly discard: () => void;
 }
@@ -28,7 +30,9 @@ export interface Project {
 export const projectFrom = (fixture: string): Project => {
   const root = mkdtempSync(join(FIXTURES, `${fixture}-run-`));
   cpSync(join(FIXTURES, fixture), root, { recursive: true });
-  spawnSync("git", ["init", "--quiet", root]);
+  const git = (...args: string[]): string =>
+    execFileSync("git", ["-C", root, ...COMMITTER, ...args], { encoding: "utf8" }).trim();
+  git("init", "--quiet");
   const results = join(root, "results.json");
 
   const ask = (...argv: string[]): Answer => {
@@ -52,6 +56,7 @@ export const projectFrom = (fixture: string): Project => {
       writeFileSync(join(root, file), text);
     },
     remove: (file) => rmSync(join(root, file)),
+    git,
     rewriteResults: (change) =>
       writeFileSync(results, JSON.stringify(change(JSON.parse(readFileSync(results, "utf8"))))),
     discard: () => rmSync(root, { recursive: true, force: true }),

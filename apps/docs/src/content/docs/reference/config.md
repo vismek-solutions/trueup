@@ -236,6 +236,7 @@ The rulebook is the config file holding the rules, whether at the root or inside
 | `npx trueup intents show` | [what each feature promises](/checks/intents/), the status of each promise, and the words it uses |
 | `npx trueup intents show <intent>` | the same for one feature |
 | `npx trueup intents check --results=<path>` | each promise with the test behind it; fails when one of them is broken or its test did not run |
+| `npx trueup intents compare --since=<commit>` | [what is different in the promises since a commit](/checks/intents/#noticing-when-a-promise-changes); fails when one changed or lost a test |
 | `npx trueup guard` | read a hook payload on stdin |
 
 An argument that is not on this list is an error rather than something to ignore quietly.

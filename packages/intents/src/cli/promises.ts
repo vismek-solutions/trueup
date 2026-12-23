@@ -1,0 +1,50 @@
+import type { Texts } from "../adapters/repository.ts";
+import type { Intent, Problem } from "../intent/model.ts";
+import { parseIntent } from "../intent/parse.ts";
+import { parseTerms, TERMS_FILE } from "../intent/terms.ts";
+import type { Promises } from "../status/compare.ts";
+import { mentionsIn } from "../status/tags.ts";
+
+export interface WrittenPromises extends Promises {
+  readonly invalid: readonly Problem[];
+  readonly unexplained: readonly Problem[];
+}
+
+const INTENT_FILE = /^\.intents\/.*\.ya?ml$/;
+const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
+
+export const isIntentFile = (file: string): boolean => INTENT_FILE.test(file) && file !== TERMS_FILE;
+
+export const holdsPromises = (file: string): boolean => INTENT_FILE.test(file) || SCRIPT_FILE.test(file);
+
+const repeatedIds = (intents: readonly Intent[]): readonly Problem[] =>
+  intents.flatMap(({ file, id }, index) => {
+    const first = intents.findIndex((intent) => intent.id === id);
+    if (first === index) return [];
+    const says = `${intents[first]?.file} already describes the intent "${id}"`;
+    return [{ file, says, fix: "give one of the two another name" }];
+  });
+
+const mentionedIn = (texts: Texts): ReadonlyMap<string, readonly string[]> => {
+  const files = new Map<string, string[]>();
+  for (const [file, text] of [...texts].filter(([one]) => SCRIPT_FILE.test(one))) {
+    for (const tag of mentionsIn(text)) files.set(tag, [...(files.get(tag) ?? []), file]);
+  }
+  return files;
+};
+
+export const promisesIn = (texts: Texts): WrittenPromises => {
+  const parsed = [...texts].filter(([file]) => isIntentFile(file)).map(([file, text]) => parseIntent(file, text));
+  const intents = parsed.flatMap((one) => (one.kind === "valid" ? [one.intent] : []));
+  const invalid = parsed.flatMap((one) => (one.kind === "invalid" ? one.problems : []));
+
+  const explained = texts.get(TERMS_FILE);
+  const { terms, problems } = explained === undefined ? { terms: [], problems: [] } : parseTerms(explained);
+  return {
+    intents,
+    terms,
+    namedIn: mentionedIn(texts),
+    invalid: [...invalid, ...repeatedIds(intents)],
+    unexplained: problems,
+  };
+};

@@ -52,6 +52,22 @@ jobs:
           path: packages/*/dist
           retention-days: 1
 
+  promises:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # a pull request is checked out as a merge commit, and its first parent is main
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node ./packages/trueup/bin/trueup.js intents compare --since=HEAD^1
+
   stage:
     needs: check
     if: github.ref_type == 'tag'

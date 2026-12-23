@@ -1,0 +1,40 @@
+intent: kept-promises
+goal: A promise that is already on main never changes or loses a test unnoticed.
+about: >
+  Agents write most of the code, and an agent could make a failing promise pass by softening its
+  sentence or deleting its test. This feature compares every promise with the version on main. When
+  one is different, the check ends with an error and shows the difference, so a person can decide
+  before the merge. It cannot tell when a test was changed to check something else, and it does not
+  record who approved a change.
+covers: ["packages/intents/**"]
+claims:
+  - id: reworded
+    says: Rewording a claim that is on main ends the check with an error.
+    check: test
+  - id: removed
+    says: Removing a claim that is on main ends the check with an error, also when its whole file is gone.
+    check: test
+  - id: check-changed
+    says: Changing who checks a claim on main, a test or a person, ends the check with an error.
+    check: test
+  - id: goal-changed
+    says: Changing the goal of an intent that is on main ends the check with an error.
+    check: test
+  - id: word-changed
+    says: Changing what a word in a claim on main means ends the check with an error.
+    check: test
+  - id: fewer-tests
+    says: When fewer tests name a claim than on main, the check ends with an error.
+    check: test
+  - id: settings-changed
+    says: Changing a Vitest settings file ends the check with an error.
+    check: test
+  - id: added
+    says: A new claim is listed and never ends the check with an error.
+    check: test
+  - id: both-shown
+    says: A reworded claim is shown with its old and its new sentence.
+    check: test
+  - id: no-main
+    says: When the version on main cannot be read, the check ends with an error.
+    check: test
