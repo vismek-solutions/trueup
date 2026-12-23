@@ -44,4 +44,14 @@ A report opens on the list of source files. Pick a file to see its code, with th
 - **Some tests cannot take part.** A few tests start trueup or Vitest as a separate program, and Stryker cannot see what happens in there. Others read files outside the package, and Stryker works on a copy of the package alone. Lines that only those tests reach are listed as unnoticed, although the ordinary test run covers them.
 - **Some mistakes change nothing.** Skipping a shortcut gives the same answer a little later, and no test can object to that. A perfect score is therefore not the goal.
 
-Every pull request that changes a package tries all the mistakes again. It fails when the score is under the limit in stryker.config.json. Once it is merged, its reports are published with these guides.
+## When a mistake is tried again
+
+Every pull request that changes a package gets a score. It fails when the score is under the limit in stryker.config.json. Once it is merged, its reports are published with these guides.
+
+Trying every mistake takes long, so a pull request starts from the results of the last merged one:
+
+- **A mistake that a test noticed** is tried again when its line changes, or when that test changes.
+- **A mistake that no test noticed** is tried again when its line changes, or when a new or changed test runs it.
+- **Every mistake** is tried again when something changes that Stryker does not compare. That is a test helper, a fixture, a dependency, a setting or the version number, so each release gets a full run.
+
+Between two full runs a result can be out of date. A change in one source file can decide whether a test notices a mistake in another file, and Stryker does not look for that.

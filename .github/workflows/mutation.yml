@@ -6,11 +6,15 @@ on:
       - packages/**
       - stryker.config.json
       - pnpm-lock.yaml
+      - scripts/last-merged-run.mjs
       - scripts/mutation-badge.mjs
+      - scripts/mutation-start.mjs
       - .github/workflows/mutation.yml
 
 permissions:
+  actions: read
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -23,6 +27,7 @@ jobs:
       matrix:
         package: [trueup, intents]
     env:
+      PACKAGE: packages/${{ matrix.package }}
       REPORT: packages/${{ matrix.package }}/node_modules/.stryker-reports
     steps:
       - uses: actions/checkout@v7
@@ -33,15 +38,37 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # a full run is slow, and a push that leaves the packages alone cannot alter its result
+      # stryker sees a change in a source or a test only, so any other change must not find earlier results
+      - id: results
+        run: echo "name=incremental-${{ matrix.package }}-$UNSEEN" >> "$GITHUB_OUTPUT"
+        env:
+          UNSEEN: >-
+            ${{ hashFiles(
+            'stryker.config.json',
+            'pnpm-lock.yaml',
+            format('{0}/**', env.PACKAGE),
+            format('!{0}/node_modules/**', env.PACKAGE),
+            format('!{0}/src/**/*.ts', env.PACKAGE),
+            format('!{0}/test/**/*.test.ts', env.PACKAGE),
+            format('{0}/test/fixtures/**', env.PACKAGE)
+            ) }}
+
       - id: report
         uses: actions/cache@v6
         with:
           path: ${{ env.REPORT }}
-          key: mutation-${{ matrix.package }}-${{ hashFiles('packages/**', '!packages/*/node_modules/**', 'stryker.config.json', 'pnpm-lock.yaml') }}
+          key: ${{ steps.results.outputs.name }}-${{ hashFiles(format('{0}/src/**', env.PACKAGE), format('{0}/test/**', env.PACKAGE)) }}
+          restore-keys: ${{ steps.results.outputs.name }}-
+
+      # a pull request cannot read the cache of another one, and an empty answer means nothing was found
+      - run: node scripts/mutation-start.mjs "$RESULTS" "$REPORT"
+        if: steps.report.outputs.cache-hit == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ steps.results.outputs.name }}
 
       # a run that times out counts as caught, so more workers than cores would raise the score
-      - run: pnpm --dir packages/${{ matrix.package }} run mutate --concurrency 4
+      - run: pnpm --dir "$PACKAGE" run mutate --concurrency 4
         if: steps.report.outputs.cache-hit != 'true'
       - run: node scripts/mutation-badge.mjs "$REPORT"
 
@@ -52,5 +79,13 @@ jobs:
           path: |
             ${{ env.REPORT }}/index.html
             ${{ env.REPORT }}/score.json
+          include-hidden-files: true
+          if-no-files-found: error
+
+      # the next pull request starts from these
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.results.outputs.name }}
+          path: ${{ env.REPORT }}/incremental.json
           include-hidden-files: true
           if-no-files-found: error
