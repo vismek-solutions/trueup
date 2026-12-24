@@ -7,7 +7,7 @@ const MAX_BUFFER = 64 * 1024 * 1024;
 export interface ToolInvocation {
   readonly command: readonly string[];
   readonly args: readonly string[];
-  readonly cwd?: string | undefined;
+  readonly cwd: string;
 }
 
 export type Captured =

@@ -12,6 +12,7 @@
 - After an edit to a protected file is written, the guard no longer asks the agent to repair it. You may have approved that edit a moment before. The agent is told to go on if you did, and to leave the file as it is and tell you if nobody asked.
 - A baseline that cannot be read is named, and the check ends with exit code 5. The guard tells the agent why the edit was not checked, and Claude Code shows it to you as well. It used to stop with an error, so edits went through unchecked without a word.
 - A git worktree inside the project is passed over by the check and the guard. Its files were read as copies of the project's own, so the check reported them as duplicates and the guard refused harmless edits.
+- The fallow runner starts fallow in the project root, as the other runners do. A check started in a folder below the root said that fallow was not found.
 - A project that declares no `members` no longer searches its folders for packages on every edit and every check.
 - `trueup docs index` prints the home page. The name also matched the page on the checks, so the command asked which one you meant and the home page had no other name.
 - A sentence may start with a lowercase name such as trueup. It was counted as part of the sentence before it, so a correct text was refused for its length.
