@@ -19,6 +19,13 @@ Do this:
 - If the code is wrong, fix the code.
 - If the rule is wrong, say so, leave the check failing, and let a person decide.`;
 
+const WRITTEN_GUIDANCE = `This file is protected, and the edit to it is already written.
+
+Do this:
+- If the user approved this edit, go on.
+- If nobody was asked, tell the user what changed and let them decide whether it stays.
+- Leave the edit in place until they have decided.`;
+
 const ALLOW: Decision = { verdict: "allow", reasons: [] };
 
 const ASKS_NOBODY = new Set(["acceptEdits", "auto", "dontAsk", "bypassPermissions"]);
@@ -29,7 +36,13 @@ export interface ProtectionInput {
   readonly always: readonly string[];
   readonly protect: Protection | undefined;
   readonly mode: string | null;
+  readonly written: boolean;
 }
+
+const guidanceFor = (verdict: Verdict, written: boolean): string => {
+  if (written) return WRITTEN_GUIDANCE;
+  return verdict === "deny" ? DENY_GUIDANCE : ASK_GUIDANCE;
+};
 
 export const pathsIn = (protect: Protection | undefined): readonly string[] => {
   if (protect === undefined) return [];
@@ -44,12 +57,14 @@ const verdictIn = (protect: Protection | undefined): Verdict => {
 
 export const rulebookGuarded = (protect: Protection | undefined): boolean => verdictIn(protect) !== "allow";
 
+const sameIgnoringCase = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
+
 const covered = ({ root, path, always, protect }: ProtectionInput): boolean => {
-  if (always.includes(path)) return true;
+  if (always.some((held) => sameIgnoringCase(held, path))) return true;
 
   const patterns = pathsIn(protect);
   if (patterns.length === 0) return false;
-  return picomatch([...patterns], { dot: true })(toPosix(relative(root, path)));
+  return picomatch([...patterns], { dot: true, nocase: true })(toPosix(relative(root, path)));
 };
 
 const settled = (protect: Protection | undefined, mode: string | null): Verdict => {
@@ -63,8 +78,7 @@ export function protectionOf(input: ProtectionInput): Decision {
 
   const verdict = settled(input.protect, input.mode);
   if (verdict === "allow") return ALLOW;
-  const guidance = verdict === "deny" ? DENY_GUIDANCE : ASK_GUIDANCE;
   const where = toPosix(relative(input.root, input.path)) || input.path;
 
-  return { verdict, reasons: [`${CLAIM}  ${where}\n${nested(guidance)}`] };
+  return { verdict, reasons: [`${CLAIM}  ${where}\n${nested(guidanceFor(verdict, input.written))}`] };
 }

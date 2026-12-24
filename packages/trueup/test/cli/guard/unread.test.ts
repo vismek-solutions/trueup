@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { discard } from "../../support/fixtures.ts";
 import { guardFor, REACHES_DOMAIN } from "../../support/guard.ts";
@@ -171,6 +171,30 @@ describe("the protected files while only a package's rulebook cannot be read", (
   });
 });
 
+describe("an edit while the baseline cannot be read", () => {
+  it("is not judged, which the agent and the user are both told, and the protection stays", async () => {
+    put("trueup.baseline.json", '<<<<<<< HEAD\n{ "entries": [] }\n');
+    put(ORDINARY, REACHES_DOMAIN);
+    const opening = "trueup did not check this edit, because the baseline could not be read.";
+
+    const proposed = await answerTo(writing(ORDINARY, REACHES_DOMAIN));
+    const reviewed = await answerTo(written(ORDINARY));
+
+    expect(proposed.hookSpecificOutput).not.toHaveProperty("permissionDecision");
+    for (const said of [
+      proposed.systemMessage,
+      proposed.hookSpecificOutput?.additionalContext,
+      reviewed.hookSpecificOutput?.additionalContext,
+    ]) {
+      expect(said).toContain(opening);
+      expect(said).toContain(inProject("trueup.baseline.json"));
+      expect(said).toContain("still protected");
+    }
+    expect(await decisionOn(writing("CLAUDE.md"))).toBe("ask");
+    expect(await decisionOn(writing("trueup.baseline.json")), "its repair is the user's to approve").toBe("ask");
+  });
+});
+
 describe("adding a rulebook", () => {
   it("[unread-rulebook/new-held] asks wherever trueup would read it, and nowhere else", async () => {
     expect(await decisionOn(writing("trueup.config.js"))).toBe("ask");
@@ -227,6 +251,26 @@ describe("adding a rulebook", () => {
 
     expect(answer).not.toHaveProperty("systemMessage");
     expect(answer.hookSpecificOutput).not.toHaveProperty("additionalContext");
+  });
+});
+
+describe("a path in other letter case", () => {
+  it("is protected before the file exists, wherever it would open as a protected one", async () => {
+    expect(await decisionOn(writing("claude.md")), "listed under protect").toBe("ask");
+    expect(await decisionOn(writing("Trueup.Baseline.json"))).toBe("ask");
+    expect(await decisionOn(writing("packages/fresh/Trueup.config.ts"))).toBe("ask");
+
+    rmSync(inProject("trueup.config.ts"));
+    expect(await decisionOn(writing("TRUEUP.config.ts")), "while no root rulebook is left").toBe("ask");
+  });
+
+  it.skipIf(!existsSync(tmpdir().toUpperCase()))("is the file the disk opens for it", async () => {
+    const shouted = join(dirname(PROJECT), basename(PROJECT).toUpperCase());
+
+    expect(await decisionOn(writing("PACKAGES/Lib/trueup.config.ts"))).toBe("ask");
+    expect(await decisionOn(writing(join(shouted, "CLAUDE.md")))).toBe("ask");
+    expect(await decisionOn(writing(join(shouted, ORDINARY), REACHES_DOMAIN))).toBe("deny");
+    expect(await decisionOn(writing("packages/lib/SRC/Engine/added.ts", REACHES_DOMAIN))).toBe("deny");
   });
 });
 

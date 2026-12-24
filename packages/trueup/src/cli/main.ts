@@ -1,13 +1,14 @@
 import { relative } from "node:path";
-import { baselinePathIn, readBaseline, writeBaseline } from "../adapters/baseline-file.ts";import { check } from "../main.ts";
-import { findConfig, resolveInclude } from "../config/load.ts";
+import { baselinePathIn, writeBaseline } from "../adapters/baseline-file.ts";
+import { check } from "../main.ts";
+import { resolveInclude } from "../config/load.ts";
 import { rulebookGuarded } from "../guard/protected.ts";
 import { acceptanceOf, applyBaseline, baselineOf } from "../ratchet/apply.ts";
 import { DEFAULT_COMMAND, withCommand } from "../report/invocation.ts";
 import { type ClaimResult, countOf, type Report } from "../report/model.ts";
 import { renderAcceptance } from "./acceptance.ts";
 import { helpLines } from "./help.ts";
-import { rulebookAt } from "./preamble.ts";
+import { baselineIn, rulebookIn } from "./preamble.ts";
 import { render, type RatchetSummary } from "./render.ts";
 import { renderGithub } from "./reports/github.ts";
 import { renderGitlab } from "./reports/gitlab.ts";
@@ -35,11 +36,9 @@ const reportsIn = (argv: readonly string[]): readonly string[] =>
   REPORTS.filter((flag) => argv.some((entry) => entry === flag || entry.startsWith(`${flag}=`)));
 
 import {
-  EXIT_BAD_RULEBOOK,
   EXIT_BAD_USAGE,
   EXIT_CLEAN,
   EXIT_ERRORS,
-  EXIT_NO_CONFIG,
   EXIT_STALE_BASELINE,
   type CommandInput,
 } from "./command.ts";
@@ -124,17 +123,14 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
   if (usage !== null) return usage;
 
   const updating = argv.includes("--update-baseline");
-  const path = given ?? findConfig(cwd);
 
-  if (path === null) {
-    write("no trueup.config.ts found");
-    return EXIT_NO_CONFIG;
-  }
+  const loaded = await rulebookIn({ cwd, config: given, write });
+  if (typeof loaded === "number") return loaded;
 
-  const loaded = await rulebookAt(path, write);
-  if (loaded === null) return EXIT_BAD_RULEBOOK;
+  const { config, path, root, memberConfigs } = loaded;
+  const previous = baselineIn(root, write);
+  if (typeof previous === "number") return previous;
 
-  const { config, root, memberConfigs } = loaded;
   const command = config.command ?? DEFAULT_COMMAND;
   const only = claimFilterIn(argv);
   const present = presenterFor({ argv, rulebook: path, command, only });
@@ -169,7 +165,6 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
   });
 
   const baselinePath = baselinePathIn(root);
-  const previous = readBaseline(baselinePath);
   const notices = [
     ...(rulebookGuarded(config.protect) ? [] : [UNGUARDED]),
     ...unmatchedDeferrals(config.deferAtWrite, report),

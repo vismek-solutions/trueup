@@ -1,11 +1,13 @@
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { findConfig, loadConfig, resolveInclude } from "../../src/config/load.ts";
+import { baselinePathIn } from "../../src/adapters/baseline-file.ts";
+import { loadConfig, resolveInclude } from "../../src/config/load.ts";
 import { EXIT_BAD_RULEBOOK } from "../../src/cli/command.ts";
 import { runCli } from "../../src/cli/main.ts";
 import { runActivate } from "../../src/cli/activate/run.ts";
-import { fixtureAt } from "../support/fixtures.ts";
+import { copyOfFixture, discard, fixtureAt } from "../support/fixtures.ts";
 
 const SPLIT = fixtureAt("split-rulebook");
 const BROKEN = fixtureAt("broken-rulebook");
@@ -60,6 +62,25 @@ describe("a rulebook that will not load", () => {
 
     expect(code).toBe(EXIT_BAD_RULEBOOK);
     expect(lines[0]).toContain("could not be read");
+  });
+});
+
+describe("a baseline that will not load", () => {
+  it("ends the run the way a broken rulebook does, never as a failed check", async () => {
+    const project = copyOfFixture("guarded");
+    const baseline = baselinePathIn(project);
+    writeFileSync(baseline, '<<<<<<< HEAD\n{ "entries": [] }\n');
+
+    try {
+      const lines: string[] = [];
+      const code = await runCli({ cwd: project, argv: ["--dots"], write: (line) => lines.push(line) });
+
+      expect(code).toBe(EXIT_BAD_RULEBOOK);
+      expect(lines[0]).toBe("the baseline was found but could not be read, so nothing was checked");
+      expect(lines[1]).toContain(baseline);
+    } finally {
+      discard(project);
+    }
   });
 });
 
@@ -119,19 +140,36 @@ describe("a member the root pattern found but cannot use", () => {
   });
 });
 
-describe("looking for a rulebook above the working directory", () => {
-  it("gives up at the root of the filesystem rather than climbing forever", () => {
-    expect(findConfig(tmpdir())).toBeNull();
-  });
-
-  it("finds one sitting in the directory it starts from", () => {
-    expect(findConfig(SPLIT)).toBe(join(SPLIT, "trueup.config.ts"));
-  });
-
-  it("climbs out of a subdirectory to find one, rather than giving up where it started", () => {
+describe("which rulebook a run answers to", () => {
+  it("is the one above the folder it starts in", async () => {
     const project = fixtureAt("explained");
 
-    expect(findConfig(join(project, "src/engine"))).toBe(join(project, "trueup.config.ts"));
+    expect(await spoken(join(project, "src/engine"))).toEqual(await spoken(project));
+  });
+
+  it("is the root's inside a package too, whose own rulebook holds only a part of the rules", async () => {
+    const project = fixtureAt("federated");
+
+    expect(await spoken(join(project, "packages/lib"))).toEqual(await spoken(project));
+  });
+});
+
+describe("a project with no packages", () => {
+  it("loads beside a folder nobody may open, since there is no package to look for", async () => {
+    const project = mkdtempSync(join(tmpdir(), "trueup-locked-"));
+    const locked = join(project, "locked");
+    writeFileSync(
+      join(project, "trueup.config.ts"),
+      'export default { include: ["src"], zones: [{ name: "app", patterns: ["src/**"] }] };\n',
+    );
+    mkdirSync(locked, { mode: 0o000 });
+
+    try {
+      expect((await loadConfig(join(project, "trueup.config.ts"))).memberConfigs).toEqual([]);
+    } finally {
+      chmodSync(locked, 0o700);
+      discard(project);
+    }
   });
 });
 

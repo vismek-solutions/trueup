@@ -8,7 +8,14 @@ const CONFIG = join(ROOT, "trueup.config.ts");
 const BASELINE = join(ROOT, ".trueup-baseline.json");
 
 const decide = (path: string, protect?: Protection, mode = "default") =>
-  protectionOf({ root: ROOT, path: join(ROOT, path), always: [CONFIG, BASELINE], protect, mode });
+  protectionOf({
+    root: ROOT,
+    path: join(ROOT, path),
+    always: [CONFIG, BASELINE],
+    protect,
+    mode,
+    written: false,
+  });
 
 describe("deciding whether a file is the agent's to change", () => {
   it("leaves an ordinary source file alone", () => {

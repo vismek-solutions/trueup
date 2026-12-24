@@ -11,7 +11,8 @@ const WORKTREE = "worktree ";
 
 const realPathOf = (path: string): string => {
   try {
-    return realpathSync(path);
+    // only the native call returns the letter case the disk holds
+    return realpathSync.native(path);
   } catch {
     const parent = dirname(path);
     return parent === path ? path : join(realPathOf(parent), basename(path));

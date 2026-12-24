@@ -61,12 +61,15 @@ interface Touched {
   readonly root: Root | null;
   readonly path: string;
   readonly mode: string | null;
+  readonly written: boolean;
 }
 
-const protectionIn = (start: Start, { root, path, mode }: Touched): Decision => {
+const protectionIn = (start: Start, { root, path, mode, written }: Touched): Decision => {
   const governs = governsFrom(start, path);
   if (root === null) {
-    return governs ? protectionOf({ root: dirname(path), path, always: [path], protect: undefined, mode }) : ALLOW;
+    return governs
+      ? protectionOf({ root: dirname(path), path, always: [path], protect: undefined, mode, written })
+      : ALLOW;
   }
   if (root.rules === null) return ALLOW;
 
@@ -76,6 +79,7 @@ const protectionIn = (start: Start, { root, path, mode }: Touched): Decision => 
     always: [baselinePathIn(root.root), ...(governs || root.rules.owns(path) ? [path] : [])],
     protect: root.rules.protect,
     mode,
+    written,
   });
 };
 
@@ -95,6 +99,11 @@ export const askedIn = async (start: Start, payload: unknown): Promise<Asked | n
   return {
     request: rebased(request, path),
     root,
-    protection: protectionIn(start, { root, path, mode: modeOf(payload) }),
+    protection: protectionIn(start, {
+      root,
+      path,
+      mode: modeOf(payload),
+      written: request.kind === "review",
+    }),
   };
 };

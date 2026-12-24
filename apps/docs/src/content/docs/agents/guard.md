@@ -13,7 +13,7 @@ It reads the edit the agent is proposing, applies it to a copy of the file in me
 
 The settings go in .claude/settings.json in your project root. Create the file if it is not there. If it already has a hooks key, merge these entries into it rather than replacing them.
 
-Cursor runs the hooks in this file too, as long as its Third-Party Imports setting is on, which it is by default. Keep the entries in this one file. A copy in .cursor/hooks.json runs the guard a second time on every edit.
+Cursor runs the hooks in this file too. Its own documentation now calls it Grok Build. The setting for this is named Third-Party Imports, under Agents, and it is on by default. Keep the entries in this one file. A copy in .cursor/hooks.json runs the guard a second time on every edit.
 
 ```json
 {
@@ -139,6 +139,8 @@ protect: [".claude/settings.json", ".github/workflows/**", "CLAUDE.md"]
 
 Copy the hook settings entry at least. Without it, the shortest way past the guard is to turn the guard off.
 
+The letter case of a name makes no difference. macOS and Windows open claude.md and CLAUDE.md as the same file, so the guard holds both.
+
 ## When nobody is there to answer
 
 A prompt is a gate only while someone is at the keyboard. In the permission modes that ask you nothing, acceptEdits, auto, dontAsk and bypassPermissions, the prompt becomes a refusal on its own. Cursor lets a write through when a hook asks for approval, so under Cursor the prompt is always a refusal. You do not configure that. An unanswered prompt never turns into an approval either, because waiting would be a way past the guard.
@@ -229,11 +231,27 @@ Until it is repaired, no edit is checked and no file is protected.
 
 An agent can propose the repair of a package's rulebook, and you approve it like any other change to a rulebook. In a mode that asks you nothing that edit is refused, so the repair is yours to make.
 
+A damaged baseline is treated the same way, and a merge conflict left in the file is the usual cause. Without the baseline, no run can tell a problem you accepted from a new one. The notice then names the baseline, and your files stay protected.
+
 ## Why there are two hooks
 
 The guard has to know what the file would look like after the edit. A find and replace is something it can reproduce exactly, so edits of that kind are checked before the write and refused. An edit such as "replace this function's body" depends on the language server's idea of where the function ends. Those are checked immediately after the write and come back as a correction. The guard never guesses at how another tool's edits work.
 
 A protected file is the exception, because whether it may change does not depend on the result. Any edit that reaches the first hook is stopped there. That includes a replacement by regular expression, which for every other file is checked after the write.
+
+The second hook speaks up once such an edit is written, because it cannot see whether you approved it. This is what the agent reads:
+
+```
+Nothing is broken, but this is worth knowing before you go on.
+
+no-edit-changes-the-rules-themselves  CLAUDE.md
+  This file is protected, and the edit to it is already written.
+
+  Do this:
+  - If the user approved this edit, go on.
+  - If nobody was asked, tell the user what changed and let them decide whether it stays.
+  - Leave the edit in place until they have decided.
+```
 
 Delegated tools do not run here. A runner hands a job to another tool you already use, and starting a whole-repo lint on every edit would cost far more than it catches.
 
@@ -249,9 +267,13 @@ An agent moves around while it works, and the hook starts in whatever folder the
 
 That holds for a session you open inside a package too. The guard finds the root above it, so the package's own rulebook never stands in for the one that lists your protected files.
 
+The full check finds its rulebook the same way. Started inside a package, it checks the whole project and not that package alone.
+
 ## Edits in another worktree
 
 A git worktree is a second checkout of the same repository in a directory of its own, often used so that several agents can work side by side. An edit to a file in one is judged by that worktree's own rulebook and baseline. Those are the ones its own check reads before the work lands, so the guard and that check agree.
+
+A worktree may also sit in a folder inside the project. The project's full check passes over it, because the worktree has a check of its own. A git submodule is read like any other folder, since its code is part of the project.
 
 Write and Edit need nothing extra. They name the file by its full path, and the guard asks git which worktree holds it, following a link to that directory if the path goes through one.
 

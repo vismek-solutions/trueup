@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { checkoutAt } from "../paths/checkout.ts";
 import { toPosix } from "../paths/posix.ts";
 import { doorNotes } from "./doors.ts";
 import { withDerivedDoors } from "./exports.ts";
@@ -40,20 +40,17 @@ function* upwardsFrom(from: string): Generator<string> {
   }
 }
 
-export function findConfig(from: string): string | null {
-  for (const directory of upwardsFrom(from)) {
-    const candidate = configIn(directory);
-    if (candidate !== null) return candidate;
-  }
-  return null;
-}
+const endsCheckout = (directory: string): boolean => {
+  const kind = checkoutAt(directory);
+  return kind === "repository" || kind === "worktree";
+};
 
 export const rulebooksInCheckoutAbove = (from: string): string[] => {
   const found: string[] = [];
   for (const directory of upwardsFrom(from)) {
     const candidate = configIn(directory);
     if (candidate !== null) found.push(candidate);
-    if (found.length > 0 && existsSync(join(directory, ".git"))) break;
+    if (found.length > 0 && endsCheckout(directory)) break;
   }
   return found;
 };

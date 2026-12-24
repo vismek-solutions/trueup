@@ -45,7 +45,11 @@ describe("reading a baseline off disk", () => {
 
 describe("refusing a baseline it cannot trust", () => {
   it("names the file it refused, so the failure is not a bare type error", () => {
+    const conflicted = holding('<<<<<<< HEAD\n{ "entries": [] }\n');
+
     expect(reading("not a list")).toThrow("is not a baseline file");
+    expect(() => readBaseline(holding("null"))).toThrow("is not a baseline file");
+    expect(() => readBaseline(conflicted)).toThrow(`${conflicted} could not be read`);
   });
 
   it("refuses a file whose entries are not a list at all", () => {

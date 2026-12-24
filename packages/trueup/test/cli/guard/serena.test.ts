@@ -124,7 +124,7 @@ describe("reviewing an edit Serena has already written", () => {
     expect(said.split("\n")[0]).toContain("it breaks one of the project's architecture rules");
   });
 
-  it("carries only the refusal when the rules were the thing edited, with no note riding along", async () => {
+  it("speaks only of the rules when they were the thing edited, with no other note riding along", async () => {
     const said = await afterEditIn(BUDGETED, "trueup.config.ts");
 
     const claims = said.split("\n").filter((line) => line.includes("no-"));
