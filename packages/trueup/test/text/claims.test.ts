@@ -69,7 +69,7 @@ describe("a passage past the length the project set", () => {
     expect(wrapped?.start).toBe(source.indexOf("__name__"));
   });
 
-  it("reads a boundary the same whatever stands at it: inline code, a url, an underline", async () => {
+  it("reads a boundary the same whatever stands at it: inline code, a url, an underline, a lowercase name", async () => {
     expect(await messagesFor(CLAIM, "docs/edges.md")).toEqual([]);
   });
 
