@@ -28,9 +28,19 @@ it.fails("[sample/expected-failure] is known to be wrong", () => {
   expect(total([1, 2])).toBe(4);
 });
 
+describe("a group", () => {
+  it.fails("[sample/expected-failure] is known to be wrong inside a group", () => {
+    expect(total([1, 2])).toBe(4);
+  });
+});
+
 it("[sample/no-expect] checks nothing", () => {});
 
 it("[sample/failing] is wrong", () => {
+  expect(total([1, 2])).toBe(4);
+});
+
+it("[sample/failing] is wrong on every try", { retry: 1 }, () => {
   expect(total([1, 2])).toBe(4);
 });
 
