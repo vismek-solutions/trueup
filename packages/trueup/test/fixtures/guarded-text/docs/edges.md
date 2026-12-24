@@ -10,6 +10,8 @@ Set the limit to its max. The next run reads it and goes on.
 
 It holds approx. five words. It asks "why?" and then goes on.
 
+Name a path, e.g. a guide, as in fig. 2 above. Then stop.
+
 The title of this whole page sits above the line
 ======
 

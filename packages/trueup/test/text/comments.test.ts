@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { check } from "../../src/main.ts";
 import { fixtureAt } from "../support/fixtures.ts";
-import { claimIn, readingText, reportForConfig } from "../support/report.ts";
+import { claimIn, readingText } from "../support/report.ts";
 
 const PROJECT = fixtureAt("guarded-comments");
-const { foundIn, messagesFor } = readingText(PROJECT, reportForConfig(join(PROJECT, "trueup.config.ts")));
+const { foundIn, messagesFor } = readingText(PROJECT);
 
 describe("a comment in a code file", () => {
   it("is held to the marks, the words and the limits the prose is held to", async () => {

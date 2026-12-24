@@ -64,9 +64,12 @@ describe("deciding whether a file is the agent's to change", () => {
     expect(decide("trueup.config.ts", { decision: "allow" }).reasons).toEqual([]);
   });
 
-  it("names the file relative to the project", () => {
+  it("names the file relative to the project, in a hidden folder that the pattern does not spell out too", () => {
     expect(decide(".github/workflows/ci.yml", [".github/**"]).reasons[0]).toContain(
       ".github/workflows/ci.yml",
+    );
+    expect(decide(".claude/settings.json", ["**/settings.json"]).reasons[0]).toContain(
+      ".claude/settings.json",
     );
   });
 

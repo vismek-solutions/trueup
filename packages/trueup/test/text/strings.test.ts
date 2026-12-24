@@ -1,10 +1,8 @@
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fixtureAt } from "../support/fixtures.ts";
-import { readingText, reportForConfig } from "../support/report.ts";
+import { readingText } from "../support/report.ts";
 
-const PROJECT = fixtureAt("guarded-strings");
-const { messagesFor } = readingText(PROJECT, reportForConfig(join(PROJECT, "trueup.config.ts")));
+const { messagesFor } = readingText(fixtureAt("guarded-strings"));
 
 describe("prose written into a string", () => {
   it("is held to the marks and the words, in a plain string and in one carrying a value", async () => {
