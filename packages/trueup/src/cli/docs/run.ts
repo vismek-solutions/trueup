@@ -9,15 +9,20 @@ const WIDTH = 24;
 
 const USAGE = `usage: ${DEFAULT_COMMAND} docs [<topic>]`;
 
+const CLOSEST_FIRST: readonly ((page: Page, term: string) => boolean)[] = [
+  (page, term) => page.key === term,
+  (page, term) => page.key.endsWith(`/${term}`),
+  (page, term) => page.key.includes(term),
+  (page, term) => page.claims.includes(term),
+  (page, term) => page.body.includes(term),
+];
+
 const matching = (pages: readonly Page[], term: string): readonly Page[] => {
-  const titled = pages.filter((page) => page.key === term || page.key.endsWith(`/${term}`));
-  if (titled.length > 0) return titled;
-
-  const named = pages.filter((page) => page.key.includes(term));
-  if (named.length > 0) return named;
-
-  const claimed = pages.filter((page) => page.claims.includes(term));
-  return claimed.length > 0 ? claimed : pages.filter((page) => page.body.includes(term));
+  for (const matches of CLOSEST_FIRST) {
+    const found = pages.filter((page) => matches(page, term));
+    if (found.length > 0) return found;
+  }
+  return [];
 };
 
 const listed = (pages: readonly Page[], write: (line: string) => void): void => {
