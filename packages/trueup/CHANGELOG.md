@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- A check started inside a package reads the root rulebook and covers the whole project, as the guard already did. It used to check that package alone and said nothing about the rest. The explain and activate commands follow the same rule. To check one package on its own, name its rulebook with `--config`.
+
+### Fixed
+
+- A protected file is held in any letter case. macOS and Windows open claude.md and CLAUDE.md as the same file, so an agent could change it by writing the name another way.
+- After an edit to a protected file is written, the guard no longer asks the agent to repair it. You may have approved that edit a moment before. The agent is told to go on if you did, and to leave the file as it is and tell you if nobody asked.
+- A baseline that cannot be read is named, and the check ends with exit code 5. The guard tells the agent why the edit was not checked, and Claude Code shows it to you as well. It used to stop with an error, so edits went through unchecked without a word.
+- A git worktree inside the project is passed over by the check and the guard. Its files were read as copies of the project's own, so the check reported them as duplicates and the guard refused harmless edits.
+- A project that declares no `members` no longer searches its folders for packages on every edit and every check.
+- `trueup docs index` prints the home page. The name also matched the page on the checks, so the command asked which one you meant and the home page had no other name.
+- A sentence may start with a lowercase name such as trueup. It was counted as part of the sentence before it, so a correct text was refused for its length.
+- A list of terms named terms.yml by mistake is reported, and the message gives the right name. That file was read as an intent, so the error named keys that have nothing to do with a list of terms.
+
 ## 0.13.0
 
 ### Added
