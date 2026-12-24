@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,6 +22,7 @@ export interface Project {
   readonly claim: (id: string) => JudgedClaim | undefined;
   readonly write: (file: string, text: string) => void;
   readonly remove: (file: string) => void;
+  readonly seal: (file: string) => void;
   readonly git: (...args: string[]) => string;
   readonly rewriteResults: (change: (results: Results) => Results) => void;
   readonly discard: () => void;
@@ -56,6 +57,7 @@ export const projectFrom = (fixture: string): Project => {
       writeFileSync(join(root, file), text);
     },
     remove: (file) => rmSync(join(root, file)),
+    seal: (file) => chmodSync(join(root, file), 0),
     git,
     rewriteResults: (change) =>
       writeFileSync(results, JSON.stringify(change(JSON.parse(readFileSync(results, "utf8"))))),

@@ -2,6 +2,13 @@ import { isText, readFields, type Refuse } from "./fields.ts";
 import type { Problem, Term } from "./model.ts";
 
 export const TERMS_FILE = ".intents/terms.yaml";
+export const MISNAMED_TERMS_FILE = ".intents/terms.yml";
+
+export const MISNAMED_TERMS: Problem = {
+  file: MISNAMED_TERMS_FILE,
+  says: `the list of terms is read only from ${TERMS_FILE}`,
+  fix: "rename it to terms.yaml",
+};
 
 export interface WrittenTerms {
   readonly terms: readonly Term[];

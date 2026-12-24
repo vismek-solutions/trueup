@@ -1,7 +1,7 @@
 import type { Texts } from "../adapters/repository.ts";
 import type { Intent, Problem } from "../intent/model.ts";
 import { parseIntent } from "../intent/parse.ts";
-import { parseTerms, TERMS_FILE } from "../intent/terms.ts";
+import { MISNAMED_TERMS, MISNAMED_TERMS_FILE, parseTerms, TERMS_FILE } from "../intent/terms.ts";
 import type { Promises } from "../status/compare.ts";
 import { mentionsIn } from "../status/tags.ts";
 
@@ -13,7 +13,9 @@ export interface WrittenPromises extends Promises {
 const INTENT_FILE = /^\.intents\/.*\.ya?ml$/;
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
 
-export const isIntentFile = (file: string): boolean => INTENT_FILE.test(file) && file !== TERMS_FILE;
+const TERMS_FILES = new Set([TERMS_FILE, MISNAMED_TERMS_FILE]);
+
+export const isIntentFile = (file: string): boolean => INTENT_FILE.test(file) && !TERMS_FILES.has(file);
 
 export const holdsPromises = (file: string): boolean => INTENT_FILE.test(file) || SCRIPT_FILE.test(file);
 
@@ -45,6 +47,6 @@ export const promisesIn = (texts: Texts): WrittenPromises => {
     terms,
     namedIn: mentionedIn(texts),
     invalid: [...invalid, ...repeatedIds(intents)],
-    unexplained: problems,
+    unexplained: texts.has(MISNAMED_TERMS_FILE) ? [...problems, MISNAMED_TERMS] : problems,
   };
 };
