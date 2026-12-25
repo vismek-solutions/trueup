@@ -8,16 +8,31 @@ export interface WordSwap {
 
 const METACHARACTER = /[.*+?^${}()|[\]\\]/g;
 
-const wholeWord = (word: string): RegExp => new RegExp(`\\b${word.replace(METACHARACTER, "\\$&")}\\b`, "gi");
+// a letter of these scripts can stand directly beside a whole word, so it does not make that word longer
+const JOINED = ["Han", "Hira", "Kana", "Hang", "Thai", "Laoo", "Khmr", "Mymr"];
+const LETTER = `[\\p{L}--[${JOINED.map((script) => `\\p{scx=${script}}`).join("")}]]`;
 
-export const wordIssues = (passages: readonly Passage[], swaps: readonly WordSwap[]): readonly TextIssue[] =>
-  passages.flatMap((passage) => {
+const OPENS_IN_A_LETTER = /^[\p{L}\w]/u;
+const ENDS_IN_A_LETTER = /[\p{L}\p{M}\w]$/u;
+
+const wholeWord = (word: string): RegExp => {
+  const before = OPENS_IN_A_LETTER.test(word) ? `(?<!${LETTER}\\p{M}*|\\w)` : "";
+  const after = ENDS_IN_A_LETTER.test(word) ? `(?!${LETTER}|\\p{M}|\\w)` : "";
+
+  return new RegExp(`${before}${word.replace(METACHARACTER, "\\$&")}${after}`, "giv");
+};
+
+export const wordIssues = (passages: readonly Passage[], swaps: readonly WordSwap[]): readonly TextIssue[] => {
+  const banned = swaps.map(({ word, instead }) => ({ pattern: wholeWord(word), instead }));
+
+  return passages.flatMap((passage) => {
     const prose = maskedProse(passage.text);
 
-    return swaps.flatMap((swap) =>
-      [...prose.matchAll(wholeWord(swap.word))].map((match) => ({
-        message: `uses "${match[0]}" where "${swap.instead}" would do`,
+    return banned.flatMap(({ pattern, instead }) =>
+      [...prose.matchAll(pattern)].map((match) => ({
+        message: `uses "${match[0]}" where "${instead}" would do`,
         start: passage.start + match.index,
       })),
     );
   });
+};

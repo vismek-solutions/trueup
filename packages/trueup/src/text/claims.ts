@@ -82,6 +82,34 @@ Do this:
 
 Not the fix: joining with a different separator.`;
 
+const PATTERNS = `A pattern in the text settings matches nothing, so the text rules pass without reading what it names.
+
+Do this:
+- Write the pattern from the project root, such as docs/**/*.md.
+- Check that include covers the folder, since a file outside it is never read.
+- Name pages under files, and modules of code under strings.
+- Or delete the pattern.`;
+
+const patternClaim = ({ files, strings }: Surface): Claim => ({
+  name: "every-text-pattern-matches-a-file",
+  check: ({ project }) => {
+    const deadUnder = (key: string, patterns: readonly string[], read: readonly string[]): readonly Finding[] =>
+      patterns
+        .filter((pattern) => !read.some(matching(project, [pattern])))
+        .map((pattern) => ({
+          severity: "error",
+          message: `the pattern ${pattern} under text.${key} matches no file this check reads`,
+          file: null,
+          start: null,
+        }));
+
+    return {
+      guidance: PATTERNS,
+      findings: [...deadUnder("files", files, project.assets), ...deadUnder("strings", strings, project.files)],
+    };
+  },
+});
+
 type IssuesOf = (document: Document) => readonly TextIssue[];
 
 const assembledClaim = (patterns: readonly string[]): Claim => ({
@@ -181,6 +209,7 @@ export function textClaims(settings: TextSettings): readonly Claim[] {
   ];
 
   return [
+    patternClaim(surface),
     ...wanted.filter((claim) => claim !== null).map((claim) => claimOver({ ...claim, surface })),
     ...(strings.length === 0 ? [] : [assembledClaim(strings)]),
   ];

@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- `every-text-pattern-matches-a-file` reports a pattern under `text.files` or `text.strings` that matches no file. Such a pattern used to pass without a word, so every text rule said ok and had read nothing. A project with one fails its check after the update, until the pattern is corrected or deleted.
+
 ### Fixed
 
 - `trueup intents` says in one short message that git cannot read the project, and what to do about it. In a folder without a repository it used to print a stack trace of its own code, which looked like a crash. With `--json` the answer stays valid JSON.
 - A page with Windows line endings is read paragraph by paragraph. It used to be read as one long paragraph, so the limit on sentences refused correct text. The same happened around an empty line that holds a tab.
 - A code block that shows another code block ends at the mark that opened it. It used to end at the first line of the inner block, so code was held to the text rules. In some pages the text after the block was not read at all.
+- A banned word may end in a full stop or an accented letter, as "e.g." and "tří" do. Such a word was accepted in the rulebook and then never found. A short word such as "pr" is no longer reported inside a longer accented word such as "príliš".
 
 ## 0.14.0
 

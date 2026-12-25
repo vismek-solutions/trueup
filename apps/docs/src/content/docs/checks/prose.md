@@ -9,6 +9,7 @@ claims:
   - every-link-says-where-it-goes
   - every-long-section-shows-an-example
   - no-prose-is-assembled-from-parts
+  - every-text-pattern-matches-a-file
 ---
 
 An agent writes your guides as well as your code. The code has this tool watching it. The prose has a style guide somebody wrote once, and nothing that reads it.
@@ -71,6 +72,35 @@ Only the prose. A fenced code block, a table, a blockquote and the frontmatter a
 Inside a paragraph, three things are blanked before any claim looks: an inline code span, the target half of a link, and a bare URL. The label of a link is prose and stays. That is why a banned word in a code sample costs you nothing, and the same word in a sentence beside it is reported.
 
 Headings and list items are read as passages of their own. A heading is one passage without its hashes, and a list item is one passage without its bullet.
+
+## A pattern that matches nothing
+
+A folder gets renamed, or the include setting leaves it out, and from then on there is no page to read. Every rule you switched on would pass without having looked at anything. So a pattern that matches no file is an error of its own.
+
+Here the guides sit in a docs folder, while include names only the code:
+
+```ts
+include: ["src"],
+text: { files: ["docs/**/*.md"], marks: ["—"] },
+```
+
+The run says that nothing was read, whatever the pages hold:
+
+```
+every-text-pattern-matches-a-file           1 error
+    the pattern docs/**/*.md under text.files matches no file this check reads
+    ────────
+    A pattern in the text settings matches nothing, so the text rules pass without reading what it
+    names.
+
+    Do this:
+    - Write the pattern from the project root, such as docs/**/*.md.
+    - Check that include covers the folder, since a file outside it is never read.
+    - Name pages under files, and modules of code under strings.
+    - Or delete the pattern.
+```
+
+The fix here is to add docs to include, or to leave include out so the whole project is read. Please do not delete the pattern while the pages are still there. The error goes away, and the pages stay unread.
 
 ## The comments in your code
 
@@ -166,8 +196,9 @@ A template carrying a value is fine and stays readable, since the value is blank
 | `every-link-says-where-it-goes` | no link hides its destination behind words like here or this page | `links` |
 | `every-long-section-shows-an-example` | no section explains at length with nothing to look at | `maxSectionWordsWithoutExample` |
 | `no-prose-is-assembled-from-parts` | no passage is built from pieces joined when the code runs | `strings` |
+| `every-text-pattern-matches-a-file` | no pattern under `files` or `strings` is dead | on with `text` itself |
 
-All but the section claim are exact, so they fail the run and the write time guard refuses the edit. Nothing there rests on a threshold tuned until it went quiet.
+All but the section claim are exact, so they fail the run and the write time guard refuses the edit. Nothing there rests on a threshold tuned until it went quiet. A dead pattern fails the run and refuses no edit, because the error is about your config rather than about a page.
 
 The section claim is different in kind. Every other claim names something the text must not contain, so it can only speak once the words exist. This one says what a section must carry, which is a requirement an agent can meet while writing rather than after. It warns and never refuses an edit, because a section can genuinely have nothing to show.
 
@@ -244,5 +275,7 @@ words: [
   { word: "utilize", instead: "use" },
 ]
 ```
+
+A word is found in any letter case, and only where it stands on its own. Accented letters count as letters, so a ban on pr leaves the Slovak word príliš alone. An abbreviation is written with its full stops, as in e.g. or etc.
 
 One caution on inline code. The check reports a run of plain lowercase words past the limit, and it counts a token carrying a slash, a dot or a dash as code rather than prose. A command of five or more plain words with no flag and no path would be reported. Raise the limit or leave that claim off if you write many of those.

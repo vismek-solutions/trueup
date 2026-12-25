@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { check, type CheckOptions } from "../../src/main.ts";
 import { fixtureAt } from "../support/fixtures.ts";
-import { messagesIn, readingText, reportForConfig } from "../support/report.ts";
+import { findingsIn, messagesIn, readingText, reportForConfig } from "../support/report.ts";
 
 const PROJECT = fixtureAt("guarded-text");
 const PAGE = "docs/written.md";
@@ -248,6 +248,7 @@ describe("a text rule that found something", () => {
       .map(({ claim, findings }) => [claim, [...new Set(findings.map(({ severity }) => severity))]]);
 
     expect(Object.fromEntries(severities)).toEqual({
+      "every-text-pattern-matches-a-file": [],
       "no-prose-uses-a-banned-mark": ["error"],
       "no-prose-uses-a-banned-word": ["error"],
       "no-passage-runs-past-its-limit": ["error"],
@@ -266,10 +267,22 @@ describe("a blockquote", () => {
 });
 
 describe("the text settings of a rulebook", () => {
-  it("make no claim at all where one is left out, rather than one that passes", async () => {
+  it("make no claim about a rule that is left out, rather than one that passes", async () => {
     const { claims } = await checkedWith({ files: ["docs/**/*.md"] });
 
-    expect(claims.filter(({ setting }) => setting === "text")).toEqual([]);
+    expect(claims.filter(({ setting }) => setting === "text")).toEqual([
+      expect.objectContaining({ claim: "every-text-pattern-matches-a-file", findings: [] }),
+    ]);
+  });
+
+  it("fail the check for each pattern that matches nothing, beside one that matches", async () => {
+    const report = await checkedWith({ files: ["docs/clean.md", "*.md"], strings: ["src/*.ts", "docs/*.md"] });
+    const dead = { severity: "error", file: null, start: null };
+
+    expect(findingsIn(report, "every-text-pattern-matches-a-file")).toEqual([
+      { ...dead, message: "the pattern *.md under text.files matches no file this check reads" },
+      { ...dead, message: "the pattern docs/*.md under text.strings matches no file this check reads" },
+    ]);
   });
 
   it("hold a page to the limit on a sentence or on a paragraph where only that one is set", async () => {
@@ -295,5 +308,22 @@ describe("the text settings of a rulebook", () => {
     expect(
       messagesIn(await checkedWith(text, "Run node.js, not nodexjs or nodejs.\n"), "no-prose-uses-a-banned-word"),
     ).toEqual(['uses "node.js" where "Node" would do']);
+  });
+
+  it("find a banned word that stands on its own in any language, and never inside a longer word", async () => {
+    const words = ["e.g.", "tří", "říct", "cafe\u{301}", "pr", "powerful", "-based"];
+    const banned = words.map((word) => ({ word, instead: "another" }));
+    const wordsIn = async (source: string) => {
+      const report = await checkedWith({ files: [PAGE], words: banned }, source);
+      return findingsIn(report, "no-prose-uses-a-banned-word").map(({ message }) => message.split('"')[1]);
+    };
+
+    expect(await wordsIn("Ask for one, e.g. a page, or two (e.g., both), e.g.\n")).toEqual(["e.g.", "e.g.", "e.g."]);
+    expect(await wordsIn("Do tří dnů. Tří! Chci to říct.\n")).toEqual(["tří", "Tří", "říct"]);
+    expect(await wordsIn("Neříct, cafe\u{301}s.\n")).toEqual([]);
+    expect(await wordsIn("To je príliš, šprt, pr\u{301}, e\u{301}pr, pr_1, 1pr a třítisíc.\n")).toEqual([]);
+    expect(await wordsIn("\u{26A1}\u{FE0F}Powerful, 1\u{FE0F}\u{20E3}Powerful\u{B2}.\n")).toEqual(["Powerful", "Powerful"]);
+    expect(await wordsIn("これはpowerfulです。powerful한 도구.\n")).toEqual(["powerful", "powerful"]);
+    expect(await wordsIn("A rule-based check, e.g.`one`.\n")).toEqual(["e.g.", "-based"]);
   });
 });
