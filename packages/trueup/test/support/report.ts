@@ -4,27 +4,35 @@ import { loadConfig, resolveInclude } from "../../src/config/load.ts";
 import type { RunnerOutcome } from "../../src/ports/runner.ts";
 import type { ClaimResult, Finding, Report } from "../../src/report/model.ts";
 
-export const reportForConfig = async (configPath: string): Promise<Report> => {
+export const reportForConfig = async (
+  configPath: string,
+  overlay?: ReadonlyMap<string, string>,
+): Promise<Report> => {
   const { config, root, memberConfigs } = await loadConfig(configPath);
   return await check({
     root,
     roots: resolveInclude(root, config.include),
     ignoreFiles: [configPath, ...memberConfigs],
+    overlay,
     ...config,
   });
 };
 
 export const readingText = (project: string) => {
   // stryker switches a break on once the file has loaded, so a report made earlier or kept never sees it
-  const foundIn = async (claim: string, file: string): Promise<readonly Finding[]> => {
-    const report = await reportForConfig(join(project, "trueup.config.ts"));
-    return findingsIn(report, claim).filter((finding) => finding.file === join(project, file));
+  const foundIn = async (claim: string, file: string, source?: string): Promise<readonly Finding[]> => {
+    const path = join(project, file);
+    const overlay = source === undefined ? undefined : new Map([[path, source]]);
+    const report = await reportForConfig(join(project, "trueup.config.ts"), overlay);
+    return findingsIn(report, claim).filter((finding) => finding.file === path);
   };
 
   return {
     foundIn,
-    messagesFor: async (claim: string, file: string): Promise<readonly string[]> =>
-      (await foundIn(claim, file)).map((finding) => finding.message),
+    messagesFor: async (claim: string, file: string, source?: string): Promise<readonly string[]> =>
+      (await foundIn(claim, file, source)).map((finding) => finding.message),
+    pointedAt: async (claim: string, file: string, source: string): Promise<readonly string[]> =>
+      (await foundIn(claim, file, source)).map(({ start }) => source.slice(start ?? 0).split("\n")[0] ?? ""),
   };
 };
 

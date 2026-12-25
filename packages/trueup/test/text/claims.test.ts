@@ -1,12 +1,23 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { check } from "../../src/main.ts";
+import { check, type CheckOptions } from "../../src/main.ts";
 import { fixtureAt } from "../support/fixtures.ts";
-import { claimIn, readingText } from "../support/report.ts";
+import { messagesIn, readingText, reportForConfig } from "../support/report.ts";
 
 const PROJECT = fixtureAt("guarded-text");
-const { foundIn, messagesFor } = readingText(PROJECT);
+const PAGE = "docs/written.md";
+const { foundIn, messagesFor, pointedAt } = readingText(PROJECT);
+
+const checkedWith = async (text: CheckOptions["text"], source = "") =>
+  await check({
+    root: PROJECT,
+    roots: [join(PROJECT, "src"), join(PROJECT, "docs")],
+    zones: [{ name: "src", patterns: ["src/**"] }],
+    assets: ["docs/**/*.md"],
+    text,
+    overlay: new Map([[join(PROJECT, PAGE), source]]),
+  });
 
 describe("a mark the project banned", () => {
   const CLAIM = "no-prose-uses-a-banned-mark";
@@ -23,6 +34,13 @@ describe("a mark the project banned", () => {
 
   it("says nothing about a mark in frontmatter, inline code, a command line option or any line of an html comment", async () => {
     expect(await messagesFor(CLAIM, "docs/shapes.md")).toEqual([]);
+    expect(await messagesFor(CLAIM, PAGE, "Write `a —` here.\n")).toEqual([]);
+  });
+
+  it("tells an option from a mark by the gap before it and the letter after it", async () => {
+    const source = '--dots names a flag.\n\nPass --next, or "--dots".\n\nOne -- two.\n\nRead one--two here.\n';
+
+    expect(await pointedAt(CLAIM, PAGE, source)).toEqual(["-- two.", "--two here."]);
   });
 });
 
@@ -50,6 +68,55 @@ describe("a word the project banned", () => {
   });
 });
 
+describe("the parts of a page that hold prose", () => {
+  const CLAIM = "no-prose-uses-a-banned-word";
+
+  it("hold the text beside inline code, and after a backtick that never closes", async () => {
+    expect(await pointedAt(CLAIM, PAGE, "Write `one` then leverage `two`.\n")).toEqual(["leverage `two`."]);
+    expect(await pointedAt(CLAIM, PAGE, "A stray ` stands here, so leverage it.\n")).toEqual(["leverage it."]);
+  });
+
+  it("hold the text after a link target, a url, a comment and a fenced block, and none of those four", async () => {
+    const source = [
+      "Read the [guide](/leverage/) and leverage one.",
+      "",
+      "Open https://example.com/leverage and leverage two.",
+      "",
+      "Here <!-- leverage --> we leverage three.",
+      "",
+      "```sh",
+      "npx trueup",
+      "",
+      "leverage it",
+      "```",
+      "",
+      "Now leverage four.",
+    ].join("\n");
+
+    expect(await pointedAt(CLAIM, PAGE, source)).toEqual([
+      "leverage one.",
+      "leverage two.",
+      "leverage three.",
+      "leverage four.",
+    ]);
+  });
+
+  it("leave out front matter, but nothing of a page that only holds the line it opens with", async () => {
+    const real = "---  \ntitle: One\nsummary: leverage it\n---  \nLeverage this.\n\nRead on.\n";
+
+    expect(await pointedAt(CLAIM, PAGE, real)).toEqual(["Leverage this."]);
+    expect(await pointedAt(CLAIM, PAGE, "---\n\nLeverage this.\n")).toEqual(["Leverage this."]);
+    expect(await pointedAt(CLAIM, PAGE, "Leverage this.\n\n---\n\nRead on.\n")).toEqual(["Leverage this."]);
+  });
+
+  it("leave out every line of a comment, and start again below the line that closes it", async () => {
+    const spread = "<!-- one\nleverage two\nleverage three -->\nLeverage it.\n";
+
+    expect(await pointedAt(CLAIM, PAGE, spread)).toEqual(["Leverage it."]);
+    expect(await pointedAt(CLAIM, PAGE, "An arrow --> here. <!-- one\n\nleverage two -->\n")).toEqual([]);
+  });
+});
+
 describe("a passage past the length the project set", () => {
   const CLAIM = "no-passage-runs-past-its-limit";
 
@@ -71,12 +138,26 @@ describe("a passage past the length the project set", () => {
 
   it("reads a boundary the same whatever stands at it: inline code, a url, an underline, a lowercase name", async () => {
     expect(await messagesFor(CLAIM, "docs/edges.md")).toEqual([]);
+    expect(await messagesFor(CLAIM, PAGE, "Is it yes or is it no? Then say which one of them.\n")).toEqual([]);
   });
 
-  it("points at the sentence rather than at the paragraph holding it", async () => {
-    const [, paragraph, sentence] = await foundIn(CLAIM, "docs/loose.md");
+  it("counts a heading, an item and a paragraph apart, and none of the marks that open them", async () => {
+    const source = [
+      "# One two three four five six seven eight nine ten eleven twelve",
+      "This line starts right below it.",
+      "",
+      "- One two three four five six seven eight nine ten eleven twelve",
+      "- One. Two. Three.",
+    ].join("\n");
 
-    expect(sentence?.start).toBeGreaterThan(paragraph?.start ?? 0);
+    expect(await messagesFor(CLAIM, PAGE, source)).toEqual([]);
+  });
+
+  it("points at the first word of the sentence, in the middle of a paragraph and at the top of a page", async () => {
+    const long = "One two three four five six\nseven eight nine ten eleven twelve thirteen.\n";
+
+    expect(await pointedAt(CLAIM, PAGE, long)).toEqual(["One two three four five six"]);
+    expect(await pointedAt(CLAIM, PAGE, `It is short. ${long}`)).toEqual(["One two three four five six"]);
   });
 });
 
@@ -92,6 +173,12 @@ describe("a phrase standing in inline code", () => {
   it("leaves a path and a command carrying a flag alone", async () => {
     expect(await messagesFor(CLAIM, "docs/shapes.md")).toEqual([]);
   });
+
+  it("allows as many plain words as the project set, and points at the phrase that holds more", async () => {
+    expect(await pointedAt(CLAIM, PAGE, "Say `run it now` or `run it right now` first.\n")).toEqual([
+      "`run it right now` first.",
+    ]);
+  });
 });
 
 describe("a link whose text says nothing", () => {
@@ -106,6 +193,16 @@ describe("a link whose text says nothing", () => {
   it("leaves inline code, a fenced block, an image and a link named in code alone", async () => {
     expect(await foundIn(CLAIM, "docs/links.md")).toHaveLength(1);
   });
+
+  it("is found beside inline code, and under the marks around its text", async () => {
+    const source = "Run `trueup`, then read [here](/a/) or run `npx`.\n\nRun `trueup`[here](/b/).\n\nRead [**Here.**](/c/)\n";
+
+    expect(await pointedAt(CLAIM, PAGE, source)).toEqual([
+      "[here](/a/) or run `npx`.",
+      "[here](/b/).",
+      "[**Here.**](/c/)",
+    ]);
+  });
 });
 
 describe("a section that explains at length with nothing to look at", () => {
@@ -117,10 +214,31 @@ describe("a section that explains at length with nothing to look at", () => {
     ]);
   });
 
-  it("warns rather than fails, since a section with nothing to show is allowed to say so", async () => {
-    expect((await foundIn(CLAIM, "docs/sections.md")).map((finding) => finding.severity)).toEqual([
-      "warning",
+  it("counts the project's own prose alone, on a page with no heading too", async () => {
+    const twenty = "One two three four five six seven eight nine ten.\nOne two three four five six seven eight nine ten.";
+
+    expect(await messagesFor(CLAIM, PAGE, `${twenty}\n\n> Somebody else said this.\n\n<!-- a note -->\n`)).toEqual([]);
+    expect(await messagesFor(CLAIM, PAGE, `${twenty} More.\n`)).toEqual([
+      "runs to 21 words with nothing to look at, more than the 20 allowed",
     ]);
+  });
+});
+
+describe("a text rule that found something", () => {
+  it("fails the check, except for a long section, which may have nothing to show", async () => {
+    const { claims } = await reportForConfig(join(PROJECT, "trueup.config.ts"));
+    const severities = claims
+      .filter(({ setting }) => setting === "text")
+      .map(({ claim, findings }) => [claim, [...new Set(findings.map(({ severity }) => severity))]]);
+
+    expect(Object.fromEntries(severities)).toEqual({
+      "no-prose-uses-a-banned-mark": ["error"],
+      "no-prose-uses-a-banned-word": ["error"],
+      "no-passage-runs-past-its-limit": ["error"],
+      "no-inline-code-holds-more-than-a-path": ["error"],
+      "every-link-says-where-it-goes": ["error"],
+      "every-long-section-shows-an-example": ["warning"],
+    });
   });
 });
 
@@ -131,17 +249,35 @@ describe("a blockquote", () => {
   });
 });
 
-describe("a text setting the rulebook leaves out", () => {
-  it("makes no claim at all, rather than one that passes", async () => {
-    const report = await check({
-      root: PROJECT,
-      roots: [join(PROJECT, "src"), join(PROJECT, "docs")],
-      zones: [{ name: "src", patterns: ["src/**"] }],
-      assets: ["docs/**/*.md"],
-      text: { files: ["docs/**/*.md"] },
-    });
+describe("the text settings of a rulebook", () => {
+  it("make no claim at all where one is left out, rather than one that passes", async () => {
+    const { claims } = await checkedWith({ files: ["docs/**/*.md"] });
 
-    expect(claimIn(report, "no-prose-uses-a-banned-mark")).toBeUndefined();
-    expect(claimIn(report, "no-passage-runs-past-its-limit")).toBeUndefined();
+    expect(claims.filter(({ setting }) => setting === "text")).toEqual([]);
+  });
+
+  it("hold a page to the limit on a sentence or on a paragraph where only that one is set", async () => {
+    const source = "One. Two. Three four five six.\n";
+    const saidWith = async (limit: { maxSentenceWords?: number; maxParagraphSentences?: number }) =>
+      messagesIn(await checkedWith({ files: [PAGE], ...limit }, source), "no-passage-runs-past-its-limit");
+
+    expect(await saidWith({ maxSentenceWords: 3 })).toEqual([
+      "runs to 4 words in one sentence, more than the 3 allowed",
+    ]);
+    expect(await saidWith({ maxParagraphSentences: 2 })).toEqual(["runs to 3 sentences, more than the 2 allowed"]);
+  });
+
+  it("read the pages they name, and no other file the project keeps as an asset", async () => {
+    const report = await checkedWith({ files: ["docs/clean.md"], words: [{ word: "leverage", instead: "use" }] });
+
+    expect(messagesIn(report, "no-prose-uses-a-banned-word")).toEqual([]);
+  });
+
+  it("match a banned word letter for letter, the full stop inside it included", async () => {
+    const text = { files: [PAGE], words: [{ word: "node.js", instead: "Node" }] };
+
+    expect(
+      messagesIn(await checkedWith(text, "Run node.js, not nodexjs or nodejs.\n"), "no-prose-uses-a-banned-word"),
+    ).toEqual(['uses "node.js" where "Node" would do']);
   });
 });
