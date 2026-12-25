@@ -309,4 +309,21 @@ describe("the text settings of a rulebook", () => {
       messagesIn(await checkedWith(text, "Run node.js, not nodexjs or nodejs.\n"), "no-prose-uses-a-banned-word"),
     ).toEqual(['uses "node.js" where "Node" would do']);
   });
+
+  it("find a banned word that stands on its own in any language, and never inside a longer word", async () => {
+    const words = ["e.g.", "tří", "říct", "cafe\u{301}", "pr", "powerful", "-based"];
+    const banned = words.map((word) => ({ word, instead: "another" }));
+    const wordsIn = async (source: string) => {
+      const report = await checkedWith({ files: [PAGE], words: banned }, source);
+      return findingsIn(report, "no-prose-uses-a-banned-word").map(({ message }) => message.split('"')[1]);
+    };
+
+    expect(await wordsIn("Ask for one, e.g. a page, or two (e.g., both), e.g.\n")).toEqual(["e.g.", "e.g.", "e.g."]);
+    expect(await wordsIn("Do tří dnů. Tří! Chci to říct.\n")).toEqual(["tří", "Tří", "říct"]);
+    expect(await wordsIn("Neříct, cafe\u{301}s.\n")).toEqual([]);
+    expect(await wordsIn("To je príliš, šprt, pr\u{301}, e\u{301}pr, pr_1, 1pr a třítisíc.\n")).toEqual([]);
+    expect(await wordsIn("\u{26A1}\u{FE0F}Powerful, 1\u{FE0F}\u{20E3}Powerful\u{B2}.\n")).toEqual(["Powerful", "Powerful"]);
+    expect(await wordsIn("これはpowerfulです。powerful한 도구.\n")).toEqual(["powerful", "powerful"]);
+    expect(await wordsIn("A rule-based check, e.g.`one`.\n")).toEqual(["e.g.", "-based"]);
+  });
 });
