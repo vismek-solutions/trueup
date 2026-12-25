@@ -14,6 +14,7 @@
     "precision": "node ./scripts/precision/run.mjs",
     "recall": "node ./scripts/recall/run.mjs",
     "test": "vitest run",
+    "mutate:changed": "node ./scripts/mutate-changed.mjs",
     "typecheck": "pnpm --filter \"./packages/*\" run typecheck",
     "build": "pnpm --filter \"./packages/*\" run build",
     "staged": "npm stage list",
