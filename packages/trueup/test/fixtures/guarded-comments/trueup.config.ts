@@ -9,5 +9,6 @@ export default defineConfig({
     marks: ["—", "--"],
     words: [{ word: "leverage", instead: "use" }],
     maxSentenceWords: 12,
+    maxParagraphSentences: 2,
   },
 });

@@ -11,7 +11,7 @@ const A_SENTENCE = 40;
 
 describe("every claim carries the remedy for what it reports", () => {
   it("names a fix in every claim it runs, so a finding is never a bare accusation", async () => {
-    const reports = await Promise.all(CONFIGS.map(reportForConfig));
+    const reports = await Promise.all(CONFIGS.map((config) => reportForConfig(config)));
     const claims = reports.flatMap((report) => report.claims);
 
     const bare = claims

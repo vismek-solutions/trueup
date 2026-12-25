@@ -5,7 +5,7 @@ export default defineConfig({
   zones: [{ name: "src", patterns: ["src/**"] }],
   text: {
     files: ["docs/**/*.md"],
-    strings: ["src/**"],
+    strings: ["src/*.ts"],
     marks: ["—"],
     words: [{ word: "leverage", instead: "use" }],
     maxParagraphSentences: 2,

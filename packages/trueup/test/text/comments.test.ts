@@ -19,6 +19,9 @@ describe("a comment in a code file", () => {
     expect(await messagesFor("no-passage-runs-past-its-limit", "src/loose.ts")).toEqual([
       "runs to 16 words in one sentence, more than the 12 allowed",
     ]);
+    expect(await messagesFor("no-passage-runs-past-its-limit", "src/written.ts", "// One. Two. Three.\n")).toEqual([
+      "runs to 3 sentences, more than the 2 allowed",
+    ]);
   });
 
   it("names the word's own position, not the marker opening the comment", async () => {
