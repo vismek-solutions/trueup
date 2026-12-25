@@ -16,6 +16,9 @@ describe("a comment in a code file", () => {
     expect(await messagesFor("no-prose-uses-a-banned-word", "src/loose.ts")).toEqual([
       'uses "leverage" where "use" would do',
     ]);
+    expect(
+      await messagesFor("no-prose-uses-a-banned-word", "src/written.ts", "/**\n * Runs it in\n * order to win.\n */\n"),
+    ).toEqual(['uses "in order to" where "to" would do']);
     expect(await messagesFor("no-passage-runs-past-its-limit", "src/loose.ts")).toEqual([
       "runs to 16 words in one sentence, more than the 12 allowed",
     ]);

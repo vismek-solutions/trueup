@@ -276,6 +276,6 @@ words: [
 ]
 ```
 
-A word is found in any letter case, and only where it stands on its own. Accented letters count as letters, so a ban on pr leaves the Slovak word príliš alone. An abbreviation is written with its full stops, as in e.g. or etc.
+A word is found in any letter case, and only where it stands on its own. Accented letters count as letters, so a ban on pr leaves the Slovak word príliš alone. An abbreviation is written with its full stops, as in e.g. or etc. An entry may be a phrase of several words, which is found over a line break too.
 
 One caution on inline code. The check reports a run of plain lowercase words past the limit, and it counts a token carrying a slash, a dot or a dash as code rather than prose. A command of five or more plain words with no flag and no path would be reported. Raise the limit or leave that claim off if you write many of those.

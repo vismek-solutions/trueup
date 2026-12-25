@@ -21,6 +21,17 @@ describe("prose written into a string", () => {
     ]);
   });
 
+  it("is held to a banned phrase over a line break, but not across the value between its words", async () => {
+    const source = `export const said = (list: string) => \`
+      Sort all of it in
+        order to win. Then keep the rest in \${list} order to go.
+    \`;`;
+
+    expect(await messagesFor("no-prose-uses-a-banned-word", "src/written.ts", source)).toEqual([
+      'uses "in order to" where "to" would do',
+    ]);
+  });
+
   it("says a passage joined when the code runs cannot be read as the text it is", async () => {
     expect(await messagesFor("no-prose-is-assembled-from-parts", "src/said.ts")).toEqual([
       "builds a passage from parts, where one whole string would read as the text it is",

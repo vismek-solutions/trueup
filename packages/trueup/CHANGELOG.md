@@ -13,6 +13,7 @@
 - A code block that shows another code block ends at the mark that opened it. It used to end at the first line of the inner block, so code was held to the text rules. In some pages the text after the block was not read at all.
 - A banned word may end in a full stop or an accented letter, as "e.g." and "tří" do. Such a word was accepted in the rulebook and then never found. A short word such as "pr" is no longer reported inside a longer accented word such as "príliš".
 - A banned word is found directly beside a link, inline code or an HTML comment, and between underscores that mark emphasis. The last word of every link label was missed, so a page full of links could hide it.
+- A banned phrase such as "in order to" is found when it runs over a line break, in a page, a comment or a string. It was found only when all its words stood on one line.
 
 ## 0.14.0
 

@@ -174,6 +174,7 @@ describe("a passage past the length the project set", () => {
 
     expect(await pointedAt(CLAIM, PAGE, long)).toEqual(["One two three four five six"]);
     expect(await pointedAt(CLAIM, PAGE, `It is short. ${long}`)).toEqual(["One two three four five six"]);
+    expect(await pointedAt(CLAIM, PAGE, `It is short. \`Zero\` ${long}`)).toEqual(["`Zero` One two three four five six"]);
   });
 });
 
@@ -325,6 +326,16 @@ describe("the text settings of a rulebook", () => {
     expect(await wordsIn("\u{26A1}\u{FE0F}Powerful, 1\u{FE0F}\u{20E3}Powerful\u{B2}.\n")).toEqual(["Powerful", "Powerful"]);
     expect(await wordsIn("これはpowerfulです。powerful한 도구.\n")).toEqual(["powerful", "powerful"]);
     expect(await wordsIn("A rule-based check, e.g.`one`.\n")).toEqual(["e.g.", "-based"]);
+  });
+
+  it("find a banned phrase that runs over a line, and print it on one line", async () => {
+    const text = { files: [PAGE], words: [{ word: "in order to", instead: "to" }] };
+    const source = "Do it in\r\norder\nto win.\n\nPut it in order.\n\nTo win, keep it in `one` order to go.\n";
+
+    const report = await checkedWith(text, source);
+    expect(findingsIn(report, "no-prose-uses-a-banned-word")).toEqual([
+      expect.objectContaining({ message: 'uses "in order to" where "to" would do', start: source.indexOf("in\r\norder") }),
+    ]);
   });
 
   it("find a banned word that stands directly beside a link, inline code, a comment or an emphasis mark", async () => {
