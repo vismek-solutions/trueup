@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { GitFailed } from "../adapters/repository.ts";
 import { BLOCKS } from "../status/model.ts";
 import { compareWith } from "./comparison.ts";
 import { type Examined, examine } from "./examine.ts";
@@ -94,6 +95,22 @@ const compare = ({ input, since, names }: Asked): number => {
   return comparison.compared.differences.length > 0 ? EXIT_ERRORS : EXIT_CLEAN;
 };
 
+const refuseWithoutGit = ({ input, json }: Asked, { message, fix }: GitFailed): number => {
+  const invalid = [{ file: ".git", says: message, fix }];
+  const nothing: Examined = { invalid, untrusted: [], intents: [], terms: [] };
+  for (const line of json ? [checkedJson(nothing, true)] : problemLines(invalid)) input.write(line);
+  return EXIT_ERRORS;
+};
+
+const answerThroughGit = ({ answer }: Command, asked: Asked): number => {
+  try {
+    return answer(asked);
+  } catch (error) {
+    if (error instanceof GitFailed) return refuseWithoutGit(asked, error);
+    throw error;
+  }
+};
+
 const COMMANDS: Readonly<Record<string, Command>> = {
   show: { takes: [RESULTS], answer: show },
   check: { takes: [RESULTS, JSON_FLAG], answer: check },
@@ -124,7 +141,7 @@ export const runIntents = (input: IntentsInput): number => {
   if (refused !== undefined) return misused(input, `${name} does not take ${refused.split("=", 1)}`);
 
   const results = valueGiven(RESULTS, given);
-  return command.answer({
+  return answerThroughGit(command, {
     input,
     results: results === undefined ? undefined : resolve(input.cwd, results),
     since: valueGiven(SINCE, given),

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `trueup intents` says in one short message that git cannot read the project, and what to do about it. In a folder without a repository it used to print a stack trace of its own code, which looked like a crash. With `--json` the answer stays valid JSON.
+
 ## 0.14.0
 
 ### Added

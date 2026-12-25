@@ -12,6 +12,15 @@ interface Ran {
   readonly complaint: string;
 }
 
+export class GitFailed extends Error {
+  readonly fix: string;
+
+  constructor(says: string, fix: string) {
+    super(says);
+    this.fix = fix;
+  }
+}
+
 const MAX_BUFFER = 256 * 1024 * 1024;
 
 // a git hook sets these, and they would point git at another directory than the one asked about
@@ -23,13 +32,18 @@ const NOT_A_FILE = new Set(["ENOENT", "EISDIR"]);
 const tryGit = (directory: string, args: readonly string[], input = ""): Ran => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !SET_BY_HOOKS.has(name)));
   const ran = spawnSync("git", ["-C", directory, ...args], { maxBuffer: MAX_BUFFER, env, input });
-  if (ran.error !== undefined) throw new Error("trueup intents could not run git", { cause: ran.error });
+  if (ran.error !== undefined) {
+    throw new GitFailed(`trueup intents could not run git: ${ran.error.message}`, "install git and put it on the PATH");
+  }
   return { ok: ran.status === 0, output: ran.stdout, complaint: ran.stderr.toString("utf8").trim() };
 };
 
 const git = (directory: string, args: readonly string[], input?: string): Buffer => {
   const { ok, output, complaint } = tryGit(directory, args, input);
-  if (!ok) throw new Error(`trueup intents reads the project through git: ${complaint}`);
+  if (!ok) {
+    const fix = "run it in a repository that git can read, and start one with git init if there is none";
+    throw new GitFailed(`trueup intents reads the project through git: ${complaint}`, fix);
+  }
   return output;
 };
 
