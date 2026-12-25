@@ -30,8 +30,8 @@ export function codeSpansIn(text: string): readonly Span[] {
 }
 
 // masking keeps the length, so an index into the result is still an index into the original
-// the fill is a capital, so a span standing where a sentence opens still reads as one
-const FILL = "X";
+// the fill opens a sentence and is no letter, so it neither joins two sentences nor lengthens the word beside it
+const FILL = "`";
 
 export function maskedProse(text: string): string {
   const characters = text.split("");

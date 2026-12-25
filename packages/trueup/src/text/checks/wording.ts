@@ -15,9 +15,13 @@ const LETTER = `[\\p{L}--[${JOINED.map((script) => `\\p{scx=${script}}`).join(""
 const OPENS_IN_A_LETTER = /^[\p{L}\w]/u;
 const ENDS_IN_A_LETTER = /[\p{L}\p{M}\w]$/u;
 
+// an underscore is part of a word only between two characters of it, and marks emphasis at the edge of one
+const NOT_AFTER_A_LETTER = `(?<!${LETTER}\\p{M}*|\\d|[\\p{L}\\d]_+)`;
+const NOT_BEFORE_A_LETTER = `(?!${LETTER}|\\p{M}|\\d|_+[\\p{L}\\d])`;
+
 const wholeWord = (word: string): RegExp => {
-  const before = OPENS_IN_A_LETTER.test(word) ? `(?<!${LETTER}\\p{M}*|\\w)` : "";
-  const after = ENDS_IN_A_LETTER.test(word) ? `(?!${LETTER}|\\p{M}|\\w)` : "";
+  const before = OPENS_IN_A_LETTER.test(word) ? NOT_AFTER_A_LETTER : "";
+  const after = ENDS_IN_A_LETTER.test(word) ? NOT_BEFORE_A_LETTER : "";
 
   return new RegExp(`${before}${word.replace(METACHARACTER, "\\$&")}${after}`, "giv");
 };

@@ -326,4 +326,19 @@ describe("the text settings of a rulebook", () => {
     expect(await wordsIn("これはpowerfulです。powerful한 도구.\n")).toEqual(["powerful", "powerful"]);
     expect(await wordsIn("A rule-based check, e.g.`one`.\n")).toEqual(["e.g.", "-based"]);
   });
+
+  it("find a banned word that stands directly beside a link, inline code, a comment or an emphasis mark", async () => {
+    const text = { files: [PAGE], words: [{ word: "leverage", instead: "use" }] };
+    const page = [
+      "Read the [guide to leverage](/a/) and [Leverage][ref].",
+      "Then LEVERAGE`one` it, `two`leverage it, or leveragE<!-- note --> it.",
+      "Now _leverage_ it, __Leverage__ it and *leverage* it.",
+      "Not my__leverage, 1_leverage, leverage_1, leverage__it or leverage2.",
+    ].join("\n\n");
+
+    const report = await checkedWith(text, `${page}\n`);
+    expect(
+      findingsIn(report, "no-prose-uses-a-banned-word").map(({ message }) => message.split('"')[1]),
+    ).toEqual(["leverage", "Leverage", "LEVERAGE", "leverage", "leveragE", "leverage", "Leverage", "leverage"]);
+  });
 });
