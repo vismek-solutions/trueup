@@ -205,7 +205,7 @@ describe("a shell command that leaves the protected files as they were", () => {
     expect(await afterRunning("ls")).toEqual(SILENT);
   });
 
-  it("causes none when the user's answer to a prompt adds a permission to the settings", async () => {
+  it("[shell-changes/quiet] causes none when the user's answer to a prompt adds a permission to the settings", async () => {
     put(".claude/settings.json", HOOKED);
     const allowing = `{ "permissions": { "allow": ["Bash(ls)"] }`;
 

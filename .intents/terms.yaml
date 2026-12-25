@@ -5,4 +5,4 @@ rulebook: The file trueup.config.ts, which holds the rules the code must follow.
 unreadable rulebook: A rulebook trueup cannot load. It has a mistake in it, names a package that does not exist, or is missing from a package that needs one.
 guard: The part of trueup that looks at each edit an agent makes. It can refuse an edit, or ask the user about it, before the file is saved.
 baseline: The recorded list of problems the team has agreed to live with for now.
-protected file: A file an agent may not change on its own, so the guard asks the user or refuses. These are the rulebooks, the baseline, and the files the root rulebook lists under its protect setting. They are protected even before they exist. Every other file is an ordinary file.
+protected file: A file an agent may not change on its own, so the guard asks the user or refuses. These are the rulebooks, the baseline, the Claude Code settings files that can hold the guard's hooks, and the files the root rulebook lists under its protect setting. After a shell command, only the hooks in those settings files count. They are protected even before they exist. Every other file is an ordinary file.
