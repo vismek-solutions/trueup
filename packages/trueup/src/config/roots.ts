@@ -6,6 +6,8 @@ import { memberMatcher, namesRulebook } from "./member-folders.ts";
 export interface RootRules {
   readonly protect: Protection | undefined;
   readonly members: readonly string[];
+  /** Whether a directory is the root or a package of it. */
+  readonly holds: (directory: string) => boolean;
   readonly owns: (path: string) => boolean;
 }
 
@@ -21,11 +23,13 @@ const rulesAt = async (path: string): Promise<RootRules | null> => {
     const root = dirname(path);
     const isMember = memberMatcher(root, members);
 
+    const holds = (directory: string): boolean => directory === root || isMember(directory);
+
     return {
       protect,
       members,
-      owns: (candidate) =>
-        namesRulebook(candidate) && (dirname(candidate) === root || isMember(dirname(candidate))),
+      holds,
+      owns: (candidate) => namesRulebook(candidate) && holds(dirname(candidate)),
     };
   } catch {
     return null;

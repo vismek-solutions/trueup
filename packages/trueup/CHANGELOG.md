@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The guard protects the hook settings of Claude Code without being told, at the root and in each package. An agent could remove the guard's own entry from .claude/settings.json, or stop every hook with one line in .claude/settings.local.json, unless `protect` named the files. After the update an agent asks you before it edits either file. In a mode that asks nobody, the edit is refused.
+
 ## 0.15.0
 
 ### Added

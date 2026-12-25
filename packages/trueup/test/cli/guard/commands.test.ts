@@ -15,6 +15,8 @@ const ROOT_RULEBOOK = `export default {
 
 const PACKAGE_RULEBOOK = 'export default { zones: [{ name: "engine", patterns: ["src/**"] }] };\n';
 
+const HOOKED = '{ "hooks": { "PreToolUse": [{ "matcher": "Bash", "hooks": [] }] } }';
+
 let HOME = "";
 let PROJECT = "";
 
@@ -124,6 +126,18 @@ describe("a shell command that touches a protected file", () => {
     ]);
   });
 
+  it("[shell-changes/user-told] shows it when the settings no longer run the guard", async () => {
+    put(".claude/settings.json", HOOKED);
+    put("packages/lib/.claude/settings.json", HOOKED);
+
+    expect(
+      linesOf(await afterRunning("echo '{}' > .claude/settings.json; rm -r packages/lib/.claude")),
+    ).toEqual(["changed .claude/settings.json", "changed packages/lib/.claude/settings.json"]);
+    expect(
+      linesOf(await afterRunning(`echo '{ "disableAllHooks": true }' > .claude/settings.local.json`)),
+    ).toEqual(["changed .claude/settings.local.json"]);
+  });
+
   it("[shell-changes/user-told] shows it after a command that ended with an error", async () => {
     await at("PreToolUse");
     running("rm CLAUDE.md");
@@ -191,6 +205,16 @@ describe("a shell command that leaves the protected files as they were", () => {
     expect(await afterRunning("ls")).toEqual(SILENT);
   });
 
+  it("[shell-changes/quiet] causes none when the user's answer to a prompt adds a permission to the settings", async () => {
+    put(".claude/settings.json", HOOKED);
+    const allowing = `{ "permissions": { "allow": ["Bash(ls)"] }`;
+
+    expect(await afterRunning(`echo '${allowing} }' > .claude/settings.local.json`)).toEqual(SILENT);
+    expect(
+      await afterRunning(`echo '${allowing}, ${HOOKED.slice(1)}' > .claude/settings.json`),
+    ).toEqual(SILENT);
+  });
+
   it("[shell-changes/quiet] causes none where the project gave its protection up", async () => {
     put("trueup.config.ts", ROOT_RULEBOOK.replace(/protect: .*/, 'protect: { paths: ["CLAUDE.md"], decision: "allow" },'));
 
@@ -220,6 +244,18 @@ describe("a command the guard did not see the end of", () => {
     running("rm CLAUDE.md");
     expect(linesOf(await at("PreToolUse"))).toEqual(["removed CLAUDE.md"]);
     expect(await at("PostToolUse"), ONCE).toEqual(SILENT);
+  });
+
+  it("is told when an update replaced the version that saw it start", async () => {
+    await at("PreToolUse");
+    const [name = ""] = readdirSync(join(HOME, "tmp"));
+    const { watched, states, unseen } = JSON.parse(textOf(join(HOME, "tmp", name)));
+    const { settings, ...older } = watched;
+    for (const path of settings) delete states[path];
+    wrote(HOME, join("tmp", name), JSON.stringify({ watched: older, states, unseen }));
+    running("rm CLAUDE.md");
+
+    expect(linesOf(await at("PostToolUse"))).toEqual(["removed CLAUDE.md"]);
   });
 });
 

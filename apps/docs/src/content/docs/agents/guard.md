@@ -126,7 +126,13 @@ Your rulebook is the file your rules are read from, either at the root of the pr
 
 An edit to the rulebook is the one edit the guard will not settle by itself. It stops that edit, and hands the decision to you.
 
-Two kinds of file are covered with no configuration at all: every rulebook in the project, and the baseline. Those are the two ways to make a failing check pass without touching any code. You can widen the boundary that objected, or you can record the violation as already known.
+Some files are covered with no configuration at all, because each of them can make a failing check pass without touching any code:
+
+- **Every rulebook in the project.** An edit there can widen the boundary that objected.
+- **The baseline.** An edit there can record the violation as already known.
+- **The hook settings of Claude Code**, at the root and in each package. An edit there can switch the guard itself off. The files are .claude/settings.json and .claude/settings.local.json, because one line in the second file stops every hook in the first.
+
+The settings files hold more than hooks. An agent that wants to add a permission or change the model there asks you too.
 
 They are covered before they exist, too. The first rulebook of a new package comes to you the way a change to an old one does. So does one written in place of a rulebook that was deleted or renamed.
 
@@ -148,12 +154,16 @@ That keeps setup work possible. An agent can draft your zones, add one for a new
 Anything else that should come to you first, you can name.
 
 ```ts
-protect: [".claude/settings.json", ".github/workflows/**", "CLAUDE.md"]
+protect: [".github/workflows/**", "CLAUDE.md"]
 ```
 
-Copy the hook settings entry at least. Without it, the shortest way past the guard is to turn the guard off.
-
 The letter case of a name makes no difference. macOS and Windows open claude.md and CLAUDE.md as the same file, so the guard holds both.
+
+Your own Claude Code settings, in your home folder, are outside the project and stay yours to manage. They can switch off the hooks of every project too. This line in the project's .claude/settings.json keeps its hooks running, whatever the settings in your home folder say:
+
+```json
+"disableAllHooks": false
+```
 
 ## When nobody is there to answer
 
@@ -165,7 +175,7 @@ That leaves default mode with nobody at the desk. The prompt waits, and so does 
 protect: { paths: ["CLAUDE.md"], decision: "deny" }
 ```
 
-A decision on its own hardens the rulebook and the baseline without naming anything else, and it can depend on where the run is happening.
+A decision on its own hardens the files that are always covered, without naming anything else, and it can depend on where the run is happening.
 
 ```ts
 protect: { decision: process.env.CI === undefined ? "ask" : "deny" }
@@ -179,14 +189,14 @@ The opposite is available too. It is the answer if the prompt is friction you do
 protect: { decision: "allow" }
 ```
 
-An agent may then edit the rulebook and the baseline freely, in every permission mode. Every rule on this site becomes optional to the thing it is meant to constrain. An agent told to get the build green can widen the boundary it broke a moment ago, or record the violation as already known, and both are one edit away.
+An agent may then edit the rulebook, the baseline and the hook settings freely, in every permission mode. Every rule on this site becomes optional to the thing it is meant to constrain. An agent told to get the build green can widen the boundary it broke a moment ago, or record the violation as already known, and both are one edit away.
 
 So the report says so, on every run.
 
 ```
-coverage  1 files · 0 edges · 0 symbol · 0 namespace · 0 external · 0 builtin · 0 unresolved
-zones     all 1 · 0 unclassified
-notice    the rulebook is unguarded: an agent may edit this config and the baseline
+coverage  2 files · 0 edges · 0 symbol · 0 namespace · 0 external · 0 builtin · 0 unresolved
+zones     all 2 · 0 unclassified
+notice    the rulebook is unguarded: an agent may edit this config, the baseline and the hook settings
 ```
 
 Choose allow when you have decided that a later review is your gate. If what you want is only for setup not to block overnight, ask is the setting for that.
@@ -216,6 +226,7 @@ The agent hears about it too. It is told to go on if you asked for the change, a
 - **A commit hides nothing.** The files are compared with how they stood before the command, so a change is named even when the same command commits it.
 - **Moving or deleting a whole package counts.** Its rulebook goes with the folder, and the message lists it as removed.
 - **Your own earlier changes stay quiet.** A protected file you changed before the command causes no message, committed or not.
+- **Of the hook settings, only the hooks count.** Claude Code writes to those files itself when you allow a command for good, and that causes no message.
 
 Each shell command takes a fraction of a second longer, since the guard runs once before it and once after.
 
@@ -223,6 +234,7 @@ These changes reach you later or not at all:
 
 - **A command you cancel, or one that goes on in the background.** The message comes with the next shell command. It may then also name a change you made or approved yourself in the meantime.
 - **A program the command leaves running behind it.** A change it makes later may go unnoticed.
+- **A command that switches the hooks off and then goes on for some seconds.** Claude Code reads its settings again in the meantime, so the guard is not started a second time and nothing is compared.
 - **A file in another git worktree.** Only the project your session is in is compared.
 - **A project with the decision allow.** An agent may change its rulebook freely, so there is nothing to tell.
 
@@ -246,6 +258,7 @@ The guard tells you about a change after it happened. To stop it from happening,
 
 The second setting matters as much as the first. Without it, an agent may ask to run a refused command again outside the sandbox.
 
+- **The hook settings need no entry.** The sandbox refused a command's writes to both files by itself when we tried it on macOS.
 - **The star works on macOS only.** On Linux, and on Windows under WSL2, name the rulebook of each package in full.
 - **Moving a whole package still works.** The rulebook travels with its folder, and the sandbox does not object to that. The message above is how you hear about it.
 - **It limits more than these files.** Network access is restricted too, so read [its own guide](https://code.claude.com/docs/en/sandboxing) before you turn it on.
@@ -261,7 +274,7 @@ trueup did not check this edit, because a rulebook could not be read.
 
   packages/checkout matches a `members` pattern but holds no configuration file
 
-Until it is repaired, no edit is checked. The rulebooks, the baseline and the files listed under `protect` are still protected as usual.
+Until it is repaired, no edit is checked. The rulebooks, the baseline, the hook settings and the files listed under `protect` are still protected as usual.
 ```
 
 The last line is true because protection needs only the rulebook at the root. When that is the one with the mistake, nothing says what to protect, and the notice ends another way:
