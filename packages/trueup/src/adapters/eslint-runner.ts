@@ -1,7 +1,7 @@
 import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import { createOffsetReader, type OffsetOf } from "./source-offset.ts";
 import { summarize } from "./tool-output.ts";
-import { awaitTool } from "./tool-process.ts";
+import { awaitTool, type ToolInvocation, toolCallFrom, withRepair } from "./tool-process.ts";
 
 const CONFIGURATION_ERROR = 2;
 const WARNING_SEVERITY = 1;
@@ -14,6 +14,7 @@ export interface EslintRunnerOptions {
   readonly command?: readonly string[] | undefined;
   readonly patterns?: readonly string[] | undefined;
   readonly reportSuppressed?: boolean | undefined;
+  readonly write?: boolean | undefined;
 }
 
 interface RawSuppression {
@@ -161,26 +162,32 @@ const collect = (results: readonly RawResult[], input: CollectInput): RunnerOutc
 };
 
 export function eslintRunner(options: EslintRunnerOptions = {}): Runner {
-  const command = options.command ?? ["node_modules/.bin/eslint"];
-  const patterns = options.patterns ?? ["."];
+  const { command, paths: patterns, fixing } = toolCallFrom(
+    { ...options, paths: options.patterns },
+    { command: ["node_modules/.bin/eslint"], fix: ["--fix"] },
+  );
   const reportSuppressed = options.reportSuppressed ?? false;
+  const invoke = (root: string): ToolInvocation => ({
+    command,
+    args: [...patterns, "--format", "json"],
+    cwd: root,
+  });
 
-  return {
-    name: "eslint",
-    run: async (root): Promise<RunnerOutcome> => {
-      const captured = await awaitTool({ command, args: [...patterns, "--format", "json"], cwd: root });
-      if (captured.kind === "failed") return captured;
-      if (captured.status >= CONFIGURATION_ERROR) {
-        return { kind: "failed", reason: `exit ${captured.status}: ${summarize(captured.stderr)}` };
-      }
-      if (captured.stdout.trim() === "") {
-        return { kind: "failed", reason: `no output (exit ${captured.status})` };
-      }
+  const run = async (root: string): Promise<RunnerOutcome> => {
+    const captured = await awaitTool(invoke(root));
+    if (captured.kind === "failed") return captured;
+    if (captured.status >= CONFIGURATION_ERROR) {
+      return { kind: "failed", reason: `exit ${captured.status}: ${summarize(captured.stderr)}` };
+    }
+    if (captured.stdout.trim() === "") {
+      return { kind: "failed", reason: `no output (exit ${captured.status})` };
+    }
 
-      const results = readResults(captured.stdout, patterns);
-      if (results.kind === "failed") return results;
+    const results = readResults(captured.stdout, patterns);
+    if (results.kind === "failed") return results;
 
-      return collect(results.results, { offsetOf: createOffsetReader(root), reportSuppressed });
-    },
+    return collect(results.results, { offsetOf: createOffsetReader(root), reportSuppressed });
   };
+
+  return withRepair({ name: "eslint", run }, { fixing, invoke });
 }

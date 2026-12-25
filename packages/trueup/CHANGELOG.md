@@ -5,6 +5,7 @@
 ### Added
 
 - `every-text-pattern-matches-a-file` reports a pattern under `text.files` or `text.strings` that matches no file. Such a pattern used to pass without a word, so every text rule said ok and had read nothing. A project with one fails its check after the update, until the pattern is corrected or deleted.
+- The eslint runner has a `write` option, as biome and oxlint do. The guide used to put the fix flag into the `command` option. Eslint then wrote while the other tools were reading, so the report could name a problem that was already repaired. Move the flag to `write` if your rulebook has it.
 
 ### Fixed
 

@@ -166,7 +166,7 @@ every-delegated-tool-ran  1 error
 biomeRunner({ write: process.env.CI === undefined })
 ```
 
-Biome applies its safe fixes, and the report keeps only what it could not fix. The oxlint runner takes the same option.
+Biome applies its safe fixes, and the report keeps only what it could not fix. The oxlint and eslint runners take the same option.
 
 A tool repairs only when it has reported something, and two tools never repair at the same time. If a repair changes a file, every tool and every rule reads the project again. The report then describes your files as they are now, not as they were before the repair.
 
@@ -178,7 +178,9 @@ Biome's unsafe fixes can change what your code does, and this option will not re
 --unsafe
 ```
 
-An agent, meaning a coding assistant that writes code in your project, will not notice that the meaning of the code changed. The eslint runner takes its fix flag through the command option in the same way.
+An agent, meaning a coding assistant that writes code in your project, will not notice that the meaning of the code changed.
+
+Please keep a flag that starts the repair, such as `--fix` for eslint, out of the command option. The tool would then write while the others are still reading. Biome could report a problem that eslint had repaired a moment before, and the next check would give a different answer.
 
 ## Catching a rule the agent silenced
 
