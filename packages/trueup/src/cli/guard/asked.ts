@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 import { baselinePathIn } from "../../adapters/baseline-file.ts";
 import { modeOf, rebased, requestFrom } from "../../adapters/claude-code-hook.ts";
+import { hookSettingsIn } from "../../adapters/commands/hook-settings.ts";
 import { checkoutHolding, sitsAbove } from "../../adapters/git/worktrees.ts";
 import { namesRulebook } from "../../config/member-folders.ts";
 import { type Root, rootAt, rootsAbove } from "../../config/roots.ts";
@@ -73,10 +74,15 @@ const protectionIn = (start: Start, { root, path, mode, written }: Touched): Dec
   }
   if (root.rules === null) return ALLOW;
 
+  const folder = dirname(dirname(path));
   return protectionOf({
     root: root.root,
     path,
-    always: [baselinePathIn(root.root), ...(governs || root.rules.owns(path) ? [path] : [])],
+    always: [
+      baselinePathIn(root.root),
+      ...(governs || root.rules.owns(path) ? [path] : []),
+      ...(root.rules.holds(folder) ? hookSettingsIn(folder) : []),
+    ],
     protect: root.rules.protect,
     mode,
     written,

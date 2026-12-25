@@ -85,7 +85,7 @@ const presenterFor = ({ argv, rulebook, command, only }: Asked): Present => {
   return argv.includes("--dots") ? renderDots : render;
 };
 
-const UNGUARDED = "the rulebook is unguarded: an agent may edit this config and the baseline";
+const UNGUARDED = "the rulebook is unguarded: an agent may edit this config, the baseline and the hook settings";
 
 const unmatchedDeferrals = (deferred: readonly string[] | undefined, report: Report): string[] => {
   const ran = new Set(report.claims.map((claim) => claim.claim));

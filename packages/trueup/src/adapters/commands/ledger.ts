@@ -3,6 +3,7 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FileStates } from "../../ports/protection.ts";
+import { hooksSaidAt } from "./hook-settings.ts";
 
 export interface WatchedRoot {
   readonly root: string;
@@ -13,6 +14,7 @@ export interface WatchedRoot {
 export interface Watched {
   readonly roots: readonly WatchedRoot[];
   readonly folders: readonly string[];
+  readonly settings: readonly string[];
 }
 
 export interface Ledger {
@@ -53,6 +55,9 @@ const stateAt = (path: string): string | null => {
     return MISSING.has((failure as NodeJS.ErrnoException).code ?? "") ? null : "unreadable";
   }
 };
+
+export const hookStatesAt = (paths: readonly string[]): FileStates =>
+  Object.fromEntries(paths.map((path) => [path, digestOf(hooksSaidAt(path))]));
 
 export const statesAt = (paths: readonly string[]): FileStates =>
   Object.fromEntries(

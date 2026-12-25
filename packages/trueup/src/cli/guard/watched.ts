@@ -1,28 +1,14 @@
 import { join } from "node:path";
 import picomatch from "picomatch";
 import { baselinePathIn } from "../../adapters/baseline-file.ts";
-import { statesAt, type Watched } from "../../adapters/commands/ledger.ts";
+import { hookSettingsIn } from "../../adapters/commands/hook-settings.ts";
+import { hookStatesAt, statesAt, type Watched, type WatchedRoot } from "../../adapters/commands/ledger.ts";
 import { filesUnder } from "../../adapters/node-files.ts";
 import { upwardsFrom } from "../../config/load.ts";
 import { memberDirectories, rulebookPathsIn } from "../../config/member-folders.ts";
 import { listedIn, pathsIn, rulebookGuarded } from "../../guard/protected.ts";
 import type { FileStates } from "../../ports/protection.ts";
 import { rootsFrom, type Start } from "./asked.ts";
-
-export const watchedFrom = async (start: Start): Promise<Watched> => {
-  const roots = await rootsFrom(start);
-  const guarded = roots.filter(({ rules }) => rulebookGuarded(rules?.protect));
-  const { cwd, project = cwd } = start;
-
-  return {
-    roots: guarded.map(({ root, rules }) => ({
-      root,
-      members: rules?.members ?? [],
-      protect: pathsIn(rules?.protect),
-    })),
-    folders: guarded.length < roots.length ? [] : [...upwardsFrom(cwd), ...upwardsFrom(project)],
-  };
-};
 
 // the command may have removed the folder that is searched here
 const orNone = (search: () => readonly string[]): readonly string[] => {
@@ -31,6 +17,28 @@ const orNone = (search: () => readonly string[]): readonly string[] => {
   } catch {
     return [];
   }
+};
+
+const foldersOf = ({ root, members }: WatchedRoot): readonly string[] => [
+  root,
+  ...orNone(() => memberDirectories(root, members)),
+];
+
+export const watchedFrom = async (start: Start): Promise<Watched> => {
+  const found = await rootsFrom(start);
+  const guarded = found.filter(({ rules }) => rulebookGuarded(rules?.protect));
+  const { cwd, project = cwd } = start;
+  const roots = guarded.map(({ root, rules }) => ({
+    root,
+    members: rules?.members ?? [],
+    protect: pathsIn(rules?.protect),
+  }));
+
+  return {
+    roots,
+    folders: guarded.length < found.length ? [] : [...upwardsFrom(cwd), ...upwardsFrom(project)],
+    settings: roots.flatMap(foldersOf).flatMap(hookSettingsIn),
+  };
 };
 
 const NEVER_SEARCHED = [".git", "node_modules"];
@@ -48,12 +56,15 @@ const listedAt = (root: string, pattern: string): readonly string[] => {
   );
 };
 
-export const statesOf = ({ roots, folders }: Watched): FileStates =>
-  statesAt([
+// notes an older version left behind name no settings
+export const statesOf = ({ roots, folders, settings = [] }: Watched): FileStates => ({
+  ...hookStatesAt(settings),
+  ...statesAt([
     ...folders.flatMap(rulebookPathsIn),
-    ...roots.flatMap(({ root, members, protect }) => [
-      baselinePathIn(root),
-      ...[root, ...orNone(() => memberDirectories(root, members))].flatMap(rulebookPathsIn),
-      ...protect.flatMap((pattern) => listedAt(root, pattern)),
+    ...roots.flatMap((watched) => [
+      baselinePathIn(watched.root),
+      ...foldersOf(watched).flatMap(rulebookPathsIn),
+      ...watched.protect.flatMap((pattern) => listedAt(watched.root, pattern)),
     ]),
-  ]);
+  ]),
+});

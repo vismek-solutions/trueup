@@ -254,6 +254,25 @@ describe("adding a rulebook", () => {
   });
 });
 
+describe("the settings that run the guard", () => {
+  it("are protected at the root and in each package, before the files exist too", async () => {
+    const held = [
+      ".claude/settings.json",
+      ".claude/settings.local.json",
+      ".Claude/Settings.json",
+      "packages/app/.claude/settings.json",
+      "packages/fresh/.claude/settings.local.json",
+    ];
+    const free = [".claude/commands/ship.md", "settings.json", "notes/.claude/settings.json"];
+    const decided = (paths: readonly string[], permission_mode: string): Promise<string[]> =>
+      Promise.all(paths.map((path) => decisionOn({ ...writing(path), permission_mode })));
+
+    expect(await decided(held, "default")).toEqual(held.map(() => "ask"));
+    expect(await decided(held, "auto")).toEqual(held.map(() => "deny"));
+    expect(await decided(free, "auto")).toEqual(free.map(() => "none"));
+  });
+});
+
 describe("a path in other letter case", () => {
   it("is protected before the file exists, wherever it would open as a protected one", async () => {
     expect(await decisionOn(writing("claude.md")), "listed under protect").toBe("ask");

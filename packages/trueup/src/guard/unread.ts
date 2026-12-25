@@ -1,7 +1,7 @@
 import { nested } from "./nesting.ts";
 
 const ROOT_READ =
-  "Until it is repaired, no edit is checked. The rulebooks, the baseline and the files listed under `protect` are still protected as usual.";
+  "Until it is repaired, no edit is checked. The rulebooks, the baseline, the hook settings and the files listed under `protect` are still protected as usual.";
 
 const ROOT_UNREAD = "Until it is repaired, no edit is checked and no file is protected.";
 
