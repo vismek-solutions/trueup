@@ -135,9 +135,10 @@ export function biomeRunner(options: BiomeRunnerOptions = {}): Runner {
 
   return jsonRunner({
     name: "biome",
+    fixing,
     invoke: (root) => ({
       command,
-      args: [...fixing, "--reporter=json", `--max-diagnostics=${maxDiagnostics}`, ...paths],
+      args: ["--reporter=json", `--max-diagnostics=${maxDiagnostics}`, ...paths],
       cwd: root,
     }),
     read: (source, root): RunnerOutcome => {

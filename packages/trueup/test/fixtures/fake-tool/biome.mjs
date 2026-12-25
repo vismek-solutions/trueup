@@ -1,8 +1,12 @@
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const mode = process.argv[2];
 
 if (mode === "silent") process.exit(0);
+
+const REPAIR = "--write --reporter=json --max-diagnostics=10000 .";
+if (mode === "repairs" && process.argv.slice(3).join(" ") === REPAIR) writeFileSync("page.ts", "repaired\n");
 
 if (mode === "not-json") {
   process.stdout.write("this is not json\n");

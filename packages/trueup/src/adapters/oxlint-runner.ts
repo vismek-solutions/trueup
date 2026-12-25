@@ -105,7 +105,8 @@ export function oxlintRunner(options: OxlintRunnerOptions = {}): Runner {
 
   return jsonRunner({
     name: "oxlint",
-    invoke: (root) => ({ command, args: [...fixing, "--format", "json", ...paths], cwd: root }),
+    fixing,
+    invoke: (root) => ({ command, args: ["--format", "json", ...paths], cwd: root }),
     read: async (source, root): Promise<RunnerOutcome> => {
       const read = readPayload(source.payload);
       if (read.kind === "failed") return read;

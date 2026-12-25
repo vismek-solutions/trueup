@@ -166,7 +166,9 @@ every-delegated-tool-ran  1 error
 biomeRunner({ write: process.env.CI === undefined })
 ```
 
-Biome applies its safe fixes, and the report keeps only what it could not fix.
+Biome applies its safe fixes, and the report keeps only what it could not fix. The oxlint runner takes the same option.
+
+A tool repairs only when it has reported something, and two tools never repair at the same time. If a repair changes a file, every tool and every rule reads the project again. The report then describes your files as they are now, not as they were before the repair.
 
 This is off by default, and should stay off in CI. A check that rewrites the tree is reporting on code that no longer matches what was committed. The config is TypeScript, so the environment can make that decision, the way the line above does.
 

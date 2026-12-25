@@ -16,4 +16,6 @@ export type RunnerOutcome =
 export interface Runner {
   readonly name: string;
   readonly run: (root: string) => Promise<RunnerOutcome>;
+  /** Repairs what the tool can and says whether that changed any of the files, the ones `run` reported. */
+  readonly repair?: ((root: string, files: readonly string[]) => Promise<boolean>) | undefined;
 }

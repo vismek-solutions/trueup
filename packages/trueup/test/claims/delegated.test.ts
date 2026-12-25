@@ -1,6 +1,8 @@
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { fixtureAt } from "../support/fixtures.ts";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { setTimeout } from "node:timers/promises";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { copyOfFixture, discard, fixtureAt } from "../support/fixtures.ts";
 import { PROJECT_ZONES as ZONES } from "../support/zones.ts";
 import { RUNNERS_RAN_CLAIM } from "../../src/claims/delegated.ts";
 import { check } from "../../src/main.ts";
@@ -34,7 +36,7 @@ const reportWith = (runners: readonly Runner[]): Promise<Report> =>
 const claimNames = (report: Report): string[] => report.claims.map((claim) => claim.claim);
 
 describe("a delegated tool", () => {
-  it("contributes one claim per category it reports", async () => {
+  it("contributes one claim per category it reports, under the setting that turned it on", async () => {
     const report = await reportWith([
       reporting([
         finding("unused_exports", "unused exports: helper"),
@@ -42,8 +44,11 @@ describe("a delegated tool", () => {
       ]),
     ]);
 
-    expect(claimNames(report)).toContain("stub/unused_exports");
-    expect(claimNames(report)).toContain("stub/circular_dependencies");
+    expect(report.claims.filter(({ setting }) => setting === "runners").map(({ claim }) => claim)).toEqual([
+      RUNNERS_RAN_CLAIM,
+      "stub/circular_dependencies",
+      "stub/unused_exports",
+    ]);
   });
 
   it("adds nothing at all when none is configured", async () => {
@@ -125,12 +130,14 @@ describe("more than one delegated tool", () => {
     const report = await reportWith([
       failing("command not found"),
       { ...failing("exited 2"), name: "other" },
+      { name: "third", run: () => Promise.reject(new Error("it threw")) },
     ]);
     const ran = report.claims.find((claim) => claim.claim === RUNNERS_RAN_CLAIM);
 
     expect(ran?.findings.map((found) => found.message)).toEqual([
       "stub did not run: command not found",
       "other did not run: exited 2",
+      "third did not run: it threw",
     ]);
   });
 
@@ -142,6 +149,90 @@ describe("more than one delegated tool", () => {
 
     expect(claimNames(report)).toContain("one/dupes");
     expect(claimNames(report)).toContain("two/dupes");
+  });
+});
+
+describe("delegated tools that repair files", () => {
+  const PAGE = "src/engine/repaired.ts";
+  let root: string;
+  let page: string;
+
+  beforeEach(() => {
+    root = copyOfFixture("project");
+    page = join(root, PAGE);
+    writeFileSync(page, 'import "./nowhere.ts";\n');
+  });
+
+  afterEach(() => discard(root));
+
+  const about = (file: string | null): RunnerFinding => ({ ...finding("odd", "an odd import"), file });
+
+  it("are asked again once a file has changed, and so is every rule, since the first answers describe the old file", async () => {
+    const steps: string[] = [];
+    const repairing = (name: string): Runner => ({
+      name,
+      run: () => {
+        steps.push(`${name} reads`);
+        const odd = readFileSync(page, "utf8").includes("nowhere");
+        return Promise.resolve({ kind: "findings", findings: odd ? [about(page), about(page)] : [] });
+      },
+      repair: async (_, files) => {
+        steps.push(`${name} repairs ${files.map((file) => relative(root, file)).join(" ")}`);
+        await setTimeout(5);
+        writeFileSync(page, "export {};\n");
+        steps.push(`${name} is done`);
+        return true;
+      },
+    });
+
+    const report = await check({ root, zones: ZONES, runners: [repairing("one"), repairing("two")] });
+
+    expect(steps).toEqual([
+      "one reads",
+      "two reads",
+      `one repairs ${PAGE}`,
+      "one is done",
+      `two repairs ${PAGE}`,
+      "two is done",
+      "one reads",
+      "two reads",
+    ]);
+    expect(report.claims.flatMap((claim) => claim.findings).filter((found) => found.file === page)).toEqual([]);
+  });
+
+  it("are asked again when only the first of them changed a file", async () => {
+    let reads = 0;
+    const repairing = (changes: boolean): Runner => ({
+      name: "stub",
+      run: () => {
+        reads += 1;
+        return Promise.resolve({ kind: "findings", findings: [about(page)] });
+      },
+      repair: async () => changes,
+    });
+
+    await check({ root, zones: ZONES, runners: [repairing(true), repairing(false)] });
+    expect(reads).toBe(4);
+
+    reads = 0;
+    await check({ root, zones: ZONES, runners: [repairing(false), repairing(false)] });
+    expect(reads, "nothing changed, so the first answers stand").toBe(2);
+  });
+
+  it("repair nothing when they reported no file or could not run", async () => {
+    const repair = vi.fn(async () => true);
+
+    await check({
+      root,
+      zones: ZONES,
+      runners: [
+        { ...reporting([]), repair },
+        { ...reporting([about(null)]), repair },
+        { ...failing("exited 2"), repair },
+      ],
+    });
+
+    expect(repair).not.toHaveBeenCalled();
   });
 });
 

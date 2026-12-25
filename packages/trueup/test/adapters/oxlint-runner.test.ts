@@ -1,3 +1,5 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { oxlintRunner } from "../../src/adapters/oxlint-runner.ts";
@@ -59,16 +61,23 @@ describe("reading oxlint's output", () => {
     expect(findingsOf(await runWith("report-args"))[0]?.message).toBe("--format json .");
   });
 
-  it("asks oxlint to fix what it can first, so an autofixable finding is not reported", async () => {
-    const outcome = await oxlintRunner({ command: ["node", TOOL, "report-args"], write: true }).run(ROOT);
+  it("repairs with oxlint's own flag, says whether a file changed, and never repairs while it reads", async () => {
+    const root = mkdtempSync(join(tmpdir(), "trueup-repairs-"));
+    const page = join(root, "page.ts");
+    writeFileSync(page, "as written\n");
+    const runner = oxlintRunner({ command: ["node", TOOL, "repairs"], write: true });
 
-    expect(findingsOf(outcome)[0]?.message).toBe("--fix --format json .");
+    await runner.run(root);
+    expect(readFileSync(page, "utf8")).toBe("as written\n");
+
+    expect(await runner.repair?.(root, [LINTED, page]), "one changed file is enough").toBe(true);
+    expect(readFileSync(page, "utf8")).toBe("repaired\n");
+    expect(await runner.repair?.(root, [LINTED, page]), "nothing is left to repair").toBe(false);
   });
 
-  it("leaves the tree alone unless the project asked it to write", async () => {
-    const outcome = await oxlintRunner({ command: ["node", TOOL, "report-args"], write: false }).run(ROOT);
-
-    expect(findingsOf(outcome)[0]?.message).toBe("--format json .");
+  it("leaves the tree alone unless the project asked it to write", () => {
+    expect(oxlintRunner({ write: false }).repair).toBeUndefined();
+    expect(oxlintRunner().repair).toBeUndefined();
   });
 
   it("carries the name oxlint's findings are reported under", () => {
