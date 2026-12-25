@@ -30,7 +30,7 @@ export const targetOf = (request: HookRequest): string | null =>
   request.kind === "propose" ? request.proposal.path : request.path;
 
 // an agent can change into any folder and write a rulebook there, so only the outermost one counts from cwd
-const rootsFrom = async ({ cwd, project, config }: Start): Promise<readonly Root[]> => {
+export const rootsFrom = async ({ cwd, project, config }: Start): Promise<readonly Root[]> => {
   if (config !== undefined) return [await rootAt(config)];
 
   const here = await rootsAbove(cwd);

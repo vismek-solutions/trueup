@@ -1,0 +1,31 @@
+intent: shell-changes
+goal: No shell command changes a protected file without the user hearing about it.
+about: >
+  The guard judges the edits an agent makes, and a shell command is not an edit. A command can
+  delete, move or overwrite a rulebook, and a looser rulebook then passes every check. This feature
+  looks at the protected files again after each shell command and tells the user what is different.
+  It cannot prevent the change. Only the sandbox of the agent can do that.
+covers:
+  - "packages/trueup/src/cli/guard/**"
+  - "packages/trueup/src/guard/**"
+  - "packages/trueup/src/adapters/claude-code-hook.ts"
+  - "packages/trueup/src/adapters/commands/**"
+claims:
+  - id: user-told
+    says: In Claude Code, after a shell command that changed, added or removed a protected file, the guard shows the user which file it was.
+    check: test
+  - id: agent-told
+    says: After such a command the guard tells the agent to leave the file as it is until the user has decided.
+    check: test
+  - id: commit-told
+    says: The user is told also when the same command commits the change.
+    check: test
+  - id: folder-told
+    says: Removing or moving a whole package folder counts as removing the rulebook in it.
+    check: test
+  - id: quiet
+    says: A command that leaves every protected file as it was causes no message, also while an older change is not committed yet.
+    check: test
+  - id: left-alone
+    says: The guard never restores or changes a protected file itself.
+    check: test

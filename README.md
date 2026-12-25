@@ -134,6 +134,8 @@ Claude Code can run a command before it writes a file and cancel the write if th
 
 Nothing lands on disk, and no trip through you is needed. The rules themselves are protected too, because an agent told to make the build pass will widen a rule as readily as fix the code.
 
+A shell command cannot be refused this way. With [a few more entries](https://vismek-solutions.github.io/trueup/agents/guard/#setting-up-the-hook) in the same file, the guard tells you when one changed a rule.
+
 ## Almost nobody starts clean
 
 Record what is already there, then hold the line from that point:

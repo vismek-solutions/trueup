@@ -1,5 +1,6 @@
 import { baselinePathIn, readBaseline } from "../../adapters/baseline-file.ts";
 import { contextFor, type Host, hostOf, verdictFor } from "../../adapters/claude-code-hook.ts";
+import { commandIn } from "../../adapters/commands/hook.ts";
 import { readSource } from "../../adapters/node-files.ts";
 import type { ParsingIn } from "../command.ts";
 import { check, placementOf } from "../../main.ts";
@@ -17,6 +18,7 @@ import { items, tagged } from "../tags.ts";
 import { type Analysable, unanalysed } from "../preamble.ts";
 import { claimTag } from "../reports/tagged.ts";
 import { askedIn, type Start, targetOf } from "./asked.ts";
+import { commandAnswer } from "./command.ts";
 import { forgivingReWordings, markingPriorFailures } from "./prior.ts";
 
 export interface RunGuardInput extends Start {
@@ -119,6 +121,9 @@ const ruledBy = (protection: Decision, request: HookRequest): Pick<Answer, "deci
 type At = Omit<RunGuardInput, "stdin">;
 
 async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<string | null> {
+  const command = commandIn(payload);
+  if (command !== null) return commandAnswer(start, command);
+
   const asked = await askedIn(start, payload);
   if (asked === null) return null;
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- The guard tells you when a shell command changed, added or removed a protected file. A command such as `rm` or `mv` went around the guard, so a rulebook could be loosened without a word. The files are compared before and after each command, and a change that the same command commits is named as well. It needs new entries in your hook settings, which the guide on the guard shows.
+
 ### Changed
 
 - A check started inside a package reads the root rulebook and covers the whole project, as the guard already did. It used to check that package alone and said nothing about the rest. The explain and activate commands follow the same rule. To check one package on its own, name its rulebook with `--config`.

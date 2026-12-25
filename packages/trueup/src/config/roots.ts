@@ -5,6 +5,7 @@ import { memberMatcher, namesRulebook } from "./member-folders.ts";
 
 export interface RootRules {
   readonly protect: Protection | undefined;
+  readonly members: readonly string[];
   readonly owns: (path: string) => boolean;
 }
 
@@ -22,6 +23,7 @@ const rulesAt = async (path: string): Promise<RootRules | null> => {
 
     return {
       protect,
+      members,
       owns: (candidate) =>
         namesRulebook(candidate) && (dirname(candidate) === root || isMember(dirname(candidate))),
     };

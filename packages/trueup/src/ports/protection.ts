@@ -6,3 +6,6 @@ export interface ProtectionRule {
 }
 
 export type Protection = readonly string[] | ProtectionRule;
+
+/** What each file holds, as one short text by its path. A file that does not exist has no entry. */
+export type FileStates = Readonly<Record<string, string>>;
