@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -42,12 +43,31 @@ describe("reading eslint's output", () => {
     expect((await runWith("ok")).kind).toBe("findings");
   });
 
-  it("asks eslint for json over the whole tree, and nothing else", async () => {
-    expect(findingsOf(await runWith("report-args"))[0]?.message).toBe(". --format json");
+  it("asks eslint for json over the whole tree, and nothing else, even when it may write", async () => {
+    const outcome = await eslintRunner({ command: ["node", TOOL, "report-args"], write: true }).run(ROOT);
+
+    expect(findingsOf(outcome)[0]?.message).toBe(". --format json");
   });
 
   it("carries the name eslint's findings are reported under", () => {
     expect(eslintRunner().name).toBe("eslint");
+  });
+});
+
+describe("letting eslint fix what it can", () => {
+  it("leaves the working tree alone unless asked", () => {
+    expect(eslintRunner({ write: false }).repair).toBeUndefined();
+    expect(eslintRunner().repair).toBeUndefined();
+  });
+
+  it("asks eslint to apply its fixes when told to", async () => {
+    const root = mkdtempSync(join(tmpdir(), "trueup-repairs-"));
+    const page = join(root, "page.ts");
+    writeFileSync(page, "as written\n");
+    const runner = eslintRunner({ command: ["node", TOOL, "repairs"], patterns: ["src"], write: true });
+
+    expect(await runner.repair?.(root, [page])).toBe(true);
+    expect(readFileSync(page, "utf8")).toBe("repaired\n");
   });
 });
 

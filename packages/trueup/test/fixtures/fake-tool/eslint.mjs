@@ -1,8 +1,12 @@
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const mode = process.argv[2];
 
 if (mode === "silent") process.exit(0);
+
+const REPAIR = "--fix src --format json";
+if (mode === "repairs" && process.argv.slice(3).join(" ") === REPAIR) writeFileSync("page.ts", "repaired\n");
 
 if (mode === "whitespace") {
   process.stdout.write("   \n\n");

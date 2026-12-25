@@ -117,19 +117,13 @@ export const toolCallFrom = (options: ToolOptions, defaults: ToolDefaults): Tool
   fixing: options.write === true ? defaults.fix : [],
 });
 
-export interface JsonRunnerPlan {
-  readonly name: string;
+export interface RepairPlan {
   readonly fixing?: readonly string[] | undefined;
   readonly invoke: (root: string) => ToolInvocation;
-  readonly read: (source: JsonSource, root: string) => RunnerOutcome | Promise<RunnerOutcome>;
 }
 
-export const jsonRunner = ({ name, fixing = [], invoke, read }: JsonRunnerPlan): Runner => {
-  const run = async (root: string): Promise<RunnerOutcome> => {
-    const report = await readToolJson(invoke(root));
-    return report.kind === "failed" ? report : read(report, root);
-  };
-  if (fixing.length === 0) return { name, run };
+export const withRepair = (runner: Runner, { fixing = [], invoke }: RepairPlan): Runner => {
+  if (fixing.length === 0) return runner;
 
   const repair = async (root: string, files: readonly string[]): Promise<boolean> => {
     const found = files.map(readSource);
@@ -137,5 +131,18 @@ export const jsonRunner = ({ name, fixing = [], invoke, read }: JsonRunnerPlan):
     await awaitTool({ ...call, args: [...fixing, ...call.args] });
     return files.some((file, at) => readSource(file) !== found[at]);
   };
-  return { name, run, repair };
+  return { ...runner, repair };
+};
+
+export interface JsonRunnerPlan extends RepairPlan {
+  readonly name: string;
+  readonly read: (source: JsonSource, root: string) => RunnerOutcome | Promise<RunnerOutcome>;
+}
+
+export const jsonRunner = ({ name, read, ...plan }: JsonRunnerPlan): Runner => {
+  const run = async (root: string): Promise<RunnerOutcome> => {
+    const report = await readToolJson(plan.invoke(root));
+    return report.kind === "failed" ? report : read(report, root);
+  };
+  return withRepair({ name, run }, plan);
 };
