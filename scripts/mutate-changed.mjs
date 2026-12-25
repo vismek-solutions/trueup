@@ -11,9 +11,14 @@ if (folder === undefined) {
 
 const REPORT = join(folder, "node_modules/.stryker-reports/mutation.json");
 
-const diff = (...args) => execFileSync("git", ["-C", folder, "diff", "--relative", "--merge-base", base, ...args], { encoding: "utf8" });
+const git = (...args) => execFileSync("git", ["-C", folder, ...args], { encoding: "utf8" });
+const diff = (...args) => git("diff", "--relative", "--merge-base", base, ...args);
+const sourcesNamedIn = (listing) => listing.split("\n").filter((file) => file.endsWith(".ts"));
 
-function linesChangedIn(file) {
+const untracked = sourcesNamedIn(git("ls-files", "--others", "--exclude-standard", "--", "src"));
+
+function linesChangedIn(file, code) {
+  if (untracked.includes(file)) return new Set(code.keys().map((index) => index + 1));
   const hunks = diff("--unified=0", "--", file).matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm);
   return new Set([...hunks].flatMap(([, start, count = "1"]) => Array.from({ length: Number(count) }, (_, step) => Number(start) + step)));
 }
@@ -26,14 +31,14 @@ function readFreshReport(sources) {
 }
 
 function mutantsOnChangedLines(file, { source, mutants }) {
-  const changed = linesChangedIn(file);
   const code = source.split("\n");
+  const changed = linesChangedIn(file, code);
   return mutants
     .filter(({ status, location: { start, end } }) => status !== "Ignored" && [...changed].some((line) => line >= start.line && line <= end.line))
     .map(({ status, replacement, location: { start } }) => ({ status, place: `${join(folder, file)}:${start.line}`, code: code[start.line - 1].trim(), replacement }));
 }
 
-const files = diff("--name-only", "--diff-filter=d", "--", "src").split("\n").filter((file) => file.endsWith(".ts"));
+const files = [...sourcesNamedIn(diff("--name-only", "--diff-filter=d", "--", "src")), ...untracked];
 
 if (files.length === 0) {
   process.stdout.write(`no source file in ${folder} differs from ${base}\n`);

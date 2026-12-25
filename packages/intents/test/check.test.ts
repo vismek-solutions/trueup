@@ -148,10 +148,18 @@ A shopper sees what the basket costs.
 
   it("stops with the reason when git cannot read the project, rather than judging without it", () => {
     project.write(".git/config", "[");
-    expect(check).toThrow(/reads the project through git: .*config/);
+    expect(check()).toEqual({
+      exit: 1,
+      said: expect.stringMatching(/^error {2}\.git\n.*reads the project through git: .*config.*\n.*fix: .*git init.*\n$/),
+    });
+    expect(project.ask("compare", "--since=HEAD")).toEqual(check());
+    expect(JSON.parse(project.ask("check", "--results=results.json", "--json").said)).toMatchObject({
+      blocked: true,
+      problems: [{ says: expect.stringContaining("reads the project through git") }],
+    });
 
     vi.stubEnv("PATH", "");
-    expect(check).toThrow("could not run git");
+    expect(check()).toMatchObject({ exit: 1, said: expect.stringMatching(/could not run git: .*ENOENT\n.*fix: install git/) });
   });
 
   it.skipIf(process.getuid?.() === 0)("stops at a file nobody may read, rather than judging as if it were gone", () => {
