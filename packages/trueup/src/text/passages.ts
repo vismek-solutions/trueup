@@ -18,9 +18,9 @@ interface Marked {
 const FENCE = /^ {0,3}(?:`{3,}|~{3,})/;
 const HEADING = /^ {0,3}#{1,6} +/;
 const ITEM = /^ *(?:[-*+] +|\d+[.)] +)/;
-const RULE = /^ {0,3}(?:-{3,}|\*{3,}|_{3,}|={2,}) *$/;
+const RULE = /^ {0,3}(?:-{3,}|\*{3,}|_{3,}|={2,})\s*$/;
 const SKIPPED = /^ *(?:\||>|<|\[[^\]]+\]: )/;
-const BLANK = /^ *$/;
+const BLANK = /^\s*$/;
 
 const linesOf = (source: string): readonly Line[] => {
   const lines: Line[] = [];

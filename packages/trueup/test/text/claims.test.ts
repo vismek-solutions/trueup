@@ -153,6 +153,16 @@ describe("a passage past the length the project set", () => {
     expect(await messagesFor(CLAIM, PAGE, source)).toEqual([]);
   });
 
+  it("tells paragraphs apart in a page with Windows line endings, or with a tab at the end of its lines", async () => {
+    const lines = ["One. Two.", "", "Three. Four.", "***", "Five. Six. Seven.", ""];
+    const saidWith = async (ending: string) => await messagesFor(CLAIM, PAGE, lines.join(ending));
+    const found = ["runs to 3 sentences, more than the 2 allowed"];
+
+    expect(await saidWith("\n")).toEqual(found);
+    expect(await saidWith("\r\n")).toEqual(found);
+    expect(await saidWith("\t\n")).toEqual(found);
+  });
+
   it("points at the first word of the sentence, in the middle of a paragraph and at the top of a page", async () => {
     const long = "One two three four five six\nseven eight nine ten eleven twelve thirteen.\n";
 
