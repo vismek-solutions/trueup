@@ -2,6 +2,9 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { runCli } from "../../../src/cli/main.ts";
+import type { Report } from "../../../src/report/model.ts";
+import { saidBy } from "../../support/explain.ts";
 import { guardFor, verdictFrom } from "../../support/guard.ts";
 import { git, wrote } from "../../support/repository.ts";
 
@@ -156,5 +159,60 @@ describe("guarding an edit in a sibling worktree", () => {
 
   it("[unread-rulebook/new-held] asks about a rulebook put back into a worktree that lost its own", async () => {
     expect(await verdictOn(MAIN, addingRulebookTo(BARE))).toBe("ask");
+  });
+});
+
+describe("a project that holds other checkouts of its own", () => {
+  const PACKAGE = "packages/lib";
+  let holder = "";
+
+  beforeAll(() => {
+    holder = join(BASE, "holder");
+    const source = join(BASE, "source");
+    startRepositoryIn(source);
+    wrote(source, "trueup.config.ts", rulebook([]).replace('  include: ["src"],\n', ""));
+    git(source, "commit", "-am", "as a package");
+
+    startRepositoryIn(holder);
+    wrote(
+      holder,
+      "trueup.config.ts",
+      `export default {
+  members: ["packages/*"],
+  zones: [{ name: "app", patterns: ["src/**"] }],
+  protect: ["CLAUDE.md"],
+};
+`,
+    );
+    git(holder, "-c", "protocol.file.allow=always", "submodule", "add", source, PACKAGE);
+    git(holder, "commit", "-am", "second");
+    git(holder, "worktree", "add", "inner", "-b", "holder-inner");
+    wrote(join(holder, PACKAGE), RUNNER, REACHES_DOMAIN);
+  });
+
+  const filesFoundFrom = async (cwd: string): Promise<(string | null)[]> => {
+    let output = "";
+    await runCli({ cwd, argv: ["--json"], write: (line) => (output += line) });
+    const report: Report = JSON.parse(output);
+    return report.claims.flatMap((claim) => claim.findings.map((finding) => finding.file));
+  };
+
+  it("reads a submodule and skips a worktree, which has a check of its own", async () => {
+    expect(await filesFoundFrom(holder)).toEqual([join(holder, PACKAGE, RUNNER)]);
+    expect(await saidBy(holder, join("inner", RUNNER))).toContain("it sits in another git worktree");
+  });
+
+  it("answers for a worktree the check starts in, though the project around it cannot be read", async () => {
+    const nested = join(TORN, "nested");
+    git(TORN, "worktree", "add", nested, "-b", "nested");
+    wrote(nested, RUNNER, REACHES_DOMAIN);
+
+    expect(await filesFoundFrom(nested)).toEqual([join(nested, RUNNER)]);
+  });
+
+  it("holds its own protected files in a session opened inside the submodule", async () => {
+    const instructions = { tool_name: "Write", tool_input: { file_path: join(holder, "CLAUDE.md"), content: "" } };
+
+    expect(await verdictOn(join(holder, PACKAGE), instructions)).toBe("ask");
   });
 });

@@ -14,15 +14,19 @@ export const reportForConfig = async (configPath: string): Promise<Report> => {
   });
 };
 
-export const readingText = (project: string, reported: Promise<Report>) => ({
-  foundIn: async (claim: string, file: string): Promise<readonly Finding[]> =>
-    findingsIn(await reported, claim).filter((finding) => finding.file === join(project, file)),
+export const readingText = (project: string) => {
+  // stryker switches a break on once the file has loaded, so a report made earlier or kept never sees it
+  const foundIn = async (claim: string, file: string): Promise<readonly Finding[]> => {
+    const report = await reportForConfig(join(project, "trueup.config.ts"));
+    return findingsIn(report, claim).filter((finding) => finding.file === join(project, file));
+  };
 
-  messagesFor: async (claim: string, file: string): Promise<readonly string[]> =>
-    findingsIn(await reported, claim)
-      .filter((finding) => finding.file === join(project, file))
-      .map((finding) => finding.message),
-});
+  return {
+    foundIn,
+    messagesFor: async (claim: string, file: string): Promise<readonly string[]> =>
+      (await foundIn(claim, file)).map((finding) => finding.message),
+  };
+};
 
 export const claimIn = (report: Report, claim: string): ClaimResult | undefined =>
   report.claims.find((entry) => entry.claim === claim);

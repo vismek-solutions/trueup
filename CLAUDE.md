@@ -29,6 +29,17 @@ has no page and should not get one. A new key of that kind is the only sort that
 Changing what the tool prints also ages the captured output blocks on those pages. Reading a page
 end to end is how you find them, since they carry no marker.
 
+## The changelog is part of the change
+
+A commit that changes what a user of either package would notice adds its line to
+`packages/trueup/CHANGELOG.md`, in the same commit. Both packages share that file.
+
+- The line goes at the top of the file, under "Unreleased", in Added, Changed or Fixed. Create the
+  heading when it is missing.
+- It says what is different for the user, and what happened before when that explains it.
+- A commit that touches only tests, the build or this repository's own files needs no line.
+- The release commit turns "Unreleased" into the version number.
+
 ## Writing the page
 
 Read two or three of the existing pages before writing one, and follow their shape. `checks/seams.md`

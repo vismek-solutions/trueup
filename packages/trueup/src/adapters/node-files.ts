@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import picomatch from "picomatch";
+import { checkoutAt } from "../paths/checkout.ts";
 import { toPosix } from "../paths/posix.ts";
 import { CACHE_DIRECTORY } from "./parse/facts-cache.ts";
 
@@ -25,6 +26,34 @@ export const IGNORED_DIRECTORIES = [
   CACHE_DIRECTORY,
 ];
 
+export interface FileSearch {
+  readonly roots: readonly string[];
+  readonly ignoreDirectories?: readonly string[] | undefined;
+  readonly wanted: (path: string) => boolean;
+}
+
+export const filesUnder = ({ roots, ignoreDirectories = IGNORED_DIRECTORIES, wanted }: FileSearch): string[] => {
+  const skipped = new Set(ignoreDirectories);
+  const found: string[] = [];
+
+  const walk = (directory: string): void => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        // a worktree is a second copy of the same files, with a check of its own
+        if (!skipped.has(entry.name) && checkoutAt(path) !== "worktree") walk(path);
+        continue;
+      }
+      if (entry.isFile() && wanted(path)) found.push(path);
+    }
+  };
+
+  for (const root of roots) walk(root);
+  return found;
+};
+
+const listed = (paths: Iterable<string>): string[] => [...new Set(paths)].sort();
+
 export interface DiscoverFilesOptions {
   readonly roots: readonly string[];
   readonly extensions?: readonly string[] | undefined;
@@ -33,33 +62,14 @@ export interface DiscoverFilesOptions {
 }
 
 function discoverFiles(
-  {
-    roots,
-    extensions = SOURCE_EXTENSIONS,
-    ignoreDirectories = IGNORED_DIRECTORIES,
-    ignoreFiles = [],
-  }: DiscoverFilesOptions,
+  { roots, extensions = SOURCE_EXTENSIONS, ignoreDirectories, ignoreFiles = [] }: DiscoverFilesOptions,
   proposed: Iterable<string> = [],
 ): string[] {
   const allowed = new Set(extensions);
-  const skipped = new Set(ignoreDirectories);
   const excluded = new Set(ignoreFiles);
-  const found: string[] = [];
+  const found = filesUnder({ roots, ignoreDirectories, wanted: (path) => allowed.has(extname(path)) });
 
-  const walk = (directory: string): void => {
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) {
-        if (!skipped.has(entry.name)) walk(path);
-        continue;
-      }
-      if (entry.isFile() && allowed.has(extname(entry.name)) && !excluded.has(path)) found.push(path);
-    }
-  };
-
-  for (const root of roots) walk(root);
-  for (const path of proposed) if (!excluded.has(path)) found.push(path);
-  return [...new Set(found)].sort();
+  return listed([...found, ...proposed].filter((path) => !excluded.has(path)));
 }
 
 interface DiscoverAssetsOptions {
@@ -70,29 +80,13 @@ interface DiscoverAssetsOptions {
 }
 
 function discoverAssets(
-  { root, roots, patterns, ignoreDirectories = IGNORED_DIRECTORIES }: DiscoverAssetsOptions,
+  { root, roots, patterns, ignoreDirectories }: DiscoverAssetsOptions,
   proposed: Iterable<string> = [],
 ): string[] {
   if (patterns.length === 0) return [];
 
-  const skipped = new Set(ignoreDirectories);
   const wanted = namedAsset(root, patterns);
-  const found: string[] = [];
-
-  const walk = (directory: string): void => {
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) {
-        if (!skipped.has(entry.name)) walk(path);
-        continue;
-      }
-      if (entry.isFile() && wanted(path)) found.push(path);
-    }
-  };
-
-  for (const one of roots) walk(one);
-  for (const path of proposed) if (wanted(path)) found.push(path);
-  return [...new Set(found)].sort();
+  return listed([...filesUnder({ roots, ignoreDirectories, wanted }), ...[...proposed].filter(wanted)]);
 }
 
 export const readSource = (path: string): string => readFileSync(path, "utf8");

@@ -52,7 +52,8 @@ const silencedIn = async (
   root: string,
   categories: readonly string[],
 ): Promise<readonly string[] | null> => {
-  const resolved = await readToolJson({ command, args: ["config", "--root", root, "--format", "json"] });
+  const args = ["config", "--root", root, "--format", "json"];
+  const resolved = await readToolJson({ command, args, cwd: root });
   if (resolved.kind === "failed") return null;
 
   const rules = objectOf(resolved.payload.rules);
@@ -205,7 +206,11 @@ export function fallowRunner(options: FallowRunnerOptions = {}): Runner {
 
   return jsonRunner({
     name: "fallow",
-    invoke: (root) => ({ command, args: ["--root", root, "--format", "json", "--quiet", ...extra] }),
+    invoke: (root) => ({
+      command,
+      args: ["--root", root, "--format", "json", "--quiet", ...extra],
+      cwd: root,
+    }),
     read: async (source, root): Promise<RunnerOutcome> => {
       const payload = readPayload(source.payload);
       if (payload.kind === "failed") return payload;

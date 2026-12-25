@@ -206,7 +206,7 @@ describe("refusing to let the rules be edited", () => {
     expect(cursorContext, "a key Claude does not know could fail its schema").toBeUndefined();
   });
 
-  it("blames the edit itself, since a protected file is the one the tool named", async () => {
+  it("leaves a written edit to the user, who may have approved it, and never says to undo it", async () => {
     const { output } = await guard({
       hook_event_name: "PostToolUse",
       tool_name: "mcp__serena__rename_symbol",
@@ -214,10 +214,10 @@ describe("refusing to let the rules be edited", () => {
     });
     const said: string = JSON.parse(output).hookSpecificOutput.additionalContext;
 
-    expect(said.split("\n")[0]).toBe(
-      "That edit is written, and it breaks one of the project's architecture rules. Repair it before moving on.",
-    );
+    expect(said.split("\n")[0]).toBe("Nothing is broken, but this is worth knowing before you go on.");
     expect(said).toContain(CLAIM);
+    expect(said).toContain("If the user approved this edit, go on.");
+    expect(said).not.toContain("An agent is asking");
   });
 });
 

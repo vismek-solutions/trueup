@@ -7,7 +7,8 @@ const CONFIG_NAMES = ["trueup.config.ts", "trueup.config.js", "trueup.config.mjs
 
 const SKIPPED = new Set([".git", "node_modules", "dist", "build", "out", "coverage"]);
 
-export const namesRulebook = (path: string): boolean => CONFIG_NAMES.includes(basename(path));
+// macOS and Windows open a rulebook by its name in any letter case
+export const namesRulebook = (path: string): boolean => CONFIG_NAMES.includes(basename(path).toLowerCase());
 
 export const configIn = (directory: string): string | null => {
   for (const name of CONFIG_NAMES) {
@@ -18,7 +19,7 @@ export const configIn = (directory: string): string | null => {
 };
 
 const depthOf = (patterns: readonly string[]): number =>
-  Math.max(...patterns.map((pattern) => pattern.split("/").length));
+  Math.max(0, ...patterns.map((pattern) => pattern.split("/").length));
 
 const directoriesUnder = (root: string, depth: number): string[] => {
   const found: string[] = [];

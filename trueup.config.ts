@@ -64,7 +64,7 @@ export default defineConfig({
   testInternals: true,
   protect: ["CLAUDE.md", ".claude/settings.json"],
   text: {
-    files: ["**/*.md", "*.md"],
+    files: ["**/*.md", "*.md", "**/*.mdx"],
     strings: [
       "packages/trueup/src/claims/**",
       "packages/trueup/src/text/**",

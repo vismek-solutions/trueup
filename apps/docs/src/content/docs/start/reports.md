@@ -351,7 +351,7 @@ usage: trueup [options]
 | `2` | the baseline holds entries nothing reports any more |
 | `3` | no rulebook found |
 | `4` | an argument it does not know |
-| `5` | the rulebook would not load |
+| `5` | the rulebook or the baseline would not load |
 
 ## Cost
 

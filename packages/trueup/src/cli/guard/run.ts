@@ -8,6 +8,7 @@ import type { ResolvedConfig } from "../../config/model.ts";
 import type { Root } from "../../config/roots.ts";
 import { decideOnProposal, type ReasonOf } from "../../guard/decide.ts";
 import { unreadNotice } from "../../guard/unread.ts";
+import type { Baseline } from "../../ports/baseline.ts";
 import type { Decision, HookRequest } from "../../ports/proposal.ts";
 import { applyBaseline } from "../../ratchet/apply.ts";
 import { DEFAULT_COMMAND, withCommand } from "../../report/invocation.ts";
@@ -88,13 +89,32 @@ const arrivingAt = (request: HookRequest, path: string | null): boolean => {
   }
 };
 
-const loadedFrom = async (root: Root): Promise<LoadedConfig | string> => {
+interface Rules extends LoadedConfig {
+  readonly baseline: Baseline;
+}
+
+const baselineFor = (loaded: LoadedConfig): Rules | string => {
   try {
-    return await loadConfig(root.path);
+    return { ...loaded, baseline: readBaseline(baselinePathIn(loaded.root)) };
   } catch (failure) {
-    return unreadNotice({ reason: messageOf(failure), rootRead: root.rules !== null });
+    return unreadNotice({ file: "the baseline", reason: messageOf(failure) });
   }
 };
+
+const rulesFrom = async (root: Root): Promise<Rules | string> => {
+  try {
+    return baselineFor(await loadConfig(root.path));
+  } catch (failure) {
+    const file = root.rules === null ? "the root rulebook" : "a rulebook";
+    return unreadNotice({ file, reason: messageOf(failure) });
+  }
+};
+
+// the user may have approved this very edit, so a review of it never says that a rule is broken
+const ruledBy = (protection: Decision, request: HookRequest): Pick<Answer, "decision" | "notes"> =>
+  request.kind === "review"
+    ? { decision: { verdict: "allow", reasons: [] }, notes: protection.reasons }
+    : { decision: protection };
 
 type At = Omit<RunGuardInput, "stdin">;
 
@@ -104,15 +124,15 @@ async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<
 
   const { request, protection } = asked;
   const host = hostOf(payload);
-  const loaded = asked.root === null ? null : await loadedFrom(asked.root);
+  const loaded = asked.root === null ? null : await rulesFrom(asked.root);
   const notice = typeof loaded === "string" ? loaded : null;
 
   if (loaded === null || typeof loaded === "string" || protection.verdict !== "allow") {
-    return answerTo({ request, decision: protection, spread: false, host, notice });
+    return answerTo({ request, ...ruledBy(protection, request), spread: false, host, notice });
   }
   if (request.kind === "opaque") return null;
 
-  const { config, root, memberConfigs } = loaded;
+  const { config, root, memberConfigs, baseline } = loaded;
   const rulebooks = [loaded.path, ...memberConfigs];
   const target = targetOf(request);
   const spread = spreadIn(request);
@@ -149,8 +169,7 @@ async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<
     config.command ?? DEFAULT_COMMAND,
   );
 
-  const recorded = readBaseline(baselinePathIn(root));
-  const { report: effective } = applyBaseline({ report, baseline: recorded, root });
+  const { report: effective } = applyBaseline({ report, baseline, root });
 
   const marked = markingPriorFailures(forgivingReWordings(effective, request), request, checked);
   const decision = decideOnProposal({

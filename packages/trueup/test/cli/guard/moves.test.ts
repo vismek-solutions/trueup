@@ -62,6 +62,18 @@ describe("a declaration on its way from one file to another", () => {
     await landing("src/one.ts", importing);
   });
 
+  it("reports the copy once it is written, so half a move is not taken for a finished one", async () => {
+    await landing("src/shared.ts", COPIED);
+
+    const { output } = await guardFor(PROJECT)({
+      hook_event_name: "PostToolUse",
+      tool_name: "Write",
+      tool_input: { file_path: join(PROJECT, "src/shared.ts") },
+    });
+
+    expect(JSON.parse(output).hookSpecificOutput.additionalContext).toContain("no-declaration-is-written-twice");
+  });
+
   it("holds every other rule over the new file, so this is one claim and not a way in", async () => {
     expect(await refusalFor("src/shared.ts", GAP)).toContain("every-import-resolves");
   });

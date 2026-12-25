@@ -12,6 +12,23 @@ afterAll(() => project.discard());
 
 const statusOf = (id: string) => project.claim(id)?.status;
 
+const TWO_PROJECTS = `import IntentsReporter from "../../../src/reporter.ts";
+const project = (name, env) => ({
+  test: { name, env, include: ["test/**/*.test.{js,ts,tsx}"], expect: { requireAssertions: true } },
+});
+export default {
+  test: {
+    projects: [project("loads", {}), project("breaks", { BREAKS: "yes" })],
+    reporters: [new IntentsReporter({ outputFile: "results.json" })],
+  },
+};
+`;
+
+const LOADS_IN_ONE = `import { expect, it } from "vitest";
+if (process.env.BREAKS === "yes") throw new Error("this file does not load here");
+it("[sample/clean] adds the prices", () => expect(1).toBe(1));
+`;
+
 describe("evidence recorded by the real Vitest", () => {
   it("lets a claim pass when its test passed cleanly, beside every weaker one", () => {
     expect(statusOf("clean")).toBe("passes");
@@ -29,6 +46,26 @@ describe("evidence recorded by the real Vitest", () => {
     ]);
   });
 
+  it("[intents-checker/unloaded] shows a claim as not run when its file loaded in one Vitest project only", () => {
+    const files = ["js", "ts", "tsx"].map((ending) => `test/price.test.${ending}`);
+    const twice = projectFrom("clean");
+    try {
+      twice.write("two.config.ts", TWO_PROJECTS);
+      for (const file of files) twice.write(file, LOADS_IN_ONE);
+      twice.runTests("--config=two.config.ts");
+
+      const claim = twice.claim("clean");
+      const filesThat = (status: string) =>
+        claim?.findings.flatMap((finding) => (finding.status === status ? [finding.file] : [])).toSorted();
+
+      expect(claim?.status).toBe("not run");
+      expect(filesThat("passes")).toEqual(files);
+      expect(filesThat("not run")).toEqual(files);
+    } finally {
+      twice.discard();
+    }
+  });
+
   it("shows a claim as not run when its file loaded without declaring the test", () => {
     expect(statusOf("conditional")).toBe("not run");
   });
@@ -37,12 +74,12 @@ describe("evidence recorded by the real Vitest", () => {
     expect(statusOf("retried")).toBe("unstable");
   });
 
-  it("[intents-checker/expected-failure] fails a claim whose test is marked to fail", () => {
-    expect(statusOf("expected-failure")).toBe("fails");
+  it("[intents-checker/expected-failure] fails a claim whose test is marked to fail, in a group or not", () => {
+    expect(project.claim("expected-failure")?.findings).toMatchObject([{ status: "fails" }, { status: "fails" }]);
   });
 
-  it("[intents-checker/failing] fails a claim whose test fails, or whose hooks do", () => {
-    expect(statusOf("failing")).toBe("fails");
+  it("[intents-checker/failing] fails a claim whose test fails, on every try too, or whose hooks do", () => {
+    expect(project.claim("failing")?.findings).toMatchObject([{ status: "fails" }, { status: "fails" }]);
     expect(statusOf("broken-hook")).toBe("fails");
   });
 

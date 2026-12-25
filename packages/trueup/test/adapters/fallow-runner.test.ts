@@ -28,7 +28,7 @@ const clonesOf = (outcome: RunnerOutcome): readonly RunnerFinding[] =>
   findingsOf(outcome).filter((finding) => finding.category === "code_duplication");
 
 describe("reading a delegated tool's output", () => {
-  it("reports a finding per entry in a requested category", async () => {
+  it("reports a finding per entry in a requested category, and none from another", async () => {
     const outcome = await runWith("ok", ["unused_exports"]);
     expect(outcome.kind).toBe("findings");
     expect(outcome.kind === "findings" && outcome.findings).toEqual([
@@ -50,11 +50,10 @@ describe("reading a delegated tool's output", () => {
     expect(source.slice(start, start + 3)).toBe("run");
   });
 
-  it("ignores a category that was not asked for", async () => {
-    const outcome = await runWith("ok", ["unused_exports"]);
-    expect(outcome.kind === "findings" && outcome.findings.map((f) => f.category)).toEqual([
-      "unused_exports",
-    ]);
+  it("starts the tool in the project root, whichever folder the run began in", async () => {
+    const command = ["node", "../fake-tool/tool.mjs", "ok"];
+    const outcome = await fallowRunner({ command, categories: ["unused_exports"] }).run(ROOT);
+    expect(findingsOf(outcome)).toHaveLength(1);
   });
 
   it("gives every finding shape fallow prints a file and the subject it is about", async () => {

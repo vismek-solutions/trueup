@@ -1,7 +1,7 @@
-import { existsSync, readdirSync } from "node:fs";
-import { extname, join, relative } from "node:path";
+import { existsSync } from "node:fs";
+import { extname, relative } from "node:path";
 import picomatch from "picomatch";
-import { IGNORED_DIRECTORIES, SOURCE_EXTENSIONS } from "../../adapters/node-files.ts";
+import { filesUnder, SOURCE_EXTENSIONS } from "../../adapters/node-files.ts";
 import { exportedFilesIn } from "../../config/exports.ts";
 import { toPosix } from "../../paths/posix.ts";
 
@@ -12,8 +12,6 @@ const CATCH_ALL = "app";
 const SOURCE_ROOT = "src/";
 
 const GLOBBED = /[*?[\]{}!]/;
-
-const skipped = new Set(IGNORED_DIRECTORIES);
 
 export interface ZoneLine {
   readonly name: string;
@@ -34,21 +32,10 @@ const declare = ({ name, patterns, role }: Draft): ZoneLine => {
 };
 
 export const sourceFilesIn = (directory: string): readonly string[] => {
-  const found: string[] = [];
+  if (!existsSync(directory)) return [];
 
-  const walk = (at: string): void => {
-    for (const entry of readdirSync(at, { withFileTypes: true })) {
-      const path = join(at, entry.name);
-      if (entry.isDirectory()) {
-        if (!skipped.has(entry.name)) walk(path);
-      } else if (SOURCE_EXTENSIONS.includes(extname(entry.name))) {
-        found.push(toPosix(relative(directory, path)));
-      }
-    }
-  };
-
-  if (existsSync(directory)) walk(directory);
-  return found;
+  const isSource = (path: string): boolean => SOURCE_EXTENSIONS.includes(extname(path));
+  return filesUnder({ roots: [directory], wanted: isSource }).map((path) => toPosix(relative(directory, path)));
 };
 
 const unique = (values: readonly string[]): readonly string[] => [...new Set(values)];

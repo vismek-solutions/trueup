@@ -1,8 +1,12 @@
-import { extname, relative, sep } from "node:path";
+import { dirname, extname, relative, sep } from "node:path";
+import { baselinePathIn, readBaseline } from "../adapters/baseline-file.ts";
 import { IGNORED_DIRECTORIES, SOURCE_EXTENSIONS, namedAsset } from "../adapters/node-files.ts";
 import { inspect, type Overlay } from "../main.ts";
-import { findConfig, loadConfig, messageOf, resolveInclude, type LoadedConfig } from "../config/load.ts";
+import { loadConfig, messageOf, resolveInclude, type LoadedConfig } from "../config/load.ts";
 import type { ResolvedConfig } from "../config/model.ts";
+import { rootsAbove } from "../config/roots.ts";
+import { checkoutAt } from "../paths/checkout.ts";
+import type { Baseline } from "../ports/baseline.ts";
 import { DEFAULT_COMMAND } from "../report/invocation.ts";
 import { type CommandInput, EXIT_BAD_RULEBOOK, EXIT_NO_CONFIG } from "./command.ts";
 
@@ -18,6 +22,14 @@ const skipsDirectoryOf = (root: string, config: ResolvedConfig, path: string): b
   return segments.some((segment) => skipped.has(segment));
 };
 
+const sitsInWorktree = (roots: readonly string[], path: string): boolean => {
+  for (let directory = dirname(path); !roots.includes(directory); directory = dirname(directory)) {
+    if (checkoutAt(directory) === "worktree") return true;
+    if (directory === dirname(directory)) return false;
+  }
+  return false;
+};
+
 export const readAsAsset = ({ root, config }: Analysable, path: string): boolean =>
   namedAsset(root, config.assets ?? [])(path);
 
@@ -29,7 +41,8 @@ export const unanalysed = ({ root, config, roots }: Analysable, path: string): s
   if (!roots.some((entry) => path === entry || path.startsWith(`${entry}${sep}`))) {
     return "it sits outside the roots the analysis reads";
   }
-  return skipsDirectoryOf(root, config, path) ? "it sits in a directory the analysis skips" : null;
+  if (skipsDirectoryOf(root, config, path)) return "it sits in a directory the analysis skips";
+  return sitsInWorktree(roots, path) ? "it sits in another git worktree, which has a check of its own" : null;
 };
 
 export const refusedArguments = (
@@ -44,30 +57,51 @@ export const refusedArguments = (
   return true;
 };
 
-export const rulebookAt = async (
-  path: string,
-  write: (line: string) => void,
-): Promise<LoadedConfig | null> => {
-  try {
-    return await loadConfig(path);
-  } catch (failure) {
-    write("the rulebook was found but could not be read, so nothing was checked");
-    for (const line of messageOf(failure).split("\n")) write(`  ${line}`);
-    write("  Until it loads, every rule it declares is off, and no run will say so.");
-    return null;
-  }
+interface UnreadFile {
+  readonly name: string;
+  readonly failure: unknown;
+  readonly consequence: string;
+}
+
+const tellUnread = (write: CommandInput["write"], { name, failure, consequence }: UnreadFile): void => {
+  write(`the ${name} was found but could not be read, so nothing was checked`);
+  for (const line of messageOf(failure).split("\n")) write(`  ${line}`);
+  write(`  ${consequence}`);
 };
 
 export type RulebookRequest = Pick<CommandInput, "cwd" | "config" | "write">;
 
 export const rulebookIn = async ({ cwd, config, write }: RulebookRequest): Promise<LoadedConfig | number> => {
-  const path = config ?? findConfig(cwd);
-  if (path === null) {
+  const path = config ?? (await rootsAbove(cwd))[0]?.path;
+  if (path === undefined) {
     write("no trueup.config.ts found");
     return EXIT_NO_CONFIG;
   }
 
-  return (await rulebookAt(path, write)) ?? EXIT_BAD_RULEBOOK;
+  try {
+    return await loadConfig(path);
+  } catch (failure) {
+    tellUnread(write, {
+      name: "rulebook",
+      failure,
+      consequence: "Until it loads, every rule it declares is off, and no run will say so.",
+    });
+    return EXIT_BAD_RULEBOOK;
+  }
+};
+
+export const baselineIn = (root: string, write: CommandInput["write"]): Baseline | number => {
+  try {
+    return readBaseline(baselinePathIn(root));
+  } catch (failure) {
+    tellUnread(write, {
+      name: "baseline",
+      failure,
+      consequence:
+        "A merge conflict left in the file is the usual cause. Until it loads, no run can tell an accepted problem from a new one.",
+    });
+    return EXIT_BAD_RULEBOOK;
+  }
 };
 
 const projectFor = ({ config, root }: LoadedConfig, rulebooks: readonly string[], overlay?: Overlay) =>

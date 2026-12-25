@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { check } from "../../src/main.ts";
 import { fixtureAt } from "../support/fixtures.ts";
-import { claimIn, readingText, reportForConfig } from "../support/report.ts";
+import { claimIn, readingText } from "../support/report.ts";
 
 const PROJECT = fixtureAt("guarded-text");
-const { foundIn, messagesFor } = readingText(PROJECT, reportForConfig(join(PROJECT, "trueup.config.ts")));
+const { foundIn, messagesFor } = readingText(PROJECT);
 
 describe("a mark the project banned", () => {
   const CLAIM = "no-prose-uses-a-banned-mark";
@@ -69,7 +69,7 @@ describe("a passage past the length the project set", () => {
     expect(wrapped?.start).toBe(source.indexOf("__name__"));
   });
 
-  it("reads a boundary the same whatever stands at it: inline code, a url, an underline", async () => {
+  it("reads a boundary the same whatever stands at it: inline code, a url, an underline, a lowercase name", async () => {
     expect(await messagesFor(CLAIM, "docs/edges.md")).toEqual([]);
   });
 

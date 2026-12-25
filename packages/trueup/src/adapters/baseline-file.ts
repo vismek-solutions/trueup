@@ -18,11 +18,18 @@ const isEntry = (value: unknown): value is BaselineEntry => {
   );
 };
 
+const parsedAt = (path: string): unknown => {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (failure) {
+    throw new Error(`${path} could not be read: ${String(failure)}`, { cause: failure });
+  }
+};
+
 export function readBaseline(path: string): Baseline {
   if (!existsSync(path)) return EMPTY_BASELINE;
 
-  const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
-  const entries = (parsed as { entries?: unknown }).entries;
+  const entries = (parsedAt(path) as { entries?: unknown } | null)?.entries;
   if (!Array.isArray(entries) || !entries.every(isEntry)) {
     throw new Error(`${path} is not a baseline file`);
   }

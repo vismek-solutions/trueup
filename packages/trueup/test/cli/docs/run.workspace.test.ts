@@ -30,6 +30,14 @@ describe("the docs command", () => {
     expect(output).not.toContain("title: Zones");
   });
 
+  it("prints every page the list names, under the name the list gives it", () => {
+    const unprinted = allPages(GUIDES).filter(
+      ({ key, title }) => !capture([key]).output.startsWith(`# ${title}\n`),
+    );
+
+    expect(unprinted.map((page) => page.key)).toEqual([]);
+  });
+
   it("prints the page that explains a claim, rather than every page that mentions it", () => {
     const { code, output } = capture(["no-file-serves-two-readerships"]);
 

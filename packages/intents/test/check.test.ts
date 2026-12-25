@@ -154,6 +154,12 @@ A shopper sees what the basket costs.
     expect(check).toThrow("could not run git");
   });
 
+  it.skipIf(process.getuid?.() === 0)("stops at a file nobody may read, rather than judging as if it were gone", () => {
+    project.seal("src/price.ts");
+
+    expect(check).toThrow(/EACCES.*price\.ts/);
+  });
+
   it("[intents-checker/unknown-claim] is an error when a test title names a claim no intent holds", () => {
     for (const unknown of ["[sample/claen]", "[shop/sample/clean]"]) {
       project.rewriteResults(withTest({ title: `[sample/clean] ${unknown} adds the prices` }));
@@ -277,6 +283,11 @@ describe("reading an intent file", () => {
     expect(refusalsOfTerms("- basket: What a shopper is about to buy.\n")).toEqual(["it explains no word"]);
     expect(refusalsOfTerms("basket: One thing.\nbasket: Another thing.\n")).toEqual([
       expect.stringMatching(/^it is not valid YAML: .+$/),
+    ]);
+
+    project.remove(".intents/terms.yaml");
+    expect(refusalsOf(TERMS, ".intents/terms.yml")).toEqual([
+      "the list of terms is read only from .intents/terms.yaml",
     ]);
   });
 
