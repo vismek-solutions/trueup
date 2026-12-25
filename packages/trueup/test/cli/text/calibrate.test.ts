@@ -21,7 +21,7 @@ describe("reporting what a project's own prose measures", () => {
     expect(output.split("\n")).toEqual([
       "calibration  docs/**/*.md",
       "",
-      "sentence words                22 measured",
+      "sentence words                23 measured",
       "  at 8 (configured) 12 over",
       "  at 18 (p90) 2 over · at 19 (p95) 1 over · at 20 (p99) 0 over · at 20 (max) 0 over",
       "",

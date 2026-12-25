@@ -14,6 +14,7 @@
 - A banned word may end in a full stop or an accented letter, as "e.g." and "tří" do. Such a word was accepted in the rulebook and then never found. A short word such as "pr" is no longer reported inside a longer accented word such as "príliš".
 - A banned word is found directly beside a link, inline code or an HTML comment, and between underscores that mark emphasis. The last word of every link label was missed, so a page full of links could hide it.
 - A banned phrase such as "in order to" is found when it runs over a line break, in a page, a comment or a string. It was found only when all its words stood on one line.
+- `trueup text calibrate` leaves a section without any text out of its count of words with nothing to look at. A heading directly above another heading counted as a section of no words, so the percentiles came out lower than your real sections.
 
 ## 0.14.0
 
