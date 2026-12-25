@@ -101,6 +101,12 @@ describe("the parts of a page that hold prose", () => {
     ]);
   });
 
+  it("leave out a fenced block up to the mark that opened it, whatever other block it shows", async () => {
+    const source = ['````md', 'leverage it', '```sh', 'leverage it', '```', 'leverage it', '````', 'Leverage one.', '', '~~~', 'leverage it', '```', 'leverage it', '~~~', 'Leverage two.', '', '```md', 'leverage it', '```sh', 'leverage it', '`````  ', 'Leverage three.', '', '```', 'leverage it'].join("\n");
+
+    expect(await pointedAt(CLAIM, PAGE, source)).toEqual(["Leverage one.", "Leverage two.", "Leverage three."]);
+  });
+
   it("leave out front matter, but nothing of a page that only holds the line it opens with", async () => {
     const real = "---  \ntitle: One\nsummary: leverage it\n---  \nLeverage this.\n\nRead on.\n";
 

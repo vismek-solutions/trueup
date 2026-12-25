@@ -7,15 +7,17 @@ interface Line {
   readonly start: number;
 }
 
-type LineKind = "fence" | "skip" | "heading" | "item" | "prose";
-type MarkedKind = Exclude<LineKind, "fence">;
+type LineKind = "skip" | "heading" | "item" | "prose";
 
 interface Marked {
-  readonly kind: MarkedKind;
+  readonly kind: LineKind;
   readonly line: Line;
 }
 
-const FENCE = /^ {0,3}(?:`{3,}|~{3,})/;
+type EndsBlock = (text: string) => boolean;
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const CLOSING_FENCE = /^ {0,3}(`{3,}|~{3,})\s*$/;
 const HEADING = /^ {0,3}#{1,6} +/;
 const ITEM = /^ *(?:[-*+] +|\d+[.)] +)/;
 const RULE = /^ {0,3}(?:-{3,}|\*{3,}|_{3,}|={2,})\s*$/;
@@ -43,8 +45,7 @@ const bodyFrom = (lines: readonly Line[]): number => {
 };
 
 const kindOf = (text: string): LineKind => {
-  if (FENCE.test(text)) return "fence";
-  if (BLANK.test(text) || RULE.test(text) || SKIPPED.test(text)) return "skip";
+  if (FENCE.test(text) || BLANK.test(text) || RULE.test(text) || SKIPPED.test(text)) return "skip";
   if (HEADING.test(text)) return "heading";
   return ITEM.test(text) ? "item" : "prose";
 };
@@ -60,25 +61,35 @@ const opensComment = (text: string): boolean => {
   return at !== -1 && !masked.slice(at).includes("-->");
 };
 
+const endsComment: EndsBlock = (text) => text.includes("-->");
+
+// only the same mark, at least as long, closes a fence, so a block can show another one inside it
+const endsFence = (opening: string): EndsBlock => {
+  return (text) => CLOSING_FENCE.exec(text)?.[1]?.startsWith(opening) ?? false;
+};
+
+const blockOpenedBy = (text: string): EndsBlock | undefined => {
+  const fence = FENCE.exec(text)?.[1];
+  if (fence !== undefined) return endsFence(fence);
+  return opensComment(text) ? endsComment : undefined;
+};
+
 const markedLines = (lines: readonly Line[]): readonly Marked[] => {
   const body = bodyFrom(lines);
   const marked: Marked[] = [];
-  let fenced = false;
-  let commented = false;
+  let endsHere: EndsBlock | undefined;
 
   for (const line of lines) {
     if (line.start < body) continue;
 
-    if (commented) {
-      commented = !line.text.includes("-->");
-      marked.push({ kind: "skip", line });
+    if (endsHere === undefined) {
+      endsHere = blockOpenedBy(line.text);
+      marked.push({ kind: kindOf(line.text), line });
       continue;
     }
 
-    const kind = kindOf(line.text);
-    if (kind === "fence") fenced = !fenced;
-    commented = !fenced && opensComment(line.text);
-    marked.push({ kind: kind === "fence" || fenced ? "skip" : kind, line });
+    if (endsHere(line.text)) endsHere = undefined;
+    marked.push({ kind: "skip", line });
   }
 
   return marked;
