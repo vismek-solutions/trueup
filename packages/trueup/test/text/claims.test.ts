@@ -101,6 +101,12 @@ describe("the parts of a page that hold prose", () => {
     ]);
   });
 
+  it("leave out a fenced block up to the mark that opened it, whatever other block it shows", async () => {
+    const source = ['````md', 'leverage it', '```sh', 'leverage it', '```', 'leverage it', '````', 'Leverage one.', '', '~~~', 'leverage it', '```', 'leverage it', '~~~', 'Leverage two.', '', '```md', 'leverage it', '```sh', 'leverage it', '`````  ', 'Leverage three.', '', '```', 'leverage it'].join("\n");
+
+    expect(await pointedAt(CLAIM, PAGE, source)).toEqual(["Leverage one.", "Leverage two.", "Leverage three."]);
+  });
+
   it("leave out front matter, but nothing of a page that only holds the line it opens with", async () => {
     const real = "---  \ntitle: One\nsummary: leverage it\n---  \nLeverage this.\n\nRead on.\n";
 
@@ -151,6 +157,16 @@ describe("a passage past the length the project set", () => {
     ].join("\n");
 
     expect(await messagesFor(CLAIM, PAGE, source)).toEqual([]);
+  });
+
+  it("tells paragraphs apart in a page with Windows line endings, or with a tab at the end of its lines", async () => {
+    const lines = ["One. Two.", "", "Three. Four.", "***", "Five. Six. Seven.", ""];
+    const saidWith = async (ending: string) => await messagesFor(CLAIM, PAGE, lines.join(ending));
+    const found = ["runs to 3 sentences, more than the 2 allowed"];
+
+    expect(await saidWith("\n")).toEqual(found);
+    expect(await saidWith("\r\n")).toEqual(found);
+    expect(await saidWith("\t\n")).toEqual(found);
   });
 
   it("points at the first word of the sentence, in the middle of a paragraph and at the top of a page", async () => {
