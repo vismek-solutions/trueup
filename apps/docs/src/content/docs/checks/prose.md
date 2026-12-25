@@ -233,29 +233,29 @@ npx trueup text calibrate
 ```
 
 ```
-calibration  **/*.md · *.md
+calibration  **/*.md · *.md · **/*.mdx
 
-sentence words                2000 measured
+sentence words                2799 measured
   at 30 (configured) 0 over
-  at 23 (p90) 180 over · at 26 (p95) 74 over · at 29 (p99) 17 over · at 30 (max) 0 over
+  at 22 (p90) 276 over · at 25 (p95) 122 over · at 29 (p99) 18 over · at 30 (max) 0 over
 
-paragraph sentences           768 measured
+paragraph sentences           1056 measured
   at 5 (configured) 0 over
-  at 4 (p90) 17 over · at 4 (p95) 17 over · at 5 (p99) 0 over · at 5 (max) 0 over
+  at 3 (p90) 99 over · at 4 (p95) 20 over · at 5 (p99) 0 over · at 5 (max) 0 over
 
-inline code words             8 measured
+inline code words             41 measured
   at 4 (configured) 0 over
-  at 1 (p90) 0 over · at 1 (p95) 0 over · at 1 (p99) 0 over · at 1 (max) 0 over
+  at 2 (p90) 4 over · at 3 (p95) 0 over · at 3 (p99) 0 over · at 3 (max) 0 over
 
-words with nothing to look at 54 measured
+words with nothing to look at 45 measured
   at 200 (configured) 0 over
-  at 152 (p90) 5 over · at 170 (p95) 2 over · at 184 (p99) 0 over · at 184 (max) 0 over
+  at 157 (p90) 4 over · at 173 (p95) 2 over · at 184 (p99) 0 over · at 184 (max) 0 over
 
 A limit taken from a percentile of your own writing is one you can defend.
 No study establishes a length threshold, so a number from a style guide has nothing behind it.
 ```
 
-The first line under each metric is where you are now. The second is what each percentile would cost you. Reading the example, a cap of 30 reports nothing today, tightening it to 26 would report 74 sentences, and 29 would report 17.
+The first line under each metric is where you are now. The second is what each percentile would cost you. Reading the example, a cap of 30 reports nothing today, tightening it to 25 would report 122 sentences, and 29 would report 18.
 
 A metric reading nothing measured is one whose check is switched on with nothing to look at. That is worth seeing, because the alternative is a check you believe is working.
 
@@ -276,6 +276,6 @@ words: [
 ]
 ```
 
-A word is found in any letter case, and only where it stands on its own. Accented letters count as letters, so a ban on pr leaves the Slovak word príliš alone. An abbreviation is written with its full stops, as in e.g. or etc.
+A word is found in any letter case, and only where it stands on its own. Accented letters count as letters, so a ban on pr leaves the Slovak word príliš alone. An abbreviation is written with its full stops, as in e.g. or etc. An entry may be a phrase of several words, which is found over a line break too.
 
 One caution on inline code. The check reports a run of plain lowercase words past the limit, and it counts a token carrying a slash, a dot or a dash as code rather than prose. A command of five or more plain words with no flag and no path would be reported. Raise the limit or leave that claim off if you write many of those.

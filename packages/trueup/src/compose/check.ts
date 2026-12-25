@@ -8,7 +8,7 @@ import {
 import { completenessClaims } from "../claims/completeness.ts";
 import { customClaims } from "../claims/custom.ts";
 import { cycleClaim } from "../claims/cycles.ts";
-import { runDelegated } from "../claims/delegated.ts";
+import { askRunners, delegatedClaims, repairInTurn } from "../claims/delegated.ts";
 import {
   isolationClaim,
   loosePlacementClaim,
@@ -117,14 +117,22 @@ const claimsFor = (options: CheckOptions): Claim[] => {
   ];
 };
 
-export async function check(options: CheckOptions): Promise<Report> {
+const examine = async (options: CheckOptions) => {
   const { root, runners = [] } = options;
-  const delegated = runDelegated(runners, root);
+  const asked = askRunners(runners, root);
   const { graph, zones, lexicon, project } = analyseProject(options);
   const report = runClaims(claimsFor(options), { root, graph, zones, lexicon, project });
 
+  return { report, answers: await asked };
+};
+
+export async function check(options: CheckOptions): Promise<Report> {
+  const asFound = await examine(options);
+  const repaired = await repairInTurn(asFound.answers, options.root);
+  const { report, answers } = repaired ? await examine(options) : asFound;
+
   return {
-    claims: withoutDuplicates([...report.claims, ...under("runners", await delegated)]),
+    claims: withoutDuplicates([...report.claims, ...under("runners", delegatedClaims(answers))]),
     coverage: report.coverage,
   };
 }

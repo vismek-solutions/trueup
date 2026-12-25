@@ -12,6 +12,11 @@
 - A page with Windows line endings is read paragraph by paragraph. It used to be read as one long paragraph, so the limit on sentences refused correct text. The same happened around an empty line that holds a tab.
 - A code block that shows another code block ends at the mark that opened it. It used to end at the first line of the inner block, so code was held to the text rules. In some pages the text after the block was not read at all.
 - A banned word may end in a full stop or an accented letter, as "e.g." and "tří" do. Such a word was accepted in the rulebook and then never found. A short word such as "pr" is no longer reported inside a longer accented word such as "príliš".
+- A banned word is found directly beside a link, inline code or an HTML comment, and between underscores that mark emphasis. The last word of every link label was missed, so a page full of links could hide it.
+- A banned phrase such as "in order to" is found when it runs over a line break, in a page, a comment or a string. It was found only when all its words stood on one line.
+- `trueup text calibrate` leaves a section without any text out of its count of words with nothing to look at. A heading directly above another heading counted as a section of no words, so the percentiles came out lower than your real sections.
+- With the `write` option of the biome and oxlint runners, the report describes the files after the repairs. It could name a problem that oxlint had repaired in the same run, or point at a line that had moved. A second check then gave a different answer.
+- Biome and oxlint repair one after the other. They used to write at the same moment, so one could undo the repairs of the other in the same file.
 
 ## 0.14.0
 

@@ -174,6 +174,7 @@ describe("a passage past the length the project set", () => {
 
     expect(await pointedAt(CLAIM, PAGE, long)).toEqual(["One two three four five six"]);
     expect(await pointedAt(CLAIM, PAGE, `It is short. ${long}`)).toEqual(["One two three four five six"]);
+    expect(await pointedAt(CLAIM, PAGE, `It is short. \`Zero\` ${long}`)).toEqual(["`Zero` One two three four five six"]);
   });
 });
 
@@ -325,5 +326,30 @@ describe("the text settings of a rulebook", () => {
     expect(await wordsIn("\u{26A1}\u{FE0F}Powerful, 1\u{FE0F}\u{20E3}Powerful\u{B2}.\n")).toEqual(["Powerful", "Powerful"]);
     expect(await wordsIn("これはpowerfulです。powerful한 도구.\n")).toEqual(["powerful", "powerful"]);
     expect(await wordsIn("A rule-based check, e.g.`one`.\n")).toEqual(["e.g.", "-based"]);
+  });
+
+  it("find a banned phrase that runs over a line, and print it on one line", async () => {
+    const text = { files: [PAGE], words: [{ word: "in order to", instead: "to" }] };
+    const source = "Do it in\r\norder\nto win.\n\nPut it in order.\n\nTo win, keep it in `one` order to go.\n";
+
+    const report = await checkedWith(text, source);
+    expect(findingsIn(report, "no-prose-uses-a-banned-word")).toEqual([
+      expect.objectContaining({ message: 'uses "in order to" where "to" would do', start: source.indexOf("in\r\norder") }),
+    ]);
+  });
+
+  it("find a banned word that stands directly beside a link, inline code, a comment or an emphasis mark", async () => {
+    const text = { files: [PAGE], words: [{ word: "leverage", instead: "use" }] };
+    const page = [
+      "Read the [guide to leverage](/a/) and [Leverage][ref].",
+      "Then LEVERAGE`one` it, `two`leverage it, or leveragE<!-- note --> it.",
+      "Now _leverage_ it, __Leverage__ it and *leverage* it.",
+      "Not my__leverage, 1_leverage, leverage_1, leverage__it or leverage2.",
+    ].join("\n\n");
+
+    const report = await checkedWith(text, `${page}\n`);
+    expect(
+      findingsIn(report, "no-prose-uses-a-banned-word").map(({ message }) => message.split('"')[1]),
+    ).toEqual(["leverage", "Leverage", "LEVERAGE", "leverage", "leveragE", "leverage", "Leverage", "leverage"]);
   });
 });

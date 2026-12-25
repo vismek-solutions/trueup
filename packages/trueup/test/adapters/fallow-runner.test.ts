@@ -313,8 +313,9 @@ describe("refusing to trust a delegated tool", () => {
     expect(reasonOf(await runWith("ok"))).toContain("unused_files");
   });
 
-  it("carries the name a delegated tool's findings are reported under", () => {
+  it("carries the name a delegated tool's findings are reported under, and never repairs a file", () => {
     expect(fallowRunner().name).toBe("fallow");
+    expect(fallowRunner().repair).toBeUndefined();
   });
 
   it("reads the check schemas it was written against and fails on any other", async () => {

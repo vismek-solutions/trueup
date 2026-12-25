@@ -14,29 +14,45 @@ const findingGuidance = (runner: string): string =>
 
 const claimNameOf = (runner: string, category: string): string => `${runner}/${category}`;
 
-const reasonOf = (answer: PromiseSettledResult<RunnerOutcome> | undefined): string => {
-  if (answer === undefined || answer.status !== "rejected") return "it produced no outcome";
-  return answer.reason instanceof Error ? answer.reason.message : String(answer.reason);
+export interface Answer {
+  readonly runner: Runner;
+  readonly outcome: RunnerOutcome;
+}
+
+const ask = async (runner: Runner, root: string): Promise<Answer> => {
+  try {
+    return { runner, outcome: await runner.run(root) };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { runner, outcome: { kind: "failed", reason } };
+  }
 };
 
-export async function runDelegated(
-  runners: readonly Runner[],
-  root: string,
-): Promise<readonly ClaimResult[]> {
-  if (runners.length === 0) return [];
+export const askRunners = (runners: readonly Runner[], root: string): Promise<readonly Answer[]> =>
+  Promise.all(runners.map((runner) => ask(runner, root)));
+
+const filesReported = (outcome: RunnerOutcome): readonly string[] =>
+  outcome.kind === "failed"
+    ? []
+    : [...new Set(outcome.findings.map((finding) => finding.file).filter((file) => file !== null))];
+
+// two tools that write one file at the same moment undo each other's repairs
+export async function repairInTurn(answers: readonly Answer[], root: string): Promise<boolean> {
+  const [next, ...later] = answers;
+  if (next === undefined) return false;
+
+  const files = filesReported(next.outcome);
+  const changed = files.length > 0 && (await next.runner.repair?.(root, files)) === true;
+  return (await repairInTurn(later, root)) || changed;
+}
+
+export function delegatedClaims(answers: readonly Answer[]): readonly ClaimResult[] {
+  if (answers.length === 0) return [];
 
   const failures: Finding[] = [];
   const byClaim = new Map<string, { readonly runner: string; readonly findings: RunnerFinding[] }>();
 
-  const settled = await Promise.allSettled(runners.map((runner) => runner.run(root)));
-
-  for (const [at, runner] of runners.entries()) {
-    const answer = settled[at];
-    const outcome: RunnerOutcome =
-      answer === undefined || answer.status === "rejected"
-        ? { kind: "failed", reason: reasonOf(answer) }
-        : answer.value;
-
+  for (const { runner, outcome } of answers) {
     if (outcome.kind === "failed") {
       failures.push({
         severity: "error",

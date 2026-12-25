@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -105,20 +106,25 @@ describe("reading biome's output", () => {
 });
 
 describe("letting biome fix what it can", () => {
-  const argsFor = async (options: { readonly write?: boolean }): Promise<string> =>
-    findingsOf(await biomeRunner({ command: ["node", TOOL, "report-args"], ...options }).run(ROOT))[0]
-      ?.message ?? "";
+  it("asks for json, a ceiling on diagnostics and the whole tree, and nothing else, even when it may write", async () => {
+    const outcome = await biomeRunner({ command: ["node", TOOL, "report-args"], write: true }).run(ROOT);
 
-  it("asks for json, a ceiling on diagnostics and the whole tree, and nothing else", async () => {
-    expect(await argsFor({})).toBe("--reporter=json --max-diagnostics=10000 .");
+    expect(findingsOf(outcome)[0]?.message).toBe("--reporter=json --max-diagnostics=10000 .");
   });
 
-  it("leaves the working tree alone unless asked", async () => {
-    expect(await argsFor({})).not.toContain("--write");
+  it("leaves the working tree alone unless asked", () => {
+    expect(biomeRunner({ write: false }).repair).toBeUndefined();
+    expect(biomeRunner().repair).toBeUndefined();
   });
 
   it("asks biome to apply its safe fixes when told to", async () => {
-    expect(await argsFor({ write: true })).toContain("--write");
+    const root = mkdtempSync(join(tmpdir(), "trueup-repairs-"));
+    const page = join(root, "page.ts");
+    writeFileSync(page, "as written\n");
+    const runner = biomeRunner({ command: ["node", TOOL, "repairs"], write: true });
+
+    expect(await runner.repair?.(root, [page])).toBe(true);
+    expect(readFileSync(page, "utf8")).toBe("repaired\n");
   });
 
   it("still reports what biome could not fix", async () => {

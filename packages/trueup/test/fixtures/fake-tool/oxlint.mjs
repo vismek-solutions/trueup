@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+
 const mode = process.argv[2];
 
 if (process.argv.includes("--print-config")) {
@@ -17,6 +19,9 @@ if (process.argv.includes("--print-config")) {
 }
 
 if (mode === "silent") process.exit(0);
+if (mode === "repairs" && process.argv.slice(3).join(" ") === "--fix --format json .") {
+  writeFileSync("page.ts", "repaired\n");
+}
 
 if (mode === "not-json") {
   process.stdout.write("this is not json\n");

@@ -7,7 +7,10 @@ export default defineConfig({
     files: ["docs/**/*.md"],
     strings: ["src/*.ts"],
     marks: ["—"],
-    words: [{ word: "leverage", instead: "use" }],
+    words: [
+      { word: "leverage", instead: "use" },
+      { word: "in order to", instead: "to" },
+    ],
     maxParagraphSentences: 2,
   },
 });

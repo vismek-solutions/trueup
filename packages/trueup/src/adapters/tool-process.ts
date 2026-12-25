@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import type { Runner, RunnerOutcome } from "../ports/runner.ts";
+import { readSource } from "./node-files.ts";
 import { objectOf, summarize } from "./tool-output.ts";
 
 const MAX_BUFFER = 64 * 1024 * 1024;
@@ -118,14 +119,23 @@ export const toolCallFrom = (options: ToolOptions, defaults: ToolDefaults): Tool
 
 export interface JsonRunnerPlan {
   readonly name: string;
+  readonly fixing?: readonly string[] | undefined;
   readonly invoke: (root: string) => ToolInvocation;
   readonly read: (source: JsonSource, root: string) => RunnerOutcome | Promise<RunnerOutcome>;
 }
 
-export const jsonRunner = ({ name, invoke, read }: JsonRunnerPlan): Runner => ({
-  name,
-  run: async (root): Promise<RunnerOutcome> => {
+export const jsonRunner = ({ name, fixing = [], invoke, read }: JsonRunnerPlan): Runner => {
+  const run = async (root: string): Promise<RunnerOutcome> => {
     const report = await readToolJson(invoke(root));
     return report.kind === "failed" ? report : read(report, root);
-  },
-});
+  };
+  if (fixing.length === 0) return { name, run };
+
+  const repair = async (root: string, files: readonly string[]): Promise<boolean> => {
+    const found = files.map(readSource);
+    const call = invoke(root);
+    await awaitTool({ ...call, args: [...fixing, ...call.args] });
+    return files.some((file, at) => readSource(file) !== found[at]);
+  };
+  return { name, run, repair };
+};
