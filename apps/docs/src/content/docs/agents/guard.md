@@ -20,13 +20,23 @@ Cursor runs the hooks in this file too. Its own documentation now calls it Grok 
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Write|Edit|mcp__serena__replace_content",
+        "matcher": "Write|Edit|Bash|PowerShell|mcp__serena__replace_content",
         "hooks": [{ "type": "command", "command": "npx trueup guard" }]
       }
     ],
     "PostToolUse": [
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [{ "type": "command", "command": "npx trueup guard" }]
+      },
+      {
         "matcher": "mcp__serena__(replace_content|replace_symbol_body|replace_in_files|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol)",
+        "hooks": [{ "type": "command", "command": "npx trueup guard" }]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell",
         "hooks": [{ "type": "command", "command": "npx trueup guard" }]
       }
     ]
@@ -56,7 +66,11 @@ Code in one zone reached a symbol declared in a zone it may not reach. …
 
 An agent that hears only no will guess at where the code should go instead. That list of allowed zones saves it the guess.
 
-The second block is there only for [Serena](https://github.com/oraios/serena), an MCP server that edits code through a language server. If you have not deliberately installed it, you do not have it, so drop that block. The first matcher, the one covering Write and Edit, covers everything else.
+A matcher lists the tools an entry applies to:
+
+- **Write and Edit** are the tools Claude Code edits files with.
+- **Bash and PowerShell** run shell commands. They stand under all three events, because the guard compares your protected files [before and after a command](#when-a-shell-command-changes-a-rulebook).
+- **The names that start with mcp** belong to [Serena](https://github.com/oraios/serena), an MCP server that edits code through a language server. If you have not deliberately installed it, you do not have it, so drop the entry that holds only those names.
 
 ## What blocks and what does not
 
@@ -183,13 +197,40 @@ The guard runs before the filters for roots and file extensions. It also covers 
 
 It has no counterpart in a full run, because a snapshot of your code cannot show that the rulebook was edited on the way. This is the only rule that exists purely at write time.
 
-You still edit these files yourself, directly. The hook only sees the tools an agent edits with.
+You still edit these files yourself, directly. The hook only sees the tools an agent works with.
 
-## Shell commands go around the guard
+## When a shell command changes a rulebook
 
-A shell command is not one of those tools. An agent that runs `rm` or `mv` on a rulebook never meets the guard.
+An agent can also change a rulebook with a shell command such as `rm` or `mv`, or with a script. The guard cannot refuse that, because a command does not reliably say which files it will touch. So it compares your protected files before and after each command, and Claude Code shows you what is different.
 
-Claude Code has a sandbox that closes most of this gap. It is off until you turn it on, and it holds for every program a command starts. The settings go in .claude/settings.json:
+```
+Protected files changed while a shell command was running.
+
+  removed  packages/cart/trueup.config.ts
+
+trueup left them as they are. Undo what you did not want.
+```
+
+The agent hears about it too. It is told to go on if you asked for the change, and otherwise to leave the files alone until you have decided.
+
+- **A commit hides nothing.** The files are compared with how they stood before the command, so a change is named even when the same command commits it.
+- **Moving or deleting a whole package counts.** Its rulebook goes with the folder, and the message lists it as removed.
+- **Your own earlier changes stay quiet.** A protected file you changed before the command causes no message, committed or not.
+
+Each shell command takes a fraction of a second longer, since the guard runs once before it and once after.
+
+These changes reach you later or not at all:
+
+- **A command you cancel, or one that goes on in the background.** The message comes with the next shell command. It may then also name a change you made or approved yourself in the meantime.
+- **A program the command leaves running behind it.** A change it makes later may go unnoticed.
+- **A file in another git worktree.** Only the project your session is in is compared.
+- **A project with the decision allow.** An agent may change its rulebook freely, so there is nothing to tell.
+
+This has been tried in Claude Code. Cursor describes the same hooks for its shell tool, but nobody has tried them there, and only the agent would get the message.
+
+## Holding the files against a shell command
+
+The guard tells you about a change after it happened. To stop it from happening, use the sandbox of Claude Code. It is off until you turn it on, and it holds for every program a command starts. The settings go in .claude/settings.json:
 
 ```json
 {
@@ -206,7 +247,7 @@ Claude Code has a sandbox that closes most of this gap. It is off until you turn
 The second setting matters as much as the first. Without it, an agent may ask to run a refused command again outside the sandbox.
 
 - **The star works on macOS only.** On Linux, and on Windows under WSL2, name the rulebook of each package in full.
-- **Moving a whole package still works.** The rulebook travels with its folder, and the sandbox does not object to that.
+- **Moving a whole package still works.** The rulebook travels with its folder, and the sandbox does not object to that. The message above is how you hear about it.
 - **It limits more than these files.** Network access is restricted too, so read [its own guide](https://code.claude.com/docs/en/sandboxing) before you turn it on.
 
 ## When a rulebook cannot be read
@@ -233,7 +274,7 @@ An agent can propose the repair of a package's rulebook, and you approve it like
 
 A damaged baseline is treated the same way, and a merge conflict left in the file is the usual cause. Without the baseline, no run can tell a problem you accepted from a new one. The notice then names the baseline, and your files stay protected.
 
-## Why there are two hooks
+## Why the guard runs before and after
 
 The guard has to know what the file would look like after the edit. A find and replace is something it can reproduce exactly, so edits of that kind are checked before the write and refused. An edit such as "replace this function's body" depends on the language server's idea of where the function ends. Those are checked immediately after the write and come back as a correction. The guard never guesses at how another tool's edits work.
 
@@ -252,6 +293,8 @@ no-edit-changes-the-rules-themselves  CLAUDE.md
   - If nobody was asked, tell the user what changed and let them decide whether it stays.
   - Leave the edit in place until they have decided.
 ```
+
+A shell command needs both hooks. The first notes how the protected files stand, and the second compares. Claude Code reports a command that ends with an error as an event of its own, so the settings name that event too.
 
 Delegated tools do not run here. A runner hands a job to another tool you already use, and starting a whole-repo lint on every edit would cost far more than it catches.
 

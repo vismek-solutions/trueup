@@ -30,7 +30,7 @@ export interface LoadedConfig {
   readonly memberConfigs: readonly string[];
 }
 
-function* upwardsFrom(from: string): Generator<string> {
+export function* upwardsFrom(from: string): Generator<string> {
   let directory = resolve(from);
   for (;;) {
     yield directory;

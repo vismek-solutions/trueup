@@ -5,7 +5,7 @@ import { nested } from "./nesting.ts";
 import type { Protection, ProtectionRule } from "../ports/protection.ts";
 import type { Decision, Verdict } from "../ports/proposal.ts";
 
-const CLAIM = "no-edit-changes-the-rules-themselves";
+export const CLAIM = "no-edit-changes-the-rules-themselves";
 
 const ASK_GUIDANCE = `An agent is asking to change a protected file.
 
@@ -59,13 +59,13 @@ export const rulebookGuarded = (protect: Protection | undefined): boolean => ver
 
 const sameIgnoringCase = (one: string, other: string): boolean => one.toLowerCase() === other.toLowerCase();
 
-const covered = ({ root, path, always, protect }: ProtectionInput): boolean => {
-  if (always.some((held) => sameIgnoringCase(held, path))) return true;
-
-  const patterns = pathsIn(protect);
-  if (patterns.length === 0) return false;
-  return picomatch([...patterns], { dot: true, nocase: true })(toPosix(relative(root, path)));
+export const listedIn = (root: string, patterns: readonly string[]): ((path: string) => boolean) => {
+  const matches = picomatch([...patterns], { dot: true, nocase: true });
+  return (path) => matches(toPosix(relative(root, path)));
 };
+
+const covered = ({ root, path, always, protect }: ProtectionInput): boolean =>
+  always.some((held) => sameIgnoringCase(held, path)) || listedIn(root, pathsIn(protect))(path);
 
 const settled = (protect: Protection | undefined, mode: string | null): Verdict => {
   const wanted = verdictIn(protect);

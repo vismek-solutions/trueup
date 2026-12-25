@@ -117,7 +117,7 @@ None of that can be seen from inside any single file. That is why the shape of a
 ## What it leaves to you
 
 - **Whether a test asks the right question.** trueup knows that a test passed. It prints the promise and the title of the test together, so that you can compare them.
-- **What an agent may run on your machine.** trueup is not a sandbox. It judges edits, and a shell command can change a file without passing through it. The full check still finds code that breaks a rule, but it follows the rulebook it is given. Please look at changes to that file before you merge.
+- **What an agent may run on your machine.** trueup is not a sandbox. It can refuse an edit, but not a shell command. In Claude Code it tells you when a command changed the rulebook, and the change stays until you undo it. Please look at changes to that file before you merge, because the full check follows the rulebook it is given.
 - **How the project should be arranged.** trueup holds the code to the arrangement you wrote down. It has no opinion on whether that arrangement is a good one.
 
 ## Is this for you?
