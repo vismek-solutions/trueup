@@ -1,6 +1,6 @@
 {
   "name": "@vismek-solutions/trueup",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Holds coding agents to the structure you chose for your TypeScript project, and blocks an edit that breaks it",
   "keywords": [
     "architecture",
