@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { check, type CheckOptions } from "../../src/main.ts";
 import { fixtureAt } from "../support/fixtures.ts";
-import { messagesIn, readingText, reportForConfig } from "../support/report.ts";
+import { findingsIn, messagesIn, readingText, reportForConfig } from "../support/report.ts";
 
 const PROJECT = fixtureAt("guarded-text");
 const PAGE = "docs/written.md";
@@ -248,6 +248,7 @@ describe("a text rule that found something", () => {
       .map(({ claim, findings }) => [claim, [...new Set(findings.map(({ severity }) => severity))]]);
 
     expect(Object.fromEntries(severities)).toEqual({
+      "every-text-pattern-matches-a-file": [],
       "no-prose-uses-a-banned-mark": ["error"],
       "no-prose-uses-a-banned-word": ["error"],
       "no-passage-runs-past-its-limit": ["error"],
@@ -266,10 +267,22 @@ describe("a blockquote", () => {
 });
 
 describe("the text settings of a rulebook", () => {
-  it("make no claim at all where one is left out, rather than one that passes", async () => {
+  it("make no claim about a rule that is left out, rather than one that passes", async () => {
     const { claims } = await checkedWith({ files: ["docs/**/*.md"] });
 
-    expect(claims.filter(({ setting }) => setting === "text")).toEqual([]);
+    expect(claims.filter(({ setting }) => setting === "text")).toEqual([
+      expect.objectContaining({ claim: "every-text-pattern-matches-a-file", findings: [] }),
+    ]);
+  });
+
+  it("fail the check for each pattern that matches nothing, beside one that matches", async () => {
+    const report = await checkedWith({ files: ["docs/clean.md", "*.md"], strings: ["src/*.ts", "docs/*.md"] });
+    const dead = { severity: "error", file: null, start: null };
+
+    expect(findingsIn(report, "every-text-pattern-matches-a-file")).toEqual([
+      { ...dead, message: "the pattern *.md under text.files matches no file this check reads" },
+      { ...dead, message: "the pattern docs/*.md under text.strings matches no file this check reads" },
+    ]);
   });
 
   it("hold a page to the limit on a sentence or on a paragraph where only that one is set", async () => {

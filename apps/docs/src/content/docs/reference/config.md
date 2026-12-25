@@ -135,7 +135,9 @@ The text settings name the markdown to read and the rules to hold it to.
 { files: string[], comments?, strings?, marks?, words?, maxSentenceWords?, maxParagraphSentences?, maxInlineCodeWords?, links?, maxSectionWordsWithoutExample? }
 ```
 
-Only files is required, and on its own it makes no claim. Every key but comments turns on one claim, so a key you leave out is a check that never runs. [What each one reports](/checks/prose/).
+Only files is required, and on its own it holds your writing to nothing. Every other key but comments turns on one claim, so a key you leave out is a check that never runs. [What each one reports](/checks/prose/).
+
+A pattern under files or strings that matches no file is an error, because the rules would pass without reading anything. [How to fix one](/checks/prose/#a-pattern-that-matches-nothing).
 
 Setting comments to true widens what those claims read, rather than adding one of its own:
 

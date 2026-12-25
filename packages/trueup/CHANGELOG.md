@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `every-text-pattern-matches-a-file` reports a pattern under `text.files` or `text.strings` that matches no file. Such a pattern used to pass without a word, so every text rule said ok and had read nothing. A project with one fails its check after the update, until the pattern is corrected or deleted.
+
 ### Fixed
 
 - `trueup intents` says in one short message that git cannot read the project, and what to do about it. In a folder without a repository it used to print a stack trace of its own code, which looked like a crash. With `--json` the answer stays valid JSON.
