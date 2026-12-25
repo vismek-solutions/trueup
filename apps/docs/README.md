@@ -21,9 +21,9 @@ https://vismek-solutions.github.io/trueup/
 
 The workflow behind that lives in .github/workflows/pages.yml and enables Pages on the repository the first time it runs. The only setting a person has to touch is the repository being public.
 
-The mutation reports on the testing page come from pull requests. Stryker runs in each one that changes a package, through .github/workflows/mutation.yml. A push to main then picks up the reports of the last merged pull request whose run had finished.
+The mutation reports on the testing page come from Stryker, which .github/workflows/mutation.yml runs every night on main. When that run passes, the site is built again with the new reports. A push to main during the day takes the reports of the last night.
 
-- **Merge after the run has finished.** Otherwise the site keeps the older reports until its next deploy. Starting the pages workflow by hand once the run is done brings the new ones in.
+- **A run started by hand is not published.** Its log shows the score. The next nightly run finds that result and publishes it, as long as the package has not changed since.
 - **A local build has no reports.** The links to them lead nowhere there.
 
 ## Links carry a base path
