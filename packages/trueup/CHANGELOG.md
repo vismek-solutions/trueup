@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The GitHub job in the guide for `trueup intents compare` compares with your main branch, and runs again when a pull request gets another target. The old one compared with the target of the pull request. When you moved a request to main, or built one on top of another, a changed promise could reach main behind a green result. If you copied the job, take the new one.
 - `trueup intents compare` refuses a name that git knows more than once. Git takes a tag before a branch of the same name. A tag called `origin/main` on your own work therefore gave the answer that no promise differs. Delete that tag, or give the full name of the branch.
 - `trueup intents compare` refuses to compare when your branch and the other commit share several starting points. Branches that were merged into each other can bring this about. The command took one of the starting points, so a promise that went back to an older wording could stay unseen. Merge the other commit into your branch first.
 - `trueup intents compare` no longer ends with an error when a project adds its first claims and changes its Vitest settings in the same change. That is the usual first step, because the settings name the test reporter, so a new project began with a red build. Changed settings can only hurt a claim that was there before. As soon as there is one, they are reported as before.
