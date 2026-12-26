@@ -18,7 +18,8 @@
     "typecheck": "pnpm --filter \"./packages/*\" run typecheck",
     "build": "pnpm --filter \"./packages/*\" run build",
     "staged": "npm stage list",
-    "release": "node ./scripts/release-commands.mjs"
+    "release": "node ./scripts/release-commands.mjs",
+    "release:try": "node ./scripts/try-release.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
