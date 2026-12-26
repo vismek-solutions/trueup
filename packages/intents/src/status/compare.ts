@@ -1,4 +1,6 @@
+import { posix } from "node:path";
 import type { Claim, Intent, Term } from "../intent/model.ts";
+import { covering } from "./changes.ts";
 import { tagOf } from "./tags.ts";
 import { termsIn } from "./terms.ts";
 
@@ -7,6 +9,11 @@ export interface Promises {
   readonly terms: readonly Term[];
   // a file is listed once for each time it names the claim
   readonly namedIn: ReadonlyMap<string, readonly string[]>;
+}
+
+export interface ProjectFiles {
+  readonly changed: readonly string[];
+  readonly present: readonly string[];
 }
 
 export interface Difference {
@@ -68,6 +75,23 @@ const goalDifferences = ({ before, now }: Versions): readonly Difference[] => {
   );
 };
 
+const newFileBeside = (file: string): string => posix.join(posix.dirname(file), `another-${posix.basename(file)}`);
+
+const coverDifferences = ({ before, now }: Versions, present: readonly string[]): readonly Difference[] => {
+  const files = [...present, ...present.map(newFileBeside)];
+  const coveredNow = new Map(now.intents.map(({ id, covers }) => [id, covers]));
+
+  return before.intents.flatMap(({ id, covers }) => {
+    const still = coveredNow.get(id) ?? covers;
+    const held = covering(covers);
+    const holds = covering(still);
+    if (!files.some((file) => held(file) && !holds(file))) return [];
+
+    const says = "this intent covers less of the code";
+    return [{ subject: id, says, was: covers.join(", "), now: still.join(", ") }];
+  });
+};
+
 const meaningsIn = (claims: readonly Claim[], terms: readonly Term[]): ReadonlyMap<string, string> =>
   new Map(claims.flatMap(({ says }) => termsIn(says, terms)).map(({ name, means }) => [name, means]));
 
@@ -95,16 +119,13 @@ const additions = ({ before, now }: Versions): readonly Addition[] => {
   ];
 };
 
-export const comparePromises = (
-  before: Promises,
-  now: Promises,
-  changedFiles: readonly string[],
-): Compared => {
+export const comparePromises = (before: Promises, now: Promises, files: ProjectFiles): Compared => {
   const versions = { before, now };
-  const settings = changedFiles.filter((file) => VITEST_SETTINGS.test(file));
+  const settings = files.changed.filter((file) => VITEST_SETTINGS.test(file));
   return {
     differences: [
       ...goalDifferences(versions),
+      ...coverDifferences(versions, files.present),
       ...claimDifferences(versions),
       ...wordDifferences(versions),
       ...settings.map((subject) => ({ subject, says: "the Vitest settings are not the same" })),

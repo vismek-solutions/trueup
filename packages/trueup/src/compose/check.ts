@@ -56,12 +56,12 @@ const roleZonesIn = (zones: readonly ZoneDefinition[]): string[] => [
   ...namesOf(zones, "api"),
 ];
 
-const placementClaims = ({ zones, isolate = [], root }: CheckOptions): Claim[] => {
+const placementClaims = ({ zones, boundaries = [], isolate = [], root }: CheckOptions): Claim[] => {
   const testZones = namesOf(zones, "tests");
   const apiZones = namesOf(zones, "api");
 
   return [
-    colocationClaim(roleZonesIn(zones), { zones, isolate, root }),
+    colocationClaim(roleZonesIn(zones), { zones, boundaries, isolate, root }),
     ...(testZones.length === 0 ? [] : [testOnlyExportClaim({ testZones, apiZones })]),
   ];
 };

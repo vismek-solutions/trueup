@@ -13,6 +13,7 @@ export interface SymbolReach {
   readonly symbol: string;
   readonly zones: Set<string>;
   readonly files: Set<string>;
+  readonly valueReaders: Set<string>;
   readonly through: Map<string, Set<string>>;
 }
 
@@ -45,11 +46,13 @@ const gather = (imports: readonly ResolvedImport[], keepSameZone: boolean): Symb
         symbol: edge.symbol,
         zones: new Set([edge.fromZone]),
         files: new Set([edge.from]),
+        valueReaders: new Set([edge.from]),
         through: new Map([[edge.symbol, new Set([edge.from])]]),
       });
     } else {
       found.zones.add(edge.fromZone);
       found.files.add(edge.from);
+      found.valueReaders.add(edge.from);
       alsoRead(found, edge.symbol, edge.from);
     }
   }
@@ -117,7 +120,7 @@ const alsoThroughTypes = (
   return reaches;
 };
 
-export const acrossZones = (project: Project): readonly SymbolReach[] => {
+const acrossZones = (project: Project): readonly SymbolReach[] => {
   const isTypeRead = readsOnlyAType(project);
   const valueReads = project.imports().filter((edge) => !isTypeRead(edge));
 
@@ -127,6 +130,41 @@ export const acrossZones = (project: Project): readonly SymbolReach[] => {
 export const everyConsumer = (imports: readonly ResolvedImport[]): SymbolReach[] => gather(imports, true);
 
 export type UnitOf = (declaredIn: string, reader: string) => string;
+
+export interface Counted {
+  readonly reach: SymbolReach;
+  readonly units: ReadonlySet<string>;
+  readonly valueUnits: ReadonlySet<string>;
+}
+
+export const countedIn = (
+  project: Project,
+  roles: ReadonlySet<string>,
+  unitOf: UnitOf,
+): readonly Counted[] =>
+  acrossZones(project)
+    .map((reach) => {
+      const unitsOf = (files: ReadonlySet<string>): ReadonlySet<string> =>
+        new Set(
+          [...files]
+            .filter((file) => !roles.has(project.zoneOf(file) ?? ""))
+            .map((file) => unitOf(reach.declaredIn, file)),
+        );
+      return { reach, units: unitsOf(reach.files), valueUnits: unitsOf(reach.valueReaders) };
+    })
+    .filter(({ valueUnits }) => valueUnits.size > 0);
+
+export const zonesReadByOne = (counted: readonly Counted[]): ReadonlySet<string> => {
+  const readers = new Map<string, Set<string>>();
+
+  for (const { reach, valueUnits } of counted) {
+    const known = readers.get(reach.declaredZone) ?? new Set<string>();
+    for (const unit of valueUnits) known.add(unit);
+    readers.set(reach.declaredZone, known);
+  }
+
+  return new Set([...readers].filter(([, units]) => units.size === 1).map(([zone]) => zone));
+};
 
 export const unitsReadingEach = (
   project: Project,

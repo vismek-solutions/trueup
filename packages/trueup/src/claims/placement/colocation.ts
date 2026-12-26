@@ -1,35 +1,43 @@
-import type { Project } from "../../project/model.ts";
+import type { Project, ResolvedImport } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
 import type { ZoneDefinition } from "../../zones/model.ts";
+import type { BoundaryRule } from "../boundary.ts";
 import { partReader } from "../isolation/groups.ts";
 import { apartReader, type IsolationRule } from "../isolation/siblings.ts";
 import type { Claim } from "../model.ts";
 import { type Reading, type Reported, consumerOf, isKeptApart, listed } from "./consumer.ts";
-import { type UnitOf, acrossZones, alsoReadAtHome, unitsReadingEach } from "./reach.ts";
+import { type UnitOf, alsoReadAtHome, countedIn, unitsReadingEach, zonesReadByOne } from "./reach.ts";
 import { type PlacementShape, placementGuidance } from "./remedies.ts";
+import { type WalledFrom, importsMovedWith, importsOf, refusalReader, wallReader } from "./walls.ts";
 
 interface Counting {
   readonly roles: ReadonlySet<string>;
   readonly shared: ReadonlySet<string>;
   readonly unitOf: UnitOf;
+  readonly walledFrom: WalledFrom;
 }
 
-const reportedIn = (project: Project, { roles, shared, unitOf }: Counting): readonly Reported[] => {
+const reportedIn = (project: Project, counting: Counting): readonly Reported[] => {
+  const { roles, shared, walledFrom } = counting;
   const home = alsoReadAtHome(project);
+  const counted = countedIn(project, roles, counting.unitOf);
+  const readByOne = zonesReadByOne(counted);
 
-  return acrossZones(project).flatMap((reach) => {
+  return counted.flatMap(({ reach, units }) => {
     const owners = [...reach.zones].filter((zone) => !roles.has(zone));
     const only = owners[0];
     if (owners.length !== 1 || only === undefined) return [];
 
-    const counted = [...reach.files].filter((file) => !roles.has(project.zoneOf(file) ?? ""));
-    const units = new Set(counted.map((file) => unitOf(reach.declaredIn, file)));
     const unit = [...units][0];
     if (units.size !== 1 || unit === undefined) return [];
 
+    const { declaredZone } = reach;
+    const partwise = shared.has(declaredZone);
+    if (partwise && readByOne.has(declaredZone) && walledFrom(declaredZone, only)) return [];
+
     const silenced = [...reach.zones].filter((zone) => roles.has(zone)).sort();
     const atHome = home.has(`${reach.declaredIn}\0${reach.symbol}`);
-    return [{ reach, owner: only, unit, partwise: shared.has(reach.declaredZone), atHome, silenced }];
+    return [{ reach, owner: only, unit, partwise, atHome, silenced }];
   });
 };
 
@@ -73,6 +81,9 @@ const uncounted = (silenced: readonly string[], project: Project): string => {
 
   return `, while ${silenced.join(", ")} read it too but wear roles, so they do not count`;
 };
+
+const readsValueFrom = (zone: string, imports: readonly ResolvedImport[]): boolean =>
+  imports.some(({ kind, declaredZone }) => kind !== "type" && declaredZone === zone);
 
 interface Placed {
   readonly findings: readonly Finding[];
@@ -129,7 +140,8 @@ const misplaced = (group: readonly Reported[], readBy: ReadonlySet<string>, read
   if (first === undefined) return { findings: [], shapes: [] };
 
   const units = new Set(group.map(({ unit }) => unit));
-  const wholeFile = units.size === 1 && readBy.size === 1 && readBy.has(first.unit);
+  const fileMoves = !reading.refusedIn(first.owner, importsOf(reading.project, first.reach.declaredIn));
+  const wholeFile = fileMoves && units.size === 1 && readBy.size === 1 && readBy.has(first.unit);
   const onlyExport = group.length === 1 && reading.project.exportsOf(first.reach.declaredIn).length === 1;
   const apart = isKeptApart(group, reading);
   const divides = apart && !group.every((entry) => isKeptApart([entry], reading));
@@ -164,21 +176,25 @@ const misplaced = (group: readonly Reported[], readBy: ReadonlySet<string>, read
   };
 };
 
-export interface SharedZones {
+export interface PlacementRules {
   readonly zones: readonly ZoneDefinition[];
+  readonly boundaries: readonly BoundaryRule[];
   readonly isolate: readonly IsolationRule[];
   readonly root: string;
 }
 
-export function colocationClaim(roleZones: readonly string[], sharing: SharedZones): Claim {
+export function colocationClaim(roleZones: readonly string[], rules: PlacementRules): Claim {
   const roles = new Set(roleZones);
-  const named = sharing.zones.filter((zone) => zone.shared === true);
+  const named = rules.zones.filter((zone) => zone.shared === true);
   const shared = new Set(named.map((zone) => zone.name));
   const partOf = partReader(
-    sharing.isolate.map(({ siblings }) => siblings),
-    sharing.root,
+    rules.isolate.map(({ siblings }) => siblings),
+    rules.root,
   );
-  const keptApartBy = apartReader(sharing.isolate, sharing.root);
+  const keptApartBy = apartReader(rules.isolate, rules.root);
+  const refusedIn = refusalReader(rules.boundaries);
+  const counted = rules.zones.map(({ name }) => name).filter((name) => !roles.has(name));
+  const walledFrom = wallReader(rules.boundaries, counted);
 
   return {
     name: "no-value-is-declared-away-from-its-only-consumer",
@@ -186,13 +202,18 @@ export function colocationClaim(roleZones: readonly string[], sharing: SharedZon
       const unitOf: UnitOf = (declaredIn, reader) =>
         shared.has(project.zoneOf(declaredIn) ?? "") ? partOf(reader) : (project.zoneOf(reader) ?? "");
       const readBy = unitsReadingEach(project, roles, unitOf);
-      const placed = byFile(reportedIn(project, { roles, shared, unitOf })).map(([file, group]) =>
-        misplaced(group, readBy.get(file) ?? new Set(), { project, unitOf, keptApartBy }),
+      const movable = reportedIn(project, { roles, shared, unitOf, walledFrom })
+        .map((entry) => ({ ...entry, moved: importsMovedWith(project, entry.reach) }))
+        .filter(({ owner, moved }) => !refusedIn(owner, moved));
+      const placed = byFile(movable).map(([file, group]) =>
+        misplaced(group, readBy.get(file) ?? new Set(), { project, unitOf, keptApartBy, refusedIn }),
       );
+      const shapes = new Set(placed.flatMap((each) => each.shapes));
+      if (movable.some(({ reach, moved }) => readsValueFrom(reach.declaredZone, moved))) shapes.add("readsOldZone");
 
       return {
         findings: placed.flatMap(({ findings }) => findings),
-        guidance: placementGuidance(new Set(placed.flatMap(({ shapes }) => shapes))),
+        guidance: placementGuidance(shapes),
       };
     },
   };

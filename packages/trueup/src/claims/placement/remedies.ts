@@ -10,6 +10,8 @@ const BRANCH = {
     "`declares <name>, used outside its zone only by ...`: the declaring zone reads it too. Check what that zone may reach before moving it, and prefer dissolving the value into the outside consumer.",
   neighbour:
     "`... and by this file as well`: another declaration here reads it. Move that declaration with it, or leave both where they are. If the zone reaches it through that neighbour, moving the pair leaves the zone crossing the boundary.",
+  readsOldZone:
+    "The moved code reads something from the zone it leaves, which can be reported next. Take that along when nothing else reads it. When only the old zone still does, give it a zone of its own.",
   partwise:
     "The consumer named is a directory or a file, because the declaring zone is `shared`. Move the declaration into that part. A second part reading it would close this.",
   typeReaders:
@@ -28,6 +30,9 @@ const ASK_FIRST =
 const SHARED_HOME =
   "A new zone for the value closes this only when two zones then read it. Use one anyway when the consumer must not own the value, such as a test harness or a downstream app, and accept the finding that stands.";
 
+const HELD_BY_LAYER =
+  "A layer that must hold such values, as a data layer holds its queries, says so with a boundary. Give the client they go through a `shared` zone of its own that the consumer may not reach. A value whose move would break a boundary is not reported.";
+
 const NOT_THE_FIX = `Not the fix:
 - Giving a zone a role so it stops counting as a consumer. A role is honest only for a zone that never owns what it uses.
 - Leaving it because a second consumer may arrive later.
@@ -37,7 +42,7 @@ export const placementGuidance = (shapes: ReadonlySet<PlacementShape>): string =
   const bullets = ORDER.filter((shape) => shapes.has(shape)).map((shape) => `- ${BRANCH[shape]}`);
   const reading = bullets.length === 0 ? [] : ["", "The finding's shape decides what moves:", ...bullets];
 
-  return [OPENING, ...reading, "", ASK_FIRST, "", SHARED_HOME, "", NOT_THE_FIX].join("\n");
+  return [OPENING, ...reading, "", ASK_FIRST, "", SHARED_HOME, "", HELD_BY_LAYER, "", NOT_THE_FIX].join("\n");
 };
 
 export const INTERNALS = `A test reaches a symbol nothing outside its own directory calls, so the test is bound to an implementation detail.

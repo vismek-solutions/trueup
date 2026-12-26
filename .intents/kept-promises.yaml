@@ -20,6 +20,9 @@ claims:
   - id: goal-changed
     says: Changing the goal of an intent that is on main ends the check with an error.
     check: test
+  - id: covers-less
+    says: An intent that covers less of the code than on main ends the check with an error, and one that covers more does not.
+    check: test
   - id: word-changed
     says: Changing what a word in a claim on main means ends the check with an error.
     check: test

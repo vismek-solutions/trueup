@@ -81,7 +81,9 @@ export type Currency = z.infer<typeof currencySchema>;
 
 The server parses its input with currencySchema, and the web only ever names Currency. Counting that type import is what keeps the check from calling the server the schema's only customer and asking you to move a file the web depends on. Currency cannot be declared anywhere currencySchema is not, so the web pins the schema where it sits.
 
-This is worth a moment, because it looks like the same evidence being trusted in one place and not the other. What makes a type edge unsafe is that it undercounts, and a count that is too low is what produces a wrong finding here. Evidence that adds a reader can only ever silence one.
+This is worth a moment, because it looks like the same evidence being trusted in one place and not the other. What makes a type edge unsafe is that it undercounts, and a count that is too low is what produces a wrong finding here. So a reader known only through a type can silence a finding and never raise one.
+
+Say your composition root is the only file that imports currencySchema, and the web names Currency. The root has a role and does not count, which leaves the web as the only reader. Nothing is reported, because the web never imports the value itself.
 
 A reader counted that way never writes the name, so the number can look wrong to anyone who searches for it. When the count holds one, the finding lists what each reader imports:
 
@@ -186,6 +188,67 @@ isolate: [{ siblings: "src/features/*", except: ["_shared"] }],
 ```
 
 A helper that only one feature reads never gets this message. The check still asks you to move it into that feature.
+
+### A layer that keeps the database to itself
+
+In many projects every query sits in a data layer, so that nothing else talks to the database. Most queries serve a single feature. The check then asks you to move each one, also when the layer is shared:
+
+```
+no-value-is-declared-away-from-its-only-consumer  3 errors
+    src/data/label.ts  declares orderLabel, used only by src/features/orders/page.ts, so the file is in the wrong directory rather than the declaration
+    src/data/orders.ts  declares ordersOf, used only by src/features/orders/page.ts, so the file is in the wrong directory rather than the declaration
+    src/data/users.ts  declares usersOf, used only by src/features/users/page.ts, so the file is in the wrong directory rather than the declaration
+```
+
+The rulebook behind that run lets the features reach the data zone, and the database client is one of its files. Nothing says that a feature may not use the client, so a move looks fine.
+
+A boundary says it. Give the client a zone of its own, and leave that zone off the list of the features:
+
+```ts
+zones: [
+  { name: "client", patterns: ["src/data/client.ts"], shared: true },
+  { name: "data", patterns: ["src/data/**"], shared: true },
+  { name: "features", patterns: ["src/features/**"] },
+],
+boundaries: [
+  { from: "features", allow: ["data"] },
+  { from: "data", allow: ["client"] },
+],
+```
+
+The client comes first, because a file belongs to the first zone that matches it. No file has to move. A query inside a feature would now cross a boundary, so the check leaves the queries where they are:
+
+```
+no-value-is-declared-away-from-its-only-consumer  1 error
+    src/data/label.ts  declares orderLabel, used only by src/features/orders/page.ts, so the file is in the wrong directory rather than the declaration
+```
+
+The label stands for a good reason. It imports nothing, so the orders feature can hold it. The same works for any layer that keeps something to itself, not only for a database.
+
+What to know before you rely on it:
+
+- **Everything that moves along counts.** The check follows the imports of the value, and those of the private code it uses in its own file.
+- **A driver from npm has no zone.** A query that imports the driver directly is still reported. Put the driver behind a client file of your own.
+- **The client zone has to be shared.** The check then counts the files that use the client. Without the mark it counts zones, and the data zone is the only one that ever uses it.
+- **The first query needs nothing extra.** While a single file imports values from the client zone, the check reports nothing in that zone. One reader says too little about where the client belongs, and your boundary already says it. A file that takes only a type from the zone is not a second reader.
+- **Table definitions fit better in the data zone.** From the second query file on, each value in the client zone is judged by itself again. A table that only one query file uses would then be reported.
+- **Rules between packages do not count.** Neither does any other boundary [anchored on the imported module](/concepts/boundaries/#two-options-on-a-boundary).
+
+Use this when the layer is a decision you stand behind. If a feature may just as well talk to the database, move its queries into it, and each feature then holds all of its own code.
+
+The database client can be the next finding after such a move, because the query that uses it has left the data zone:
+
+```
+no-value-is-declared-away-from-its-only-consumer  1 error
+    src/data/client.ts  declares run, used only by src/features/orders/query.ts, so the file is in the wrong directory rather than the declaration
+```
+
+Who else uses the client decides what to do:
+
+- **Nobody else does.** Move the client along with the query. When a second feature needs it later, move it back into the shared data zone, where two features then read it.
+- **Queries that stay in the data zone do.** Give the client a zone of its own, which both the features and the data zone may reach. It then has two customers and stays where it is.
+
+The same holds for any other code that a moved file still reads in its old zone. The advice printed with the first finding says so, before you move anything.
 
 ### Exports that exist only for a test
 

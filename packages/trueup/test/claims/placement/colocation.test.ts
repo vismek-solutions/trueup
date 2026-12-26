@@ -36,10 +36,11 @@ describe("keeping a value with its only consumer", () => {
     expect(claimIn(await runWith(zones), CLAIM)?.findings).toEqual([]);
   });
 
-  it("tells the reader when a shared package is right even though the finding stands", async () => {
-    expect(claimIn(await runWith(), CLAIM)?.guidance).toContain(
-      "Use one anyway when the consumer must not own the value",
-    );
+  it("tells the reader when a shared package or a layer behind a boundary is the right home", async () => {
+    const guidance = claimIn(await runWith(), CLAIM)?.guidance ?? "";
+
+    expect(guidance).toContain("Use one anyway when the consumer must not own the value");
+    expect(guidance).toContain("Give the client they go through a `shared` zone of its own");
   });
 
   it("tells the reader when giving a zone a role is honest", async () => {
@@ -61,6 +62,45 @@ describe("keeping a value with its only consumer", () => {
     expect(guidance).not.toContain("`... and by this file as well`");
     expect(guidance).not.toContain("reads it too but is <role>");
     expect(guidance).not.toContain("A list under the finding names what each reader imports");
+  });
+});
+
+describe("a value that reads something from the zone it is asked to leave", () => {
+  const QUERIES = fixtureAt("first-query");
+
+  const PAGE = `import { ordersOf } from "../../data/orders.ts";\nimport { searched } from "../../data/search.ts";\nexport const ordersPage = (user: string) => ordersOf(searched(user)).length;\n`;
+
+  const adviceFor = async (query: string, data = ["src/client/**", "src/data/**"]): Promise<string> => {
+    const report = await check({
+      root: QUERIES,
+      colocation: true,
+      overlay: new Map([
+        [join(QUERIES, "src/data/orders.ts"), query],
+        [join(QUERIES, "src/features/orders/page.ts"), PAGE],
+      ]),
+      zones: [
+        { name: "data", patterns: data },
+        { name: "client", patterns: ["src/client/**"] },
+        { name: "features", patterns: ["src/features/**"] },
+      ],
+    });
+    const claim = claimIn(report, CLAIM);
+    const symbols = claim?.findings.map((finding) => finding.symbols);
+    expect(symbols).toEqual(expect.arrayContaining([["ordersOf"], ["searched"]]));
+
+    return claim?.guidance ?? "";
+  };
+
+  it("is sent off with that code, unless it reads only a type there, another zone or nothing at all", async () => {
+    const advice = "The moved code reads something from the zone it leaves";
+    const running = `import { run } from "../client/run.ts";\nexport const ordersOf = (user: string) => run(user);\n`;
+    const typed = `import type { run } from "../client/run.ts";\nexport const ordersOf = (user: string, by: typeof run) => by(user);\n`;
+    const alone = "export const ordersOf = (user: string) => [user];\n";
+
+    expect(await adviceFor(running)).toContain(advice);
+    expect(await adviceFor(running, ["src/data/**"])).not.toContain(advice);
+    expect(await adviceFor(typed)).not.toContain(advice);
+    expect(await adviceFor(alone)).not.toContain(advice);
   });
 });
 
@@ -202,6 +242,10 @@ describe("what the shared fixture reports, in full", () => {
 describe("a value a foreign zone reads only through the type built from it", () => {
   it("counts that zone as a consumer, since the type cannot be declared where the value is not", async () => {
     expect((await messagesFor(CLAIM)).join()).not.toContain("shapeTheWebNames");
+  });
+
+  it("never makes that zone the only consumer of a value that only a zone with a role imports", async () => {
+    expect((await messagesFor(CLAIM)).join()).not.toContain("forTheApi");
   });
 
   it("still reports a sibling that type does not name, so the count reaches only what it is built from", async () => {
