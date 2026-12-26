@@ -327,6 +327,7 @@ The agent hears about it too. It is told to go on if you asked for the change, a
 
 - **A commit hides nothing.** The files are compared with how they stood before the command, so a change is named even when the same command commits it.
 - **Moving or deleting a whole package counts.** Its rulebook goes with the folder, and the message lists it as removed.
+- **A switch to another git branch is named.** The files may only look the way they do on that branch, so the message also says which branch git left and which one it went to.
 
 Each shell command takes a fraction of a second longer, since the guard runs once before it and once after.
 

@@ -101,12 +101,29 @@ describe("a delegated tool", () => {
     expect(found === undefined ? true : "group" in found).toBe(false);
   });
 
-  it("says which tool a finding came from, since the rules here did not produce it", async () => {
-    const report = await reportWith([reporting([finding("unused_exports", "one")])]);
+  it("says which tool a finding came from, and what that tool says to do about it", async () => {
+    const guidanceFor = async (findings: readonly RunnerFinding[]) =>
+      (await reportWith([reporting(findings)])).claims.find((entry) => entry.claim === "stub/unused")?.guidance;
+    const plain = finding("unused", "one");
+    const explained = "Read about the rule at https://stub.dev/unused";
 
-    expect(report.claims.find((entry) => entry.claim === "stub/unused_exports")?.guidance).toContain(
-      "Reported by stub",
+    expect(await guidanceFor([plain]), "nothing from the tool").toBe(
+      "Reported by stub, not by these rules. Consult stub for what it means.",
     );
+    expect(
+      await guidanceFor([
+        plain,
+        { ...plain, hint: "Remove one.", explained },
+        { ...plain, hint: "Remove two.", explained },
+        { ...plain, hint: "Remove one.", explained },
+      ]),
+      "each hint once, then where the rule is explained",
+    ).toBe(`Reported by stub, not by these rules.
+
+Do this:
+- Remove one.
+- Remove two.
+- ${explained}`);
   });
 });
 

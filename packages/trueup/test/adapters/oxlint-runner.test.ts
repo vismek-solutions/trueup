@@ -39,6 +39,18 @@ describe("reading oxlint's output", () => {
     expect(severities).toEqual(["error", "warning", "error"]);
   });
 
+  it("passes on oxlint's own help and page for a rule, and neither when it sent none", async () => {
+    const [bare, helped] = findingsOf(await runWith("ok"));
+
+    expect(helped).toMatchObject({
+      hint: "Name the type, or use unknown.",
+      explained:
+        "Read about the rule at https://oxc.rs/docs/guide/usage/linter/rules/typescript/no-explicit-any.html",
+    });
+    expect(bare).not.toHaveProperty("hint");
+    expect(bare).not.toHaveProperty("explained");
+  });
+
   it("narrows to the categories asked for, by prefix", async () => {
     const findings = findingsOf(await runWith("ok", ["eslint"]));
     expect(findings.map((finding) => finding.category)).toEqual(["eslint/max-params"]);

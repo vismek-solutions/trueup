@@ -32,6 +32,11 @@ const running = (command: string): void => {
   spawnSync("sh", ["-c", command], { cwd: PROJECT });
 };
 
+const COMMIT = "git -c user.name=t -c user.email=t@t.test commit --quiet --all --message";
+
+const startRepository = (): void =>
+  running(`git init --quiet --initial-branch=main; git add --all; ${COMMIT} first`);
+
 interface Answered {
   readonly systemMessage?: string;
   readonly additional_context?: string;
@@ -163,15 +168,41 @@ describe("a shell command that touches a protected file", () => {
   });
 
   it("[shell-changes/commit-told] shows it when the same command commits the change", async () => {
-    git(PROJECT, "init", "--quiet");
-    git(PROJECT, "add", "--all");
-    const commit = "git -c user.name=t -c user.email=t@t.test commit --quiet --all --message";
-    running(`${commit} first`);
+    startRepository();
 
-    expect(linesOf(await afterRunning(`echo '//' >> trueup.config.ts && ${commit} second`))).toEqual([
+    expect(linesOf(await afterRunning(`echo '//' >> trueup.config.ts && ${COMMIT} second`))).toEqual([
       "changed trueup.config.ts",
     ]);
     expect(git(PROJECT, "status", "--porcelain").stdout.toString(), "it was committed").toBe("");
+  });
+
+  it("says that git switched the branch in the same time, beside the files and never instead of them", async () => {
+    startRepository();
+    running(`git switch --quiet --create loose; echo loose >> CLAUDE.md; ${COMMIT} loose; git switch --quiet main`);
+    const switched = (from: string, to: string) =>
+      `Git switched from ${from} to ${to} in the same time, so this may be how the files look there.`;
+
+    const there = await afterRunning("git switch --quiet loose");
+    const agent = there.hookSpecificOutput?.additionalContext;
+    expect(linesOf(there)).toEqual(["changed CLAUDE.md"]);
+    expect(there.systemMessage).toContain(`\n\n${switched("main", "loose")}\n\n`);
+    expect(agent).toContain(`\n\n${switched("main", "loose")}\n\n`);
+    expect(agent).toContain("until they have decided");
+
+    const { systemMessage } = await afterRunning("git switch --quiet --detach main");
+    expect(systemMessage).toContain(switched("loose", "a commit on no branch"));
+
+    const own = await afterRunning(`echo x >> CLAUDE.md; ${COMMIT} own`);
+    expect(linesOf(own)).toEqual(["changed CLAUDE.md"]);
+    expect(own.systemMessage, "a commit is no switch").toBe(
+      there.systemMessage?.replace(`${switched("main", "loose")}\n\n`, ""),
+    );
+    expect(await afterRunning("git switch --quiet --create same"), "no file differs").toEqual(SILENT);
+
+    await at("PreToolUse");
+    running("rm CLAUDE.md");
+    vi.stubEnv("PATH", "");
+    expect(linesOf(await at("PostToolUse")), "git cannot be run").toEqual(["removed CLAUDE.md"]);
   });
 
   it("[shell-changes/folder-told] counts a package folder that is removed or moved", async () => {
@@ -281,6 +312,7 @@ describe("a command the guard did not see the end of", () => {
   });
 
   it("is told when an update replaced the version that saw it start", async () => {
+    startRepository();
     await at("PreToolUse");
     const [name = ""] = readdirSync(join(HOME, "tmp"));
     const { watched, states, unseen } = JSON.parse(textOf(join(HOME, "tmp", name)));
@@ -290,7 +322,9 @@ describe("a command the guard did not see the end of", () => {
     wrote(HOME, join("tmp", name), JSON.stringify({ watched: older, states, unseen }));
     running("rm CLAUDE.md");
 
-    expect(linesOf(await at("PostToolUse"))).toEqual(["removed CLAUDE.md"]);
+    const answer = await at("PostToolUse");
+    expect(linesOf(answer)).toEqual(["removed CLAUDE.md"]);
+    expect(answer.systemMessage, "older notes name no branch").not.toContain("Git switched");
   });
 });
 

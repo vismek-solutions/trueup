@@ -237,6 +237,17 @@ if (mode === "relative-paths") {
   });
 }
 
+if (mode === "beyond-lint") {
+  emit({
+    summary: summary({}),
+    diagnostics: [
+      { severity: "error", message: "The imports and exports are not sorted.", category: "assist/source/organizeImports", location: at(1, 1), advices: [] },
+      { severity: "error", message: "Duplicate private class member.", category: "syntax/correctness/noDuplicatePrivateClassMembers", location: at(1, 1), advices: [] },
+    ],
+    command: "check",
+  });
+}
+
 if (mode === "bad-severity") {
   emit({
     summary: summary({}),

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import type { Severity } from "../ports/severity.ts";
-import { absoluteIn, numberOf, objectOf, stringOf } from "./tool-output.ts";
+import { absoluteIn, numberOf, objectOf, stringOf, summarize } from "./tool-output.ts";
 import { jsonRunner, readToolJson, toolCallFrom } from "./tool-process.ts";
 
 const CODE = /^([A-Za-z-]+)\(([^)]+)\)$/;
@@ -59,12 +59,16 @@ const findingOf = (entry: unknown, root: string): RunnerFinding | null => {
   const message = stringOf(raw.message);
   if (code === null || message === null) return null;
 
+  const hint = summarize(raw.help);
+  const page = stringOf(raw.url);
   return {
     category: categoryOf(code),
     message,
     file: absoluteIn(root, stringOf(raw.filename)),
     start: offsetOf(raw),
     severity: severityOf(raw.severity),
+    ...(hint === "" ? {} : { hint }),
+    ...(page === null ? {} : { explained: `Read about the rule at ${page}` }),
   };
 };
 

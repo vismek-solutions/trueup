@@ -24,6 +24,22 @@ describe("reading biome's output", () => {
     ]);
   });
 
+  it("names the command that explains a rule, and none for what biome cannot explain", async () => {
+    const explained = async (...command: string[]) =>
+      findingsOf(await biomeRunner({ command: ["node", TOOL, ...command] }).run(ROOT)).map(
+        (finding) => finding.explained,
+      );
+    const read = (mode: string, rule: string) =>
+      `Run \`node ${TOOL} ${mode} explain ${rule}\` to read about the rule.`;
+
+    expect(await explained("ok")).toEqual([read("ok", "noDoubleEquals"), read("ok", "useConst"), undefined]);
+    const beyond = ["lint", "check", "ci"].map((subcommand) =>
+      explained("beyond-lint", subcommand, "--error-on-warnings"),
+    );
+    const sorted = [read("beyond-lint", "organizeImports"), undefined];
+    expect(await Promise.all(beyond), "without the subcommand").toEqual([sorted, sorted, sorted]);
+  });
+
   it("maps biome's severity names onto the two this tool has", async () => {
     expect(findingsOf(await runWith("ok")).map((finding) => finding.severity)).toEqual([
       "error",

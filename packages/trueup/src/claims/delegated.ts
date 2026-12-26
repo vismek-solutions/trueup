@@ -9,8 +9,14 @@ Do this:
 - Fix the command, or install the tool.
 - Or remove the runner from the config, if the project no longer uses it.`;
 
-const findingGuidance = (runner: string): string =>
-  `Reported by ${runner}, not by these rules. Consult ${runner} for what it means.`;
+const findingGuidance = (runner: string, findings: readonly RunnerFinding[]): string => {
+  const told = [...findings.map(({ hint }) => hint), ...findings.map(({ explained }) => explained)];
+  const steps = [...new Set(told)].filter((step) => step !== undefined);
+  const source = `Reported by ${runner}, not by these rules.`;
+  if (steps.length === 0) return `${source} Consult ${runner} for what it means.`;
+
+  return [source, "", "Do this:", ...steps.map((step) => `- ${step}`)].join("\n");
+};
 
 const claimNameOf = (runner: string, category: string): string => `${runner}/${category}`;
 
@@ -75,7 +81,7 @@ export function delegatedClaims(answers: readonly Answer[]): readonly ClaimResul
     .sort(([left], [right]) => (left < right ? -1 : 1))
     .map(([claim, { runner, findings }]) => ({
       claim,
-      guidance: findingGuidance(runner),
+      guidance: findingGuidance(runner, findings),
       findings: findings.map((finding) => ({
         severity: finding.severity,
         message: finding.message,

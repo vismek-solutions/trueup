@@ -27,11 +27,25 @@ const FOR_THE_AGENT = `Do this:
 - If not, tell the user what changed and let them decide whether it stays.
 - Leave the files as they are until they have decided.`;
 
-export const changesTold = (changes: readonly Change[]): { readonly user: string; readonly agent: string } => {
+export interface Branches {
+  readonly before?: string | null | undefined;
+  readonly now?: string | null | undefined;
+}
+
+const switchTold = ({ before, now }: Branches): readonly string[] => {
+  if (!before || !now || before === now) return [];
+  return [`Git switched from ${before} to ${now} in the same time, so this may be how the files look there.`];
+};
+
+export const changesTold = (
+  changes: readonly Change[],
+  branches: Branches,
+): { readonly user: string; readonly agent: string } => {
   const listed = nested(changes.map(({ how, path }) => `${how}  ${path}`).join("\n"));
+  const what = [HEADLINE, listed, ...switchTold(branches)];
   return {
-    user: [HEADLINE, listed, FOR_THE_USER].join("\n\n"),
-    agent: [CLAIM, HEADLINE, listed, FOR_THE_AGENT].join("\n\n"),
+    user: [...what, FOR_THE_USER].join("\n\n"),
+    agent: [CLAIM, ...what, FOR_THE_AGENT].join("\n\n"),
   };
 };
 

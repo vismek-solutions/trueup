@@ -200,7 +200,7 @@ describe("a layer written to serve the layer above it", () => {
 
   it("names declaring a zone shared as the move that hides a finding rather than fixing it", async () => {
     expect(claimIn(await layeredReport(false, ISLANDS), PLACEMENT)?.guidance).toContain(
-      "That is honest only for a layer written to serve the layer above it",
+      "only to silence a single helper. That is right when the whole zone is a layer written to serve",
     );
   });
 });

@@ -1,13 +1,15 @@
 import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import type { Severity } from "../ports/severity.ts";
 import { createOffsetReader, type OffsetOf } from "./source-offset.ts";
-import { absoluteIn, numberOf, objectOf, stringOf, summarize } from "./tool-output.ts";
+import { absoluteIn, explainedBy, numberOf, objectOf, stringOf, summarize } from "./tool-output.ts";
 import { jsonRunner, toolCallFrom } from "./tool-process.ts";
 
 export const DEFAULT_MAX_DIAGNOSTICS = 10_000;
 
 const SHAPE = "output was not biome's summary and diagnostics";
 const UNCHECKED = ["parse", "internalError/"];
+const RULE = /^(?:lint|assist)\/[^/]+\/([^/]+)$/;
+const SUBCOMMANDS: ReadonlySet<string> = new Set(["lint", "check", "ci"]);
 
 const SEVERITIES: Readonly<Record<string, Severity>> = {
   fatal: "error",
@@ -39,7 +41,13 @@ type Converted =
 interface ConvertInput {
   readonly root: string;
   readonly offsetOf: OffsetOf;
+  readonly program: readonly string[];
 }
+
+const programIn = (command: readonly string[]): readonly string[] => {
+  const at = command.findIndex((part) => SUBCOMMANDS.has(part));
+  return at === -1 ? command : command.slice(0, at);
+};
 
 const readPayload = (report: Record<string, unknown>): Payload => {
   const summary = objectOf(report.summary);
@@ -81,7 +89,7 @@ const startOf = (
   return path === null || line === null ? null : offsetOf(path, line, column - 1);
 };
 
-const convert = (entry: unknown, { root, offsetOf }: ConvertInput): Converted => {
+const convert = (entry: unknown, { root, offsetOf, program }: ConvertInput): Converted => {
   const raw = objectOf(entry);
   const category = raw === null ? null : stringOf(raw.category);
   if (raw === null || category === null) return { kind: "failed", reason: SHAPE };
@@ -102,6 +110,7 @@ const convert = (entry: unknown, { root, offsetOf }: ConvertInput): Converted =>
   }
 
   const message = summarize(raw.message);
+  const rule = RULE.exec(category)?.[1];
   return {
     kind: "finding",
     finding: {
@@ -110,6 +119,7 @@ const convert = (entry: unknown, { root, offsetOf }: ConvertInput): Converted =>
       file: path,
       start: startOf(location, path, offsetOf),
       severity,
+      ...(rule === undefined ? {} : { explained: explainedBy(program, rule) }),
     },
   };
 };
@@ -148,7 +158,8 @@ export function biomeRunner(options: BiomeRunnerOptions = {}): Runner {
       const reason = unusable(payload.summary, { paths, stderr: source.stderr, maxDiagnostics });
       if (reason !== null) return { kind: "failed", reason };
 
-      return collect(payload.diagnostics, { root, offsetOf: createOffsetReader(root) });
+      const program = programIn(command);
+      return collect(payload.diagnostics, { root, offsetOf: createOffsetReader(root), program });
     },
   });
 }

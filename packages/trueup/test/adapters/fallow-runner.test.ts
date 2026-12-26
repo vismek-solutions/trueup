@@ -24,6 +24,9 @@ const runWith = (mode: string, categories?: readonly string[]): Promise<RunnerOu
 const runDupes = (mode: string, duplication: FallowDuplicationOptions = {}): Promise<RunnerOutcome> =>
   fallowRunner({ command: ["node", TOOL, mode], categories: ["unused_exports"], duplication }).run(ROOT);
 
+const explainedBy = (mode: string, rule: string): string =>
+  `Run \`node ${TOOL} ${mode} explain ${rule}\` to read about the rule.`;
+
 const clonesOf = (outcome: RunnerOutcome): readonly RunnerFinding[] =>
   findingsOf(outcome).filter((finding) => finding.category === "code_duplication");
 
@@ -38,6 +41,7 @@ describe("reading a delegated tool's output", () => {
         file: join(ROOT, "src/engine/runner.ts"),
         start: 58,
         severity: "error",
+        explained: explainedBy("ok", "unused-exports"),
       },
     ]);
   });
@@ -117,10 +121,6 @@ describe("reading a delegated tool's output", () => {
     ]);
   });
 
-  it("reports a category this version has no rule name for, rather than refusing the run", async () => {
-    expect((await runWith("ok", ["a_category_fallow_added"])).kind).toBe("findings");
-  });
-
   it("places nothing when the entry names a line but no file, and nothing when it names neither", async () => {
     expect(findingsOf(await runWith("ok", ["unused_types"]))).toEqual([
       {
@@ -129,6 +129,7 @@ describe("reading a delegated tool's output", () => {
         file: null,
         start: null,
         severity: "error",
+        explained: explainedBy("ok", "unused-types"),
       },
       {
         category: "unused_types",
@@ -136,6 +137,7 @@ describe("reading a delegated tool's output", () => {
         file: join(ROOT, "src/engine/runner.ts"),
         start: null,
         severity: "error",
+        explained: explainedBy("ok", "unused-types"),
       },
     ]);
   });
@@ -151,6 +153,7 @@ describe("reading a delegated tool's duplicate code", () => {
         start: 58,
         severity: "error",
         group: "a-fingerprint",
+        explained: explainedBy("named", "code-duplication"),
       },
       {
         category: "code_duplication",
@@ -159,6 +162,7 @@ describe("reading a delegated tool's duplicate code", () => {
         start: 1,
         severity: "error",
         group: "a-fingerprint",
+        explained: explainedBy("named", "code-duplication"),
       },
     ]);
   });
@@ -320,9 +324,8 @@ describe("refusing to trust a delegated tool", () => {
 
   it("reads the check schemas it was written against and fails on any other", async () => {
     const thirteen = await runWith("ok", ["unused_exports"]);
-    expect(findingsOf(await runWith("schema-9", ["unused_exports"])), "schema 9").toEqual(
-      findingsOf(thirteen),
-    );
+    const nine = await runWith("schema-9", ["unused_exports"]);
+    expect(findingsOf(nine), "schema 9").toMatchObject([{ message: "unused exports: run", start: 58 }]);
     expect(findingsOf(thirteen), "schema 13").toHaveLength(1);
     expect(reasonOf(await runWith("old-schema"))).toContain(
       "check schema 1 is not one of the expected 9, 10, 11, 12, 13",

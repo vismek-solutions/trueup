@@ -18,9 +18,14 @@ export interface Watched {
   readonly settings: readonly string[];
 }
 
-export interface Ledger {
-  readonly watched: Watched;
+/** What stood in the project at one moment. Notes of an older version name no branch. */
+export interface Snapshot {
   readonly states: FileStates;
+  readonly branch?: string | null | undefined;
+}
+
+export interface Ledger extends Snapshot {
+  readonly watched: Watched;
   readonly unseen: "command" | "background" | null;
 }
 
