@@ -325,6 +325,93 @@ GitHub checks a pull request out as a merge commit, and its first parent is your
 
 On GitHub, a ruleset can require the job and name the few people who may merge without it.
 
+### Reading the comparison from a script
+
+A build step or another tool can read the comparison as one JSON object. Add the json flag:
+
+```sh
+npx trueup intents compare --since=origin/main --json
+```
+
+Here somebody shortened the only promise of a small project:
+
+```json
+{
+  "version": 1,
+  "compared": true,
+  "commit": "2e5929b318ee6e57ed931c5c490fd9c20941a4ab",
+  "differences": [
+    {
+      "kind": "reworded",
+      "intent": "checkout",
+      "claim": "discount-once",
+      "was": "A discount code is taken off once, however often it is entered.",
+      "now": "A discount code is taken off the price."
+    }
+  ],
+  "added": [],
+  "before": [
+    {
+      "id": "checkout",
+      "goal": "A shopper pays the price they were shown.",
+      "claims": [
+        {
+          "id": "discount-once",
+          "says": "A discount code is taken off once, however often it is entered.",
+          "check": "test"
+        }
+      ]
+    }
+  ],
+  "now": [
+    {
+      "id": "checkout",
+      "goal": "A shopper pays the price they were shown.",
+      "claims": [
+        {
+          "id": "discount-once",
+          "says": "A discount code is taken off the price.",
+          "check": "test"
+        }
+      ]
+    }
+  ]
+}
+```
+
+The lists `before` and `now` hold every promise at the two commits, also the ones that stayed the same. Each entry of `differences` has a `kind`:
+
+| kind | what it holds |
+|---|---|
+| `reworded` | the claim, with its old and its new sentence |
+| `check-changed` | the claim, with who checked it and who checks it now |
+| `removed` | the claim that is gone, with its old sentence |
+| `fewer-tests` | the claim, with the number of tests that named it and that name it now |
+| `goal-changed` | the intent, with its old and its new goal |
+| `covers-less` | the intent, with both lists of covered paths |
+| `word-changed` | the word, with both explanations, or null where it had none |
+| `settings-changed` | the Vitest settings file |
+
+The entries of `added` are of the kind `new-intent` or `new-claim`.
+
+The command still ends with an error when something differs, so your script has to read the output in that case too. It also ends with an error when it could not compare at all. Look at `compared` to tell the two apart. When it is false, the object holds the reasons and no differences:
+
+```json
+{
+  "version": 1,
+  "compared": false,
+  "problems": [
+    {
+      "file": "origin/main",
+      "says": "git finds no commit to compare with",
+      "fix": "fetch this commit and its history first, because a build server often fetches one commit only"
+    }
+  ]
+}
+```
+
+A later release can add a field or a kind. Please treat a kind your script does not know as a difference, because somebody still has to look at it. The `version` goes up only when a field goes away or gets another meaning.
+
 ### What the comparison cannot see
 
 - **Whether a changed test still asks the same.** The comparison counts the places in your code that name a claim, comments included. A test rewritten to check less goes unnoticed, so read the changed tests yourself.

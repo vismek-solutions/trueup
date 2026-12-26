@@ -137,6 +137,11 @@ A shopper sees what the basket costs.
       blocked: true,
       problems: [{ says: expect.stringContaining("reads the project through git") }],
     });
+    expect(JSON.parse(project.ask("compare", "--since=HEAD", "--json").said)).toEqual({
+      version: 1,
+      compared: false,
+      problems: [{ file: ".git", says: expect.stringContaining("through git"), fix: expect.stringContaining("git init") }],
+    });
 
     vi.stubEnv("PATH", "");
     expect(project.check()).toMatchObject({ exit: 1, said: expect.stringMatching(/could not run git: .*ENOENT\n.*fix: install git/) });

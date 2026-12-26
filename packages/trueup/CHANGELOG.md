@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `trueup intents compare` answers in JSON when you add the json flag, so a build or another tool can read the comparison. Each difference has a fixed kind, and every promise of both commits comes with it. Until now a script had to read the printed text. An answer that could not be made says so, and never looks like one without differences. The printed text and the exit codes are the same as before.
+
 ### Changed
 
 - The guard tells an agent when a new file holds a copy of a declaration that stands in another file. It let such a file through without a word, because a move looks like a copy until the old one is gone. The agent learned of the copy from the full check, or from a refusal when it edited the new file again. Now it reads which copy to delete next. You see no notice, and with the check listed under `deferAtWrite` the agent gets none either.

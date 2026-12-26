@@ -16,17 +16,19 @@ export interface ProjectFiles {
   readonly present: readonly string[];
 }
 
-export interface Difference {
-  readonly subject: string;
-  readonly says: string;
-  readonly was?: string;
-  readonly now?: string;
-}
+// scripts read these names and fields, so a changed or removed one needs a new format version
+export type Difference =
+  | Readonly<{ kind: "reworded" | "check-changed"; intent: string; claim: string; was: string; now: string }>
+  | Readonly<{ kind: "removed"; intent: string; claim: string; was: string }>
+  | Readonly<{ kind: "fewer-tests"; intent: string; claim: string; was: number; now: number }>
+  | Readonly<{ kind: "goal-changed"; intent: string; was: string; now: string }>
+  | Readonly<{ kind: "covers-less"; intent: string; was: readonly string[]; now: readonly string[] }>
+  | Readonly<{ kind: "word-changed"; word: string; was: string | null; now: string | null }>
+  | Readonly<{ kind: "settings-changed"; file: string }>;
 
-export interface Addition {
-  readonly subject: string;
-  readonly says: string;
-}
+export type Addition =
+  | Readonly<{ kind: "new-intent"; intent: string; says: string }>
+  | Readonly<{ kind: "new-claim"; intent: string; claim: string; says: string }>;
 
 export interface Compared {
   readonly differences: readonly Difference[];
@@ -38,40 +40,46 @@ interface Versions {
   readonly now: Promises;
 }
 
+interface Promised extends Omit<Claim, "id"> {
+  readonly intent: string;
+  readonly claim: string;
+}
+
 const VITEST_SETTINGS = /(?:^|\/)vite(?:st)?(?:\.[\w-]+)?\.config\.[^/]+$/;
 
-const claimsIn = ({ intents }: Promises): ReadonlyMap<string, Claim> =>
-  new Map(intents.flatMap(({ id, claims }) => claims.map((claim) => [tagOf(id, claim.id), claim] as const)));
+const claimsIn = ({ intents }: Promises): ReadonlyMap<string, Promised> =>
+  new Map(
+    intents.flatMap(({ id: intent, claims }) =>
+      claims.map(({ id: claim, ...promised }) => [tagOf(intent, claim), { intent, claim, ...promised }] as const),
+    ),
+  );
 
 const goalsIn = ({ intents }: Promises): ReadonlyMap<string, string> =>
   new Map(intents.map(({ id, goal }) => [id, goal]));
 
-const differing = (difference: Required<Difference>): readonly Difference[] =>
-  difference.was === difference.now ? [] : [difference];
+const differing = <Found extends { readonly was: unknown; readonly now: unknown }>(found: Found): readonly Found[] =>
+  found.was === found.now ? [] : [found];
 
-const fewerTests = (subject: string, { before, now }: Versions): readonly Difference[] => {
-  const had = before.namedIn.get(subject)?.length ?? 0;
-  const has = now.namedIn.get(subject)?.length ?? 0;
-  return has < had ? [{ subject, says: "fewer tests name this claim", was: `${had}`, now: `${has}` }] : [];
-};
+const claimDifferences = ({ before, now }: Versions): readonly Difference[] => {
+  const claims = claimsIn(now);
+  return [...claimsIn(before)].flatMap(([tag, { intent, claim, says, check }]): readonly Difference[] => {
+    const still = claims.get(tag);
+    if (still === undefined) return [{ kind: "removed", intent, claim, was: says }];
 
-const claimDifferences = (versions: Versions): readonly Difference[] => {
-  const claims = claimsIn(versions.now);
-  return [...claimsIn(versions.before)].flatMap(([subject, was]) => {
-    const now = claims.get(subject);
-    if (now === undefined) return [{ subject, says: "this claim is gone", was: was.says }];
+    const had = before.namedIn.get(tag)?.length ?? 0;
+    const has = now.namedIn.get(tag)?.length ?? 0;
     return [
-      ...differing({ subject, says: "this claim says something else", was: was.says, now: now.says }),
-      ...differing({ subject, says: "this claim is checked in another way", was: was.check, now: now.check }),
-      ...fewerTests(subject, versions),
+      ...differing({ kind: "reworded" as const, intent, claim, was: says, now: still.says }),
+      ...differing({ kind: "check-changed" as const, intent, claim, was: check, now: still.check }),
+      ...(has < had ? [{ kind: "fewer-tests" as const, intent, claim, was: had, now: has }] : []),
     ];
   });
 };
 
 const goalDifferences = ({ before, now }: Versions): readonly Difference[] => {
   const goals = goalsIn(now);
-  return [...goalsIn(before)].flatMap(([subject, was]) =>
-    differing({ subject, says: "the goal says something else", was, now: goals.get(subject) ?? was }),
+  return [...goalsIn(before)].flatMap(([intent, was]) =>
+    differing({ kind: "goal-changed" as const, intent, was, now: goals.get(intent) ?? was }),
   );
 };
 
@@ -85,14 +93,12 @@ const coverDifferences = ({ before, now }: Versions, present: readonly string[])
     const still = coveredNow.get(id) ?? covers;
     const held = covering(covers);
     const holds = covering(still);
-    if (!files.some((file) => held(file) && !holds(file))) return [];
-
-    const says = "this intent covers less of the code";
-    return [{ subject: id, says, was: covers.join(", "), now: still.join(", ") }];
+    const coversLess = files.some((file) => held(file) && !holds(file));
+    return coversLess ? [{ kind: "covers-less" as const, intent: id, was: covers, now: still }] : [];
   });
 };
 
-const meaningsIn = (claims: readonly Claim[], terms: readonly Term[]): ReadonlyMap<string, string> =>
+const meaningsIn = (claims: readonly Promised[], terms: readonly Term[]): ReadonlyMap<string, string> =>
   new Map(claims.flatMap(({ says }) => termsIn(says, terms)).map(({ name, means }) => [name, means]));
 
 const wordDifferences = ({ before, now }: Versions): readonly Difference[] => {
@@ -101,12 +107,7 @@ const wordDifferences = ({ before, now }: Versions): readonly Difference[] => {
   const has = meaningsIn(claims, now.terms);
 
   return [...new Set([...had.keys(), ...has.keys()])].flatMap((word) =>
-    differing({
-      subject: `the word "${word}"`,
-      says: "this word in a claim means something else",
-      was: had.get(word) ?? "not explained",
-      now: has.get(word) ?? "not explained",
-    }),
+    differing({ kind: "word-changed" as const, word, was: had.get(word) ?? null, now: has.get(word) ?? null }),
   );
 };
 
@@ -114,8 +115,12 @@ const additions = ({ before, now }: Versions): readonly Addition[] => {
   const goals = goalsIn(before);
   const claims = claimsIn(before);
   return [
-    ...[...goalsIn(now)].filter(([id]) => !goals.has(id)).map(([subject, says]) => ({ subject, says })),
-    ...[...claimsIn(now)].filter(([tag]) => !claims.has(tag)).map(([subject, { says }]) => ({ subject, says })),
+    ...[...goalsIn(now)]
+      .filter(([intent]) => !goals.has(intent))
+      .map(([intent, says]) => ({ kind: "new-intent" as const, intent, says })),
+    ...[...claimsIn(now)]
+      .filter(([tag]) => !claims.has(tag))
+      .map(([, { intent, claim, says }]) => ({ kind: "new-claim" as const, intent, claim, says })),
   ];
 };
 
@@ -128,7 +133,7 @@ export const comparePromises = (before: Promises, now: Promises, files: ProjectF
       ...coverDifferences(versions, files.present),
       ...claimDifferences(versions),
       ...wordDifferences(versions),
-      ...settings.map((subject) => ({ subject, says: "the Vitest settings are not the same" })),
+      ...settings.map((file) => ({ kind: "settings-changed" as const, file })),
     ],
     added: additions(versions),
   };
