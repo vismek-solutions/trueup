@@ -10,6 +10,8 @@ const BRANCH = {
     "`declares <name>, used outside its zone only by ...`: the declaring zone reads it too. Check what that zone may reach before moving it, and prefer dissolving the value into the outside consumer.",
   neighbour:
     "`... and by this file as well`: another declaration here reads it. Move that declaration with it, or leave both where they are. If the zone reaches it through that neighbour, moving the pair leaves the zone crossing the boundary.",
+  readsOldZone:
+    "The moved code reads something from the zone it leaves, which can be reported next. Take that along when nothing else reads it. When only the old zone still does, give it a zone of its own.",
   partwise:
     "The consumer named is a directory or a file, because the declaring zone is `shared`. Move the declaration into that part. A second part reading it would close this.",
   typeReaders:

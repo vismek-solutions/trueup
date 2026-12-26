@@ -236,6 +236,20 @@ What to know before you rely on it:
 
 Use this when the layer is a decision you stand behind. If a feature may just as well talk to the database, move its queries into it, and each feature then holds all of its own code.
 
+The database client can be the next finding after such a move, because the query that uses it has left the data zone:
+
+```
+no-value-is-declared-away-from-its-only-consumer  1 error
+    src/data/client.ts  declares run, used only by src/features/orders/query.ts, so the file is in the wrong directory rather than the declaration
+```
+
+Who else uses the client decides what to do:
+
+- **Nobody else does.** Move the client along with the query. When a second feature needs it later, move it back into the shared data zone, where two features then read it.
+- **Queries that stay in the data zone do.** Give the client a zone of its own, which both the features and the data zone may reach. It then has two customers and stays where it is.
+
+The same holds for any other code that a moved file still reads in its old zone. The advice printed with the first finding says so, before you move anything.
+
 ### Exports that exist only for a test
 
 This second check needs two things: the colocation switch above, and at least one zone carrying the tests role. Once the tool knows which files are tests, it can turn the question around.

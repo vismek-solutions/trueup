@@ -65,6 +65,45 @@ describe("keeping a value with its only consumer", () => {
   });
 });
 
+describe("a value that reads something from the zone it is asked to leave", () => {
+  const QUERIES = fixtureAt("first-query");
+
+  const PAGE = `import { ordersOf } from "../../data/orders.ts";\nimport { searched } from "../../data/search.ts";\nexport const ordersPage = (user: string) => ordersOf(searched(user)).length;\n`;
+
+  const adviceFor = async (query: string, data = ["src/client/**", "src/data/**"]): Promise<string> => {
+    const report = await check({
+      root: QUERIES,
+      colocation: true,
+      overlay: new Map([
+        [join(QUERIES, "src/data/orders.ts"), query],
+        [join(QUERIES, "src/features/orders/page.ts"), PAGE],
+      ]),
+      zones: [
+        { name: "data", patterns: data },
+        { name: "client", patterns: ["src/client/**"] },
+        { name: "features", patterns: ["src/features/**"] },
+      ],
+    });
+    const claim = claimIn(report, CLAIM);
+    const symbols = claim?.findings.map((finding) => finding.symbols);
+    expect(symbols).toEqual(expect.arrayContaining([["ordersOf"], ["searched"]]));
+
+    return claim?.guidance ?? "";
+  };
+
+  it("is sent off with that code, unless it reads only a type there, another zone or nothing at all", async () => {
+    const advice = "The moved code reads something from the zone it leaves";
+    const running = `import { run } from "../client/run.ts";\nexport const ordersOf = (user: string) => run(user);\n`;
+    const typed = `import type { run } from "../client/run.ts";\nexport const ordersOf = (user: string, by: typeof run) => by(user);\n`;
+    const alone = "export const ordersOf = (user: string) => [user];\n";
+
+    expect(await adviceFor(running)).toContain(advice);
+    expect(await adviceFor(running, ["src/data/**"])).not.toContain(advice);
+    expect(await adviceFor(typed)).not.toContain(advice);
+    expect(await adviceFor(alone)).not.toContain(advice);
+  });
+});
+
 const SHARED = fixtureAt("colocated");
 const TEST_ONLY = "no-export-exists-only-for-a-test";
 
