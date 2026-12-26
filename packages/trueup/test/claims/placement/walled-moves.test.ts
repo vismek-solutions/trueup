@@ -29,6 +29,7 @@ const misplaced = `${by}, so the file is in the wrong directory rather than the 
 
 const free = [
   `src/data/label.ts declares orderLabel, ${misplaced}`,
+  `src/data/late.ts declares lateLabel, ${by}`,
   `src/data/rates.ts declares vatOn, ${by}`,
   `src/data/summary.ts declares firstSummaryOf, ${by}`,
   `src/data/totals.ts declares euro, ${by}`,
@@ -49,6 +50,7 @@ describe("a value whose only consumer may not reach what the value is built on",
   it("is reported when no boundary holds the consumer, or only one between packages does", async () => {
     const everything = [
       `src/data/label.ts declares orderLabel, ${misplaced}`,
+      `src/data/late.ts declares 2 exports, all ${misplaced}s`,
       `src/data/orders.ts declares ordersOf, ${misplaced}`,
       `src/data/rates.ts declares vatOn, ${misplaced}`,
       `src/data/shape.ts declares idOf, ${misplaced}`,

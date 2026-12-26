@@ -51,6 +51,12 @@ const foreignTo =(project: Project, home: string, zones: readonly (string | null
     ),
   );
 
+const isTypeAlone = (project: Project, file: string, name: string): boolean => {
+  const kinds = new Set(project.declarationsIn(file).flatMap((span) => (span.name === name ? [span.kind] : [])));
+
+  return kinds.has("type") && !kinds.has("value");
+};
+
 interface Landing {
   readonly file: string;
   readonly from: string | null;
@@ -70,6 +76,7 @@ const openedBy = (
       const { symbol, declaredIn, declaredZone } = edge;
       if (symbol === null || declaredIn === null || declaredZone === null) return [];
       if (declaredZone === to || declaredIn === file) return [];
+      if (edge.kind === "type" || isTypeAlone(project, declaredIn, symbol)) return [];
 
       const readers = every.filter((other) => other.declaredIn === declaredIn && other.symbol === symbol);
       const stays = kept.has(edge.local) ? [from] : [];

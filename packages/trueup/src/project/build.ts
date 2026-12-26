@@ -87,7 +87,7 @@ export function buildProject(input: BuildProjectInput): Project {
         .map((mention) => mention.text),
     );
 
-    return imported.filter((edge) => edge.from === file && locals.has(edge.local));
+    return imported.filter((edge) => edge.from === file && (locals.has(edge.local) || held(edge.at)));
   };
 
   return {

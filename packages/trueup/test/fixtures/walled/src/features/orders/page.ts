@@ -1,4 +1,5 @@
 import { orderLabel } from "../../data/label.ts";
+import { lateLabel, lateOf } from "../../data/late.ts";
 import { ordersOf } from "../../data/orders.ts";
 import { vatOn } from "../../data/rates.ts";
 import { idOf } from "../../data/shape.ts";
@@ -15,3 +16,5 @@ export const page = (user: string) => [
   euro(vatOn(totalOf(user))),
   percent(totalOf(user)),
 ];
+
+export const latePage = async (user: string) => (await lateOf(user)).map(({ id }) => lateLabel(id));
