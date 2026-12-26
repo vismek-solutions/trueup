@@ -305,7 +305,10 @@ Give the command a job of its own, so that a red result always means the same th
 ```yaml
 # .github/workflows/promises.yml
 name: promises
-on: pull_request
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
 
 jobs:
   compare:
@@ -313,15 +316,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci
-      - run: npx trueup intents compare --since=HEAD^1
+      - run: npx trueup intents compare --since=origin/main
 ```
 
-GitHub checks a pull request out as a merge commit, and its first parent is your main branch. A depth of 2 brings that parent along. On another build server, fetch the main branch with its history and name it instead.
+Three lines make sure that no change slips past:
+
+- **The command names your main branch.** A pull request can build on another open one. A comparison with that other one would not show a promise that was changed there.
+- **The job also runs on the type `edited`.** GitHub sends it when somebody gives a pull request another target, and leaves it out unless you ask for it. A green result for the old target would otherwise still count for main.
+- **A depth of 0 fetches the whole history.** The command looks for the commit where your work left main. On another build server, fetch main with its history too.
 
 The command fails when it cannot tell which version to compare with, and says what to do:
 
