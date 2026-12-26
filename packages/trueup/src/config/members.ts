@@ -147,12 +147,26 @@ export const rulesOf = (members: readonly Member[], root: string): readonly Scop
     }));
   });
 
-export const directoryLimitsOf = (members: readonly Member[], root: string): readonly DirectoryLimit[] =>
-  members.flatMap((member) =>
-    member.config.maxFilesPerDirectory === undefined
-      ? []
-      : [{ within: join(root, member.directory), max: member.config.maxFilesPerDirectory }],
+const directoryLimitOf = (member: Member, members: readonly Member[], ofRoot: number): number | undefined => {
+  const own = member.config.maxFilesPerDirectory;
+  if (own !== undefined) return own;
+
+  const liesInALimitedOne = members.some(
+    (outer) =>
+      outer.config.maxFilesPerDirectory !== undefined && member.directory.startsWith(`${outer.directory}/`),
   );
+  return liesInALimitedOne ? ofRoot : undefined;
+};
+
+export const directoryLimitsOf = (
+  members: readonly Member[],
+  root: string,
+  ofRoot: number = Number.POSITIVE_INFINITY,
+): readonly DirectoryLimit[] =>
+  members.flatMap((member) => {
+    const max = directoryLimitOf(member, members, ofRoot);
+    return max === undefined ? [] : [{ within: join(root, member.directory), max }];
+  });
 
 export const assertReachable = (members: readonly Member[]): void => {
   const declared = new Set(members.map((member) => member.name));

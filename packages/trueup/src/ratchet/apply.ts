@@ -81,6 +81,33 @@ export function acceptanceOf({ next, previous, report }: ComparedBaselines): Acc
   };
 }
 
+export interface Edited {
+  readonly report: Report;
+  readonly before: Report;
+  readonly root: string;
+}
+
+const wordForWord = keying(new Set());
+
+export function markingWhatStood({ report, before, root }: Edited, mark: string): Report {
+  const entries = before.claims.flatMap((claim) =>
+    claim.findings.map((finding) => entryOf(claim.claim, finding, root)),
+  );
+  const stood = countedBy(wordForWord, entries);
+
+  return {
+    ...report,
+    claims: report.claims.map((claim) => ({
+      ...claim,
+      findings: claim.findings.map((finding) =>
+        takenFrom(stood, wordForWord(entryOf(claim.claim, finding, root)))
+          ? { ...finding, message: `${mark}${finding.message}` }
+          : finding,
+      ),
+    })),
+  };
+}
+
 const stillReporting = (claims: readonly ClaimResult[], root: string): ReadonlySet<string> => {
   const open = new Set<string>();
 

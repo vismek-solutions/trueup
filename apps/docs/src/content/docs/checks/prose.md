@@ -12,9 +12,7 @@ claims:
   - every-text-pattern-matches-a-file
 ---
 
-An agent writes your guides as well as your code. The code has this tool watching it. The prose has a style guide somebody wrote once, and nothing that reads it.
-
-These claims read the markdown in your project and hold it to rules you declare. They run in the same pass as every other check, and the write time guard refuses an edit that breaks one.
+An agent writes your guides as well as your code. These checks read the markdown in your project and hold it to rules you declare.
 
 Here is a page an agent has just written:
 
@@ -26,9 +24,7 @@ Install the tool and run it — it reads your config and tells you what is wrong
 The report names the claim, the file and the position, and then it prints the guidance that belongs to that claim so you do not have to go and look the meaning up somewhere else.
 ```
 
-Two things are wrong with it, and neither is a matter of taste. The dash stands in for a mark the writer never chose, so a reader cannot tell whether a full stop or a colon was meant. The second sentence carries two ideas at once.
-
-You say so in the config. The files key names the markdown to read, and every other key turns on one claim:
+The dash stands in for a mark the writer never chose, and the second sentence carries two ideas at once. You say so in the config. The files key names the markdown to read, and each key after it turns on a check:
 
 ```ts
 text: {
@@ -65,144 +61,6 @@ no-passage-runs-past-its-limit              1 error
     Not the fix: raising the limit.
 ```
 
-## What gets read
-
-Only the prose. A fenced code block, a table, a blockquote and the frontmatter at the top of a page are all passed over. A command you quote is never judged as a sentence.
-
-Inside a paragraph, three things are blanked before any claim looks: an inline code span, the target half of a link, and a bare URL. The label of a link is prose and stays. That is why a banned word in a code sample costs you nothing, and the same word in a sentence beside it is reported.
-
-Headings and list items are read as passages of their own. A heading is one passage without its hashes, and a list item is one passage without its bullet.
-
-## A pattern that matches nothing
-
-A folder gets renamed, or the include setting leaves it out, and from then on there is no page to read. Every rule you switched on would pass without having looked at anything. So a pattern that matches no file is an error of its own.
-
-Here the guides sit in a docs folder, while include names only the code:
-
-```ts
-include: ["src"],
-text: { files: ["docs/**/*.md"], marks: ["—"] },
-```
-
-The run says that nothing was read, whatever the pages hold:
-
-```
-every-text-pattern-matches-a-file           1 error
-    the pattern docs/**/*.md under text.files matches no file this check reads
-    ────────
-    A pattern in the text settings matches nothing, so the text rules pass without reading what it
-    names.
-
-    Do this:
-    - Write the pattern from the project root, such as docs/**/*.md.
-    - Check that include covers the folder, since a file outside it is never read.
-    - Name pages under files, and modules of code under strings.
-    - Or delete the pattern.
-```
-
-The fix here is to add docs to include, or to leave include out so the whole project is read. Please do not delete the pattern while the pages are still there. The error goes away, and the pages stay unread.
-
-## Leaving a folder out
-
-Some pages are not ready for these rules, a folder of drafts for example. Two patterns together read everything in docs but that folder:
-
-```ts
-text: { files: ["docs/*.md", "docs/!(drafts)/**/*.md"], marks: ["—"] },
-```
-
-The first one reads the pages that sit directly in docs. The second reads every folder below it except drafts, because the exclamation mark stands in front of a group in round brackets.
-
-Please keep the mark away from the front of a whole pattern. There it stands for every other file in the project, so your list would grow instead of shrinking. Beside other patterns the check refuses it, under files and under strings:
-
-```
-the rulebook was found but could not be read, so nothing was checked
-  /home/you/shop/trueup.config.ts lists `!docs/drafts/**` in text.files. The exclamation mark turns a pattern around, so it would read every other file. To leave a folder out, put the mark in front of a group, as in `docs/!(drafts)/**/*.md`.
-  Until it loads, every rule it declares is off, and no run will say so.
-```
-
-## The comments in your code
-
-An agent writes comments as well as pages, and nobody reads a comment until something has already gone wrong. One key puts the claims you switched on over the comments in the code this tool already parses:
-
-```ts
-text: {
-  files: ["docs/**/*.md"],
-  comments: true,
-  marks: ["—"],
-  words: [{ word: "leverage", instead: "use" }],
-}
-```
-
-A comment then reports the way a page does:
-
-```
-no-prose-uses-a-banned-mark                 1 error
-    src/cart.ts:1:30  uses "—" where a full stop, a comma, a colon or a joining word would do
-
-no-prose-uses-a-banned-word                 1 error
-    src/cart.ts:1:4  uses "leverage" where "use" would do
-```
-
-The position names the word rather than the marker opening the comment, so a report points at where the prose starts. A parser finds the comments rather than a search for slashes, so a marker standing inside a string costs you nothing.
-
-Each comment is read on its own. Two comment lines in a row are two passages rather than one, because prose does not flow across a marker the way it wraps inside a paragraph. The cost is that a sentence you spread over two comment lines is counted in halves, so a long one can pass. The gain is that a block of short lines with no full stops is not read as one enormous sentence.
-
-## The prose inside your code
-
-An error message and a piece of guidance are read by a person, and they live in strings rather than pages. Name the modules holding them:
-
-```ts
-text: {
-  files: ["docs/**/*.md"],
-  strings: ["src/messages/**"],
-  marks: ["—"],
-  words: [{ word: "leverage", instead: "use" }],
-}
-```
-
-A finding then names the file and the position the string sits at:
-
-```
-no-prose-uses-a-banned-mark                 1 error
-    src/messages.ts:1:48  uses "—" where a full stop, a comma, a colon or a joining word would do
-
-no-prose-uses-a-banned-word                 1 error
-    src/messages.ts:1:22  uses "leverage" where "use" would do
-
-no-prose-is-assembled-from-parts            1 error
-    src/messages.ts:3:22  builds a passage from parts, where one whole string would read as the text it is
-```
-
-Name the modules rather than the whole tree. A string holding a path, a glob or a class name is passed over already, and so is anything under four words. The layout of your own output reads as prose by every other measure, though, and you probably do not want a separator judged as punctuation.
-
-That test goes by character. A string holding any one of these is passed over whole, so a sentence that names a variable with an underscore goes unread:
-
-```
-/ \ * { } < > = | $ _ @ # ` [ ]
-```
-
-### A passage belongs in one string
-
-The last claim above is what makes the others trustworthy. A passage built from parts and joined when the code runs looks like this:
-
-```ts
-const said = [
-  "The report names the file it found the problem in.",
-  "",
-  "It names the claim as well.",
-].join("\n");
-```
-
-Nothing can read that as the text a person sees, because the separator is a value the code supplies. The empty piece is a blank line only once it is joined. Judging the pieces one at a time gives the wrong sentence count and loses the list. Write it whole instead:
-
-```ts
-const said = `The report names the file it found the problem in.
-
-It names the claim as well.`;
-```
-
-A template carrying a value is fine and stays readable, since the value is blanked and the sentence around it is judged. This claim is about a paragraph split into pieces rather than about interpolation. Pieces written as templates are still pieces, so a list of templates joined together is reported like a list of plain strings.
-
 ## The claims
 
 | claim | what it says | key |
@@ -216,35 +74,22 @@ A template carrying a value is fine and stays readable, since the value is blank
 | `no-prose-is-assembled-from-parts` | no passage is built from pieces joined when the code runs | `strings` |
 | `every-text-pattern-matches-a-file` | no pattern under `files` or `strings` is dead | on with `text` itself |
 
-All but the section claim are exact, so they fail the run and the write time guard refuses the edit. Nothing there rests on a threshold tuned until it went quiet. A dead pattern fails the run and refuses no edit, because the error is about your config rather than about a page.
-
-The section claim is different in kind. Every other claim names something the text must not contain, so it can only speak once the words exist. This one says what a section must carry, which is a requirement an agent can meet while writing rather than after. It warns and never refuses an edit, because a section can genuinely have nothing to show.
+The section claim only warns, because a section can genuinely have nothing to show. Every other claim fails the run, and [the guard](/agents/guard/) refuses an edit that breaks one. A dead pattern is the exception. It fails the run and refuses no edit, because the mistake is in your config rather than in a page.
 
 ## Fixing one
 
-For a mark, split the sentence where the dash stands, or put there the mark the sentence actually needed. Please do not swap the em dash for a shorter one. Every mark in your list is off, and the narrower dash reads the same way to somebody who has to guess what it meant.
+- **A banned mark.** Split the sentence where the dash stands, or write the mark it needed. A shorter dash leaves the reader with the same guess.
+- **A long sentence.** Cut what it does not need. If you split it, keep the joining word, so the reader still sees how the halves belong together.
+- **A long paragraph.** Break it where the subject changes, or turn the extra sentences into a list.
+- **A phrase in inline code.** Take the backticks off. Inline code is for a path, a command or a symbol, which a terminal can make clickable.
+- **A link that says nothing.** Put the destination in the words themselves: the page, the command or the setting. A screen reader can list the links of a page without the sentences around them.
+- **A section with nothing to look at.** Show the thing it is about, such as the setting or the report. A block that repeats the sentence beside it clears the warning and helps nobody.
 
-For a long sentence, cut it at the joining word and give each half a full stop. For a long paragraph, break it where the subject changes, or turn the extra sentences into a list. Raising the number until the page passes is the one fix that leaves you worse off, because the number is the only thing forcing the split.
-
-For a phrase in inline code, take the backticks off and let the words sit in the sentence. Inline code earns its place when a terminal can make the thing clickable, which is true of a path, a command and a symbol, and false of a sentence.
-
-For a link, put the destination in the words themselves: the page, the command or the setting it explains. A screen reader can list a page's links out of context, so text like here or this page leads nowhere. Writing click here to read about seams does not help, because the sentence around the link is not read out with it.
-
-For a section with nothing to look at, show the thing it is about. A section explaining what a zone is can carry one:
-
-```ts
-zones: [{ name: "engine", patterns: ["src/engine/**"] }]
-```
-
-A block that repeats the sentence beside it clears the warning and helps nobody, which is why this claim never refuses an edit.
-
-Better than fixing one is not writing it. The [session start block](/agents/instructions/) names the files held and every limit in force, so an agent reads the numbers before its first draft rather than meeting them in a refusal.
+Please do not raise a limit until the page passes. The number is the only thing that asks for the split.
 
 ## Setting a limit you can defend
 
-No study establishes a sentence length. The 20 and 25 words in the technical writing standards cite nothing. The 25 in the GOV.UK guide traces back through its own blog to a magazine article. A number copied from a style guide is a number with nothing behind it.
-
-Take it from your own writing instead:
+Take the number from your own writing:
 
 ```sh
 npx trueup text calibrate
@@ -273,19 +118,21 @@ A limit taken from a percentile of your own writing is one you can defend.
 No study establishes a length threshold, so a number from a style guide has nothing behind it.
 ```
 
-The first line under each metric is where you are now. The second is what each percentile would cost you. Reading the example, a cap of 30 reports nothing today, tightening it to 25 would report 122 sentences, and 29 would report 18.
+The first line under each metric is where you are now. The second is what each percentile would cost you. Here a cap of 30 words reports nothing, and tightening it to 25 would report 122 sentences.
 
-A metric reading nothing measured is one whose check is switched on with nothing to look at. That is worth seeing, because the alternative is a check you believe is working.
+### A metric that shows 0 measured
+
+Its check is switched on and has nothing to look at. Look at the patterns under files, or you will believe in a check that reads nothing.
 
 ## When to turn it on
 
-Turn it on when a guide in your repo is something a reader outside your team will see, and an agent is one of the people writing it. A README, a changelog and a documentation site all qualify. Notes nobody reads twice do not.
+Turn it on when readers outside your team will see a guide in your repository, and an agent is one of its writers. A README, a changelog and a documentation site all qualify. Notes nobody reads twice do not.
 
-Start with marks and words. Both are exact, both are cheap to fix, and neither has an argument in it. A repo that already writes this way reports nothing on the first run, which is what you want from a rule that holds a line rather than opening a project.
+Start with marks and words, which are exact and cheap to fix. Add the length limits next, and expect a backlog. The ninety fifth percentile of your own sentences is a good place to start. [Record what stands in the baseline](/agents/baseline/), and let the number hold from there.
 
-Add the length limits next, and expect a backlog. No study establishes a length threshold, so take the number from your own writing rather than from a style guide. The ninety fifth percentile of your sentences is a defensible place to start. Record what stands in the baseline and let the number hold from there.
+### The word list
 
-The word list takes the plainer word beside the one it replaces, so the finding can say what to write instead:
+The list takes the plainer word beside the one it replaces, so the finding can say what to write instead:
 
 ```ts
 words: [
@@ -296,4 +143,140 @@ words: [
 
 A word is found in any letter case, and only where it stands on its own. Accented letters count as letters, so a ban on pr leaves the Slovak word príliš alone. An abbreviation is written with its full stops, as in e.g. or etc. An entry may be a phrase of several words, which is found over a line break too.
 
-One caution on inline code. The check reports a run of plain lowercase words past the limit, and it counts a token carrying a slash, a dot or a dash as code rather than prose. A command of five or more plain words with no flag and no path would be reported. Raise the limit or leave that claim off if you write many of those.
+### Commands in inline code
+
+The inline code check counts plain lowercase words. A slash, a dot or a dash marks a word as code, so most commands pass. A command made only of plain words is reported once it is longer than your limit. If you write many of those, raise the limit or leave that key out.
+
+## What gets read
+
+The patterns under files name your pages, and only the prose in them is judged. A fenced code block, a table, a blockquote and the frontmatter are passed over.
+
+Two more keys widen what is read. One adds [the comments in your code](#the-comments-in-your-code), and the other adds [the prose inside your code](#the-prose-inside-your-code).
+
+### Inside a paragraph
+
+Three things are blanked before any claim looks: an inline code span, the target half of a link, and a bare URL. The label of a link is prose and stays. So a banned word in a code sample costs you nothing, and the same word in the sentence beside it is reported.
+
+A heading is one passage without its hashes, and a list item is one passage without its bullet.
+
+### A pattern that matches nothing
+
+A folder gets renamed, or the include setting leaves it out, and from then on there is no page to read. Every rule you switched on would pass without having looked at anything. So a pattern that matches no file is an error of its own.
+
+Here the guides sit in a docs folder, while include names only the code:
+
+```ts
+include: ["src"],
+text: { files: ["docs/**/*.md"], marks: ["—"] },
+```
+
+The run says that nothing was read, whatever the pages hold:
+
+```
+every-text-pattern-matches-a-file           1 error
+    the pattern docs/**/*.md under text.files matches no file this check reads
+    ────────
+    A pattern in the text settings matches nothing, so the text rules pass without reading what it
+    names.
+
+    Do this:
+    - Write the pattern from the project root, such as docs/**/*.md.
+    - Check that include covers the folder, since a file outside it is never read.
+    - Name pages under files, and modules of code under strings.
+    - Or delete the pattern.
+```
+
+The fix here is to add docs to include, or to leave include out so the whole project is read. Please do not delete the pattern while the pages are still there. The error goes away, and the pages stay unread.
+
+### Leaving a folder out
+
+Some pages are not ready for these rules, a folder of drafts for example. Two patterns together read everything in docs but that folder:
+
+```ts
+text: { files: ["docs/*.md", "docs/!(drafts)/**/*.md"], marks: ["—"] },
+```
+
+The first one reads the pages that sit directly in docs. The second reads every folder inside it except drafts, because the exclamation mark stands in front of a group in round brackets. Beside other patterns, a mark [in front of a whole pattern](/concepts/zones/#leaving-files-out-of-a-zone) is refused.
+
+### The comments in your code
+
+An agent writes comments as well as pages, and nobody reads a comment until something has already gone wrong. One key puts the claims you switched on over the comments in the code this tool already parses:
+
+```ts
+text: {
+  files: ["docs/**/*.md"],
+  comments: true,
+  marks: ["—"],
+  words: [{ word: "leverage", instead: "use" }],
+}
+```
+
+A comment then reports the way a page does:
+
+```
+no-prose-uses-a-banned-mark                 1 error
+    src/cart.ts:1:30  uses "—" where a full stop, a comma, a colon or a joining word would do
+
+no-prose-uses-a-banned-word                 1 error
+    src/cart.ts:1:4  uses "leverage" where "use" would do
+```
+
+The position names the word rather than the marker opening the comment. A parser finds the comments rather than a search for slashes, so a marker standing inside a string costs you nothing. The claim about long sections does not apply, because a comment has no sections.
+
+Each comment is read on its own, so two comment lines in a row are two passages. A long sentence spread over both is counted in halves and can pass.
+
+### The prose inside your code
+
+An error message and a piece of guidance are read by a person, and they live in strings rather than pages. Name the modules holding them:
+
+```ts
+text: {
+  files: ["docs/**/*.md"],
+  strings: ["src/messages/**"],
+  marks: ["—"],
+  words: [{ word: "leverage", instead: "use" }],
+}
+```
+
+A finding then names the file and the position the string sits at:
+
+```
+no-prose-uses-a-banned-mark                 1 error
+    src/messages.ts:1:48  uses "—" where a full stop, a comma, a colon or a joining word would do
+
+no-prose-uses-a-banned-word                 1 error
+    src/messages.ts:1:22  uses "leverage" where "use" would do
+
+no-prose-is-assembled-from-parts            1 error
+    src/messages.ts:3:22  builds a passage from parts, where one whole string would read as the text it is
+```
+
+Name the modules rather than the whole tree. The layout of your own output reads as prose too, and you probably do not want a separator judged as punctuation.
+
+A string under four words is passed over. So is one that holds any of these characters, which means a sentence naming a variable with an underscore goes unread:
+
+```
+/ \ * { } < > = | $ _ @ # ` [ ]
+```
+
+### A passage belongs in one string
+
+Naming modules under strings also turns on a claim of its own. It reports a passage built from parts and joined when the code runs:
+
+```ts
+const said = [
+  "The report names the file it found the problem in.",
+  "",
+  "It names the claim as well.",
+].join("\n");
+```
+
+Nothing can read that as the text a person sees, because the separator is a value the code supplies. Write it whole instead:
+
+```ts
+const said = `The report names the file it found the problem in.
+
+It names the claim as well.`;
+```
+
+A template carrying a value is fine, since the value is blanked and the sentence around it is judged. A list of templates joined together is reported like a list of plain strings.

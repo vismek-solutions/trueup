@@ -238,8 +238,9 @@ describe("whether a file uses module syntax at all", () => {
     expect(parseModule("/p/a.ts", 'import "./a.ts";\n').esm).toBe(true);
   });
 
-  it("says otherwise for a file that does neither", () => {
+  it("says otherwise for a file that does neither, or that assigns its export as CommonJS does", () => {
     expect(parseModule("/p/a.ts", "const a = 1;\n").esm).toBe(false);
+    expect(parseModule("/p/a.ts", 'import "./b.ts";\nconst a = 1;\nexport = a;\n').esm).toBe(false);
   });
 });
 

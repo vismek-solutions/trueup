@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkoutAt } from "../paths/checkout.ts";
@@ -5,7 +6,7 @@ import { toPosix } from "../paths/posix.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
 import { doorNotes, listed } from "./doors.ts";
 import { withDerivedDoors } from "./exports.ts";
-import { strayKeysIn, type ConfigKind } from "./keys.ts";
+import { named, strayKeysIn, type ConfigKind } from "./keys.ts";
 import { configIn, memberDirectories, type Membership, membershipIn } from "./member-folders.ts";
 import {
   apiSurfaces,
@@ -155,7 +156,7 @@ const withMembers = (
     seams: [...seamsOf(members), ...(config.seams ?? [])],
     isolate: [...isolateOf(members), ...(config.isolate ?? [])],
     rules: [...rulesOf(members, root), ...(config.rules ?? []).map((rule) => ({ ...rule, covers: () => true }))],
-    directoryLimits: directoryLimitsOf(members, root),
+    directoryLimits: directoryLimitsOf(members, root, config.maxFilesPerDirectory),
     apiSurfaces: apiSurfaces(members, root),
     grants: grantsOf(members, root),
     doorNotes: doorNotes(members),
@@ -204,9 +205,22 @@ export const rootConfigAt = async (path: string): Promise<ArchitectureConfig> =>
   return config;
 };
 
+const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
+
+const assertFoldersExist = (path: string, include: readonly string[]): void => {
+  const missing = include.filter((entry) => !isFolder(resolve(dirname(path), entry)));
+  if (missing.length === 0) return;
+
+  throw new Error(
+    `${path} lists ${named(missing)} in include, but no such folder exists.` +
+      " Write each folder from the root down and without a pattern, as in `packages/app`.",
+  );
+};
+
 export async function loadConfig(path: string): Promise<LoadedConfig> {
   const config = await rootConfigAt(path);
   const root = dirname(path);
+  assertFoldersExist(path, config.include ?? []);
   const members = await membersUnder(root, config);
 
   return {

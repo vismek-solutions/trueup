@@ -11,7 +11,7 @@ import { decideOnProposal, type ReasonOf } from "../../guard/decide.ts";
 import { unreadNotice } from "../../guard/unread.ts";
 import type { Baseline } from "../../ports/baseline.ts";
 import type { Decision, HookRequest } from "../../ports/proposal.ts";
-import { applyBaseline } from "../../ratchet/apply.ts";
+import { applyBaseline, markingWhatStood } from "../../ratchet/apply.ts";
 import { DEFAULT_COMMAND, withCommand } from "../../report/invocation.ts";
 import type { Report } from "../../report/model.ts";
 import { items, tagged } from "../tags.ts";
@@ -19,7 +19,9 @@ import { type Analysable, unanalysed } from "../preamble.ts";
 import { claimTag } from "../reports/tagged.ts";
 import { askedIn, type Start, targetOf } from "./asked.ts";
 import { commandAnswer } from "./command.ts";
-import { forgivingReWordings, markingPriorFailures } from "./prior.ts";
+import { forgivingReWordings } from "./prior.ts";
+
+const ALREADY = "already there before this edit: ";
 
 export interface RunGuardInput extends Start {
   readonly stdin: string;
@@ -118,6 +120,46 @@ const ruledBy = (protection: Decision, request: HookRequest): Pick<Answer, "deci
     ? { decision: { verdict: "allow", reasons: [] }, notes: protection.reasons }
     : { decision: protection };
 
+interface Checking {
+  readonly rules: Rules;
+  readonly roots: readonly string[];
+  readonly ignoreFiles: readonly string[];
+  readonly parsingIn: ParsingIn | undefined;
+}
+
+const checkingFor = ({ rules: { root, config }, roots, ignoreFiles, parsingIn }: Checking) => {
+  const parseSources = parsingIn?.(root);
+
+  return async (overlay: ReadonlyMap<string, string>): Promise<Report> =>
+    withCommand(
+      await check({
+        root,
+        roots,
+        zones: config.zones,
+        boundaries: config.boundaries,
+        seams: config.seams,
+        maxFilesPerDirectory: config.maxFilesPerDirectory,
+        duplication: config.duplication,
+        reviewable: config.reviewable,
+        changes: config.changes,
+        isolate: config.isolate,
+        colocation: config.colocation,
+        readerships: config.readerships,
+        testInternals: config.testInternals,
+        text: config.text,
+        rules: config.rules,
+        extensions: config.extensions,
+        externals: config.externals,
+        ignoreDirectories: config.ignoreDirectories,
+        assets: config.assets,
+        ignoreFiles,
+        overlay,
+        parseSources,
+      }),
+      config.command ?? DEFAULT_COMMAND,
+    );
+};
+
 type At = Omit<RunGuardInput, "stdin">;
 
 async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<string | null> {
@@ -147,47 +189,28 @@ async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<
   const roots = resolveInclude(root, config.include);
   if (!analysed({ root, config, roots }, checked)) return null;
 
-  const report = withCommand(
-    await check({
+  const checkWith = checkingFor({ rules: loaded, roots, ignoreFiles: rulebooks, parsingIn });
+  const { report } = applyBaseline({ report: await checkWith(overlayOf(request)), baseline, root });
+  const judged = forgivingReWordings(report, request);
+  const arriving = arrivingAt(request, checked);
+  const decide = (asReported: Report): Decision =>
+    decideOnProposal({
+      report: asReported,
+      path: checked,
       root,
-      roots,
-      zones: config.zones,
-      boundaries: config.boundaries,
-      seams: config.seams,
-      maxFilesPerDirectory: config.maxFilesPerDirectory,
-      duplication: config.duplication,
-      reviewable: config.reviewable,
-      changes: config.changes,
-      isolate: config.isolate,
-      colocation: config.colocation,
-      readerships: config.readerships,
-      testInternals: config.testInternals,
-      text: config.text,
-      rules: config.rules,
-      extensions: config.extensions,
-      externals: config.externals,
-      ignoreDirectories: config.ignoreDirectories,
-      assets: config.assets,
-      ignoreFiles: rulebooks,
-      overlay: overlayOf(request),
-      parseSources: parsingIn?.(root),
-    }),
-    config.command ?? DEFAULT_COMMAND,
-  );
+      arriving,
+      deferred: config.deferAtWrite,
+      reasonOf: taggedReason,
+    });
 
-  const { report: effective } = applyBaseline({ report, baseline, root });
-
-  const marked = markingPriorFailures(forgivingReWordings(effective, request), request, checked);
-  const decision = decideOnProposal({
-    report: marked,
-    path: checked,
-    root,
-    arriving: arrivingAt(request, checked),
-    deferred: config.deferAtWrite,
-    reasonOf: taggedReason,
-  });
+  const first = decide(judged);
+  const edits = request.kind === "propose" && !arriving;
+  const decision =
+    first.verdict === "deny" && edits
+      ? decide(markingWhatStood({ report: judged, before: await checkWith(new Map()), root }, ALREADY))
+      : first;
   const reach = withReach(decision, checked, { root, config });
-  return answerTo({ request, decision: reach, spread, host, notes: noticesIn(effective) });
+  return answerTo({ request, decision: reach, spread, host, notes: noticesIn(report) });
 }
 
 export async function runGuard({ stdin, ...at }: RunGuardInput): Promise<number> {

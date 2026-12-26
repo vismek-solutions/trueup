@@ -1,11 +1,12 @@
-import { join } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runGuard } from "../../src/cli/guard/run.ts";
 import { loadConfig, resolveInclude } from "../../src/config/load.ts";
 import { memberDirectories } from "../../src/config/member-folders.ts";
 import { check, type Overlay } from "../../src/main.ts";
 import type { Report } from "../../src/report/model.ts";
-import { fixtureAt } from "../support/fixtures.ts";
+import { fixtureAt, nowhere } from "../support/fixtures.ts";
 import { claimIn, messagesIn, reportForConfig } from "../support/report.ts";
 
 const ROOT = fixtureAt("federated");
@@ -127,6 +128,40 @@ describe("a member that lies inside another one", () => {
 
     expect(report.coverage.filesByZone).toEqual({ "red/app": 1, "lib/app": 1 });
     expect(messagesIn(report, "lib/names-the-files-it-sees")).toEqual(["packages/lib/src/main.ts"]);
+  });
+
+  it("is held to the directory limit of the root, never to the one of the outer member", async () => {
+    const second = new Map(
+      ["packages/lib/src/more.ts", "packages/lib/plugins/red/src/more.ts"].map((file) => [
+        join(fixtureAt("nested-members"), file),
+        "export const more = 3;\n",
+      ]),
+    );
+    const report = await reportForConfig(join(fixtureAt("nested-members"), "trueup.config.ts"), second);
+
+    expect(messagesIn(report, "no-directory-holds-too-many-files")).toEqual(["holds 2 files, more than the 1 allowed"]);
+    const { config } = await loadConfig(join(fixtureAt("nested-members"), "limited.config.ts"));
+    expect(config.directoryLimits.map(({ within, max }) => [basename(within), max])).toEqual([
+      ["lib", 1],
+      ["red", 8],
+    ]);
+  });
+
+  it("gets no directory limit while no rulebook sets one, so the check stays off", async () => {
+    const members = ["lib", "lib/red"];
+
+    await nowhere(async (project) => {
+      mkdirSync(join(project, "lib/red"), { recursive: true });
+      writeFileSync(join(project, "trueup.config.ts"), `export default ${JSON.stringify({ members })};\n`);
+      for (const member of members) {
+        writeFileSync(
+          join(project, member, "trueup.config.ts"),
+          'export default { zones: [{ name: "app", patterns: ["**"] }] };\n',
+        );
+      }
+
+      expect((await loadConfig(join(project, "trueup.config.ts"))).config.directoryLimits).toEqual([]);
+    });
   });
 });
 

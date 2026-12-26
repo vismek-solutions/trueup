@@ -19,9 +19,11 @@ export interface Answer {
 export interface Project {
   readonly runTests: (...flags: string[]) => string;
   readonly ask: (...argv: string[]) => Answer;
+  readonly check: () => Answer;
   readonly claim: (id: string) => JudgedClaim | undefined;
   readonly write: (file: string, text: string) => void;
   readonly remove: (file: string) => void;
+  readonly replaceFolder: (folder: string, text: string) => void;
   readonly seal: (file: string) => void;
   readonly git: (...args: string[]) => string;
   readonly rewriteResults: (change: (results: Results) => Results) => void;
@@ -48,6 +50,7 @@ export const projectFrom = (fixture: string): Project => {
       return `${ran.stdout}${ran.stderr}`;
     },
     ask,
+    check: () => ask("check", "--results=results.json"),
     claim: (id) => {
       const { intents } = JSON.parse(ask("check", "--results=results.json", "--json").said);
       return intents[0].claims.find((claim: JudgedClaim) => claim.id === id);
@@ -57,6 +60,10 @@ export const projectFrom = (fixture: string): Project => {
       writeFileSync(join(root, file), text);
     },
     remove: (file) => rmSync(join(root, file)),
+    replaceFolder: (folder, text) => {
+      rmSync(join(root, folder), { recursive: true });
+      writeFileSync(join(root, folder), text);
+    },
     seal: (file) => chmodSync(join(root, file), 0),
     git,
     rewriteResults: (change) =>

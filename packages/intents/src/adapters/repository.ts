@@ -26,8 +26,8 @@ const MAX_BUFFER = 256 * 1024 * 1024;
 // a git hook sets these, and they would point git at another directory than the one asked about
 const SET_BY_HOOKS = new Set(["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]);
 
-// a deleted file is still listed until the deletion is staged, and a submodule is listed as a directory
-const NOT_A_FILE = new Set(["ENOENT", "EISDIR"]);
+// git lists a deleted file until the deletion is staged, also when a file now stands where its folder was
+const NOT_A_FILE = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
 
 const tryGit = (directory: string, args: readonly string[], input = ""): Ran => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !SET_BY_HOOKS.has(name)));

@@ -50,7 +50,10 @@ const isolateLines = (config: ResolvedConfig): readonly string[] =>
   });
 
 const limitLines = (config: ResolvedConfig, root: string): readonly string[] =>
-  config.directoryLimits.map((limit) => `* ${toPosix(relative(root, limit.within))} holds at most ${limit.max} files`);
+  config.directoryLimits.map(({ within, max }) => {
+    const held = Number.isFinite(max) ? `at most ${max}` : "any number of";
+    return `* ${toPosix(relative(root, within))} holds ${held} files`;
+  });
 
 const standingIn = (config: ResolvedConfig, root: string): readonly string[] => {
   const budget = config.reviewable;

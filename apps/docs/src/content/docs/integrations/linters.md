@@ -7,9 +7,9 @@ claims:
 
 Yes, you can keep it. Nothing here replaces eslint, biome or oxlint.
 
-The rules on this site cover the things a linter has no way to say, such as which parts of your project are allowed to reach which. Everything else is handed to the tool you already have. Its findings come back in the same report, and go in the same baseline, which is the recorded list of problems you have agreed to live with for now.
+The rules on this site cover what a linter has no way to say, such as which parts of your project may reach which. Everything else is handed to the tool you already have. Its findings come back in the same report, and go in the same [baseline](/agents/baseline/).
 
-The piece of setup that hands a job to another tool is called a runner. You add one to your config:
+The setting that hands a job to another tool is called a runner. You add one to your config:
 
 ```ts
 import { eslintRunner } from "@vismek-solutions/trueup";
@@ -17,19 +17,21 @@ import { eslintRunner } from "@vismek-solutions/trueup";
 runners: [eslintRunner()]
 ```
 
-Four of them exist, one per tool:
+The others are biomeRunner, oxlintRunner and fallowRunner. Add only the ones your project already installs.
 
-```ts
-import { biomeRunner, eslintRunner, fallowRunner, oxlintRunner } from "@vismek-solutions/trueup";
-```
+[trueup init](/start/getting-started/) adds the ones it finds in your package.json. It also points eslint, biome and oxlint at the directories your [zones](/concepts/zones/) cover. Do the same if you write the config by hand, because a linter pointed at the whole project reads generated files too. The option is called patterns for eslint, and paths for biome and oxlint.
 
-Add only the ones your project already installs. The eslint, biome and oxlint runners run the copy in node_modules/.bin under the project root and never download one. A runner whose binary is missing fails the run and names the binary, rather than reporting nothing. A project that keeps the tool elsewhere points the runner at it with the command option.
+These three run the copy in node_modules/.bin under the project root and never download one. If yours is somewhere else, name it with the command option.
 
-[trueup init](/start/getting-started/) wires up the ones it finds in your package.json, and limits each one to the directories your zones cover. A zone is a name you give to a group of files, chosen by where the files sit. That limit is worth copying if you write the config by hand. Point oxlint or biome at the whole tree instead, and they will lint node_modules along with your code.
+## Silence is not the same as nothing found
+
+A runner fails the check when the tool it wraps is silent, missing, misconfigured or unparseable. It also fails when the tool analysed nothing, or has switched off a rule the runner was counting on.
+
+You see that as a finding under every-delegated-tool-ran, and it names the cause. It is never recorded in a baseline, because a tool that could not run has not found your code clean.
 
 ## What comes back
 
-Each category of finding becomes a claim of its own. A claim is one sentence trueup believes about your project, and each run either proves it or shows you where it is not true. So the borrowed findings sit in the report next to the rules from here:
+Each category of finding becomes a [claim](/start/reports/) of its own. So the borrowed findings sit in the report next to the rules from here:
 
 ```
 every-import-respects-its-zone-boundary     ok
@@ -44,31 +46,15 @@ oxlint/eslint/no-unused-vars                2 warnings
 12 claims · 0 errors · 2 warnings
 ```
 
-A claim per category means a baseline entry pins one rule rather than a whole tool. One claim stands apart from the rest: every-delegated-tool-ran says the tool started at all.
-
 Each tool runs with your project root as its working directory, and keeps its own severities. A rule you set to warn stays a warning here.
 
-The fallow and oxlint runners take a list of categories to narrow what they report. Each checks that list against the tool's own resolved config, so a category nothing can report fails the run rather than passing quietly. Their sections below show both halves.
+### Handing the rest to fallow
 
-The biome runner takes no such list. Biome's own config decides which rules run, and the command decides whether the formatter is in scope. A filter here would only be a second place to get that wrong.
+fallow is a codebase analyzer. Through its runner you get dead code, dependency and catalog hygiene, cycles, routing and client/server checks, and anything your own rule packs emit.
 
-## Handing the rest to fallow
+Two things may surprise you on the first run.
 
-fallow is a codebase analyzer. Its runner reads the whole of fallow's check output, except the categories trueup answers itself: unresolved imports and the three boundary categories.
-
-What you get: dead code, dependency and catalog hygiene, cycles, leaked private types, routing and client/server checks, and anything your own rule packs emit.
-
-What you do not: health, security, feature flags and semantic similarity are separate fallow commands, and this runner does not call them.
-
-With no command given, the runner fetches fallow 3.57.0 through npx. That is the version it was checked against, and each trueup release moves it forward. A project that installs fallow itself points the runner at its own copy:
-
-```ts
-fallowRunner({ command: ["node_modules/.bin/fallow"] })
-```
-
-fallow stamps its output with a schema number, which changes when the shape of its findings may have changed. The runner reads schemas 9 to 13. On any other it fails the run with the schema it saw, rather than guess at fields it was never written against.
-
-fallow finds dead files by walking out from your project's entry points, and nothing tells it that your rulebook is one. So the rulebook, and any rule file it imports, come back as unused:
+**Your rulebook comes back as unused.** fallow finds dead files by walking out from your project's entry points, and nothing tells it that your rulebook is one. The same goes for any rule file it imports:
 
 ```
 fallow/unused_files                         2 errors
@@ -84,7 +70,7 @@ Name the rulebook as a support entry in fallow's own config, the place for tooli
 
 The list adds to the entry points fallow finds by itself. Use supportEntry rather than entry. Under entry, fallow counts the rulebook as production code, and reports trueup in your devDependencies as a dev dependency used in production.
 
-Some of fallow's rules ship switched **off**. A category resting on one of those still appears in fallow's output, empty, and an empty category prints the same way as a clean one. So the fallow runner reads fallow's own resolved config, and fails when a category it consumes rests on a rule that is off:
+**The run fails if you switched a rule off in fallow.** An empty category prints the same way whether the code is clean or the rule is off, so the runner refuses to guess:
 
 ```
 every-delegated-tool-ran                    1 error
@@ -93,9 +79,9 @@ every-delegated-tool-ran                    1 error
     the runner.
 ```
 
-The default set leaves out any category resting on a rule fallow ships off, so this does not fire on a fresh project. The one it drops is private-type-leaks, and you reach that failure only by naming that category yourself.
+Turn the rule on in fallow, or give the runner a categories list that leaves it out.
 
-private-type-leaks is worth turning on. Do it in fallow's own config:
+Leaked private types are the one category you have to ask for, because fallow ships that rule switched off. It is worth turning on. Do it in fallow's own config:
 
 ```json
 { "rules": { "private-type-leaks": "error", "require-suppression-reason": "error" } }
@@ -109,17 +95,26 @@ import { FALLOW_CATEGORIES, fallowRunner } from "@vismek-solutions/trueup";
 fallowRunner({ categories: [...FALLOW_CATEGORIES] })
 ```
 
-## Copy-paste, from fallow
+What the runner leaves out:
 
-The rule named no-declaration-is-written-twice compares whole declarations, so it sees a small exact copy and nothing else. A near-miss clone, the same shape written out again in different words, needs a clone detector. fallow has one:
+- **What trueup answers itself.** These are unresolved imports and the three boundary categories.
+- **Separate fallow commands.** Health, security, feature flags and semantic similarity are not called.
+
+With no command given, the runner fetches fallow 3.57.0 through npx, the version it was checked against. A project that installs fallow itself points the runner at its own copy:
+
+```ts
+fallowRunner({ command: ["node_modules/.bin/fallow"] })
+```
+
+### Copy-paste, from fallow
+
+fallow also has a clone detector. It finds near-miss copies, the same shape written out again in different words, which [the duplication check](/checks/duplication/) cannot see. It is off unless you ask for it:
 
 ```ts
 fallowRunner({ duplication: { mode: "weak", minLines: 5, minTokens: 30 } })
 ```
 
-It is off unless you ask for it. The clone detector and the rule here answer different questions.
-
-Please do not lower these numbers until the detector finds what the [declaration rule](/checks/duplication/) finds. On trueup's own repository, a setting that low reports 886 clone groups, which is 90% of the codebase. Every quieter setting misses a real renamed copy. Run both, each at its own threshold.
+Please do not lower these numbers until the detector finds what the duplication check finds. [The measurements](/checks/duplication/#this-is-not-a-copy-paste-detector) show how much noise that brings. Run both, each at its own threshold.
 
 Each clone group arrives as one finding per instance, and the findings share a group. The run that shows you one problem at a time shows the whole group as that one problem:
 
@@ -127,71 +122,53 @@ Each clone group arrives as one finding per instance, and the findings share a g
 npx trueup --next
 ```
 
-Expect one kind of false positive: two functions with the same shape and different meanings. Weak mode normalises identifiers, so it cannot tell them apart. Rename them so the next reader can, then put the finding in the baseline.
+Expect one kind of false positive: two functions with the same shape and different meanings. Weak mode ignores the names, so it cannot tell them apart. Rename them so the next reader can, then put the finding in the baseline.
 
-## Silence is not the same as nothing found
+### oxlint, if you are on TypeScript 7
 
-A runner fails the check when the tool it wraps is silent, missing, misconfigured or unparseable. It also fails when the tool reports that it analysed nothing, or has switched off a rule the runner was counting on. None of those is "nothing found", and a tool that could not run is never recorded in a baseline.
+The typescript-eslint parser refuses to load against TypeScript 7, which takes eslint out of play for TypeScript there. The oxlint binary carries its own parser, needs no TypeScript API, and implements most of the eslint rules.
 
-Naming a category the tool never reports fails the run as well. Otherwise a typo in that name would read as "nothing found", and the check would enforce nothing.
-
-A path that does not exist gets the same treatment. Oxlint passes over such a path without a word, so its runner looks for each one itself.
-
-The exit codes matter here, because none of them mean what you would guess. eslint exits 1 for "found problems" and saves 2 for a broken config. Biome and oxlint exit 1 whether they found problems or could not read the path at all. Those two runners read a count out of the payload instead of trusting the status.
-
-## oxlint, if you are on TypeScript 7
-
-The typescript-eslint parser refuses to load against TypeScript 7, which takes eslint out of play for TypeScript there. The oxlint binary carries its own parser, needs no TypeScript API, and implements most of the eslint rules. That includes ones eslint has and biome does not, like a cap on how many parameters a function takes.
-
-oxlint ships that cap switched off, so turn it on in oxlint's own config first:
+Some of those rules are switched off until you ask for them, such as the cap on how many parameters a function takes. Turn it on in oxlint's own config first:
 
 ```json
 { "rules": { "eslint/max-params": ["error", { "max": 3 }] } }
 ```
 
-Then ask for it:
+The runner needs nothing more. To hear about certain rules only, name them as categories:
 
 ```ts
 oxlintRunner({ paths: ["src"], categories: ["eslint/max-params"] })
 ```
 
-Leave the first half out and the run says so, rather than passing on a rule that can never fire:
+A category whose rule is off in oxlint's config fails the run, because it could never report anything.
 
-```
-every-delegated-tool-ran  1 error
-    oxlint did not run: these categories rest on rules oxlint has not enabled, so they can never report: eslint/max-params. Turn them on in oxlint's own config, or drop them from the runner.
-```
-
-## Letting biome fix what it can
+### Letting biome fix what it can
 
 ```ts
 biomeRunner({ write: process.env.CI === undefined })
 ```
 
-Biome applies its safe fixes, and the report keeps only what it could not fix. The oxlint and eslint runners take the same option.
+Biome applies its safe fixes, and the report keeps only what it could not fix. The oxlint and eslint runners take the same option. It is off by default, and should stay off in CI, as it does here.
 
-A tool repairs only when it has reported something, and two tools never repair at the same time. If a repair changes a file, every tool and every rule reads the project again. The report then describes your files as they are now, not as they were before the repair.
+A tool repairs only when it has reported something, and two tools never repair at the same time. If a repair changes a file, every tool and every rule reads the project again. The report then describes your files as they are after the repair.
 
-This is off by default, and should stay off in CI. A check that rewrites the tree is reporting on code that no longer matches what was committed. The config is TypeScript, so the environment can make that decision, the way the line above does.
+Biome's unsafe fixes can change what your code does, so this option does not apply them. Leave it that way where an agent works, because it will not notice that the meaning changed. If you want them anyway, add biome's own flag to its command:
 
-Biome's unsafe fixes can change what your code does, and this option will not reach them. If you want them, hand biome its own flag through the command option:
-
+```ts
+biomeRunner({
+  command: ["node_modules/.bin/biome", "lint", "--unsafe"],
+  write: process.env.CI === undefined,
+})
 ```
---unsafe
-```
 
-An agent, meaning a coding assistant that writes code in your project, will not notice that the meaning of the code changed.
+Please keep a flag that starts the repair, such as `--fix` for eslint, out of the command option. The tool would then write while the others are still reading, and the next check could give a different answer.
 
-Please keep a flag that starts the repair, such as `--fix` for eslint, out of the command option. The tool would then write while the others are still reading. Biome could report a problem that eslint had repaired a moment before, and the next check would give a different answer.
-
-## Catching a rule the agent silenced
+### Catching a rule the agent silenced
 
 ```ts
 eslintRunner({ reportSuppressed: true })
 ```
 
-Every eslint-disable-next-line comment becomes a finding, filed under eslint/suppressed followed by the name of the rule, and carrying its justification if one was written.
+Every eslint-disable comment that hides a finding now becomes a finding itself. It is filed under eslint/suppressed followed by the name of the rule, and carries the reason if one was written.
 
-Existing suppressions go in the baseline. A new one fails.
-
-Silencing a rule is what an agent reaches for when it is told to get the build green. Without this, it leaves no trace.
+Record the ones you already have in the baseline. A new one then counts like any finding of that rule, so it fails the run when the rule is set to error.

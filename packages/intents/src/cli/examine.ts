@@ -4,7 +4,7 @@ import { type ReadResults, readResults, type Sources } from "../evidence/results
 import type { Intent, Problem, Term } from "../intent/model.ts";
 import { covering } from "../status/changes.ts";
 import { judgeIntent } from "../status/judge.ts";
-import type { JudgedIntent } from "../status/model.ts";
+import type { JudgedIntent, Status } from "../status/model.ts";
 import { unknownTags } from "../status/unknown.ts";
 import { holdsPromises, isIntentFile, promisesIn, type WrittenPromises } from "./promises.ts";
 
@@ -43,11 +43,15 @@ const doubted = (
   return invalid.length > 0 ? [] : unknownTags(intents, read.results);
 };
 
+const WAITS_FOR_A_TEST: ReadonlySet<Status> = new Set<Status>(["no test", "not signed"]);
+
+const namedByATest = ({ claims }: JudgedIntent): boolean =>
+  claims.some(({ status }) => !WAITS_FOR_A_TEST.has(status));
+
 export const examine = (cwd: string, resultsPath: string | undefined): Examined => {
   const root = repositoryRoot(cwd);
   const sources = sourcesIn(root);
   const { intents, terms, namedIn, unexplained, ...written } = promisesIn(textsIn(root, holdsPromises));
-  const invalid = [...absent(sources), ...written.invalid, ...uncovered(intents, sources)];
   const read = readResults(resultsPath === undefined ? undefined : textAt(resultsPath));
   const evidence = {
     results: read.kind === "usable" ? read.results : undefined,
@@ -55,10 +59,18 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
     filesNaming: (tag: string) => [...new Set(namedIn.get(tag))],
   };
 
+  const judged = intents.map((intent) => judgeIntent(intent, evidence));
+  const tested = new Set(judged.filter(namedByATest).map(({ file }) => file));
+  const misplaced = uncovered(
+    intents.filter(({ file }) => tested.has(file)),
+    sources,
+  );
+  const invalid = [...absent(sources), ...written.invalid, ...misplaced];
+
   return {
     invalid: [...invalid, ...unexplained],
     untrusted: doubted(read, { intents, invalid }, relative(root, resultsPath ?? root)),
-    intents: intents.map((intent) => judgeIntent(intent, evidence)),
+    intents: judged,
     terms,
   };
 };

@@ -1,0 +1,71 @@
+---
+import Default from "@astrojs/starlight/components/MarkdownContent.astro";
+---
+
+<div class="reading-modes" role="group" aria-label="How much of this page to show" hidden>
+  <button type="button" data-mode="compact" aria-pressed="true">Compact</button>
+  <button type="button" data-mode="extended" aria-pressed="false">Extended</button>
+</div>
+
+<Default><slot /></Default>
+
+<script is:inline>
+  {
+    const KEY = "trueup-reading-mode";
+    const modes = document.querySelector(".reading-modes");
+    const sections = document.querySelectorAll("details.closed-section");
+
+    const show = (mode) => {
+      for (const section of sections) section.open = mode === "extended";
+      for (const button of modes.children) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    };
+
+    const openTheOneInTheAddress = () => {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      const section = target?.closest("details.closed-section");
+      if (section) section.open = true;
+    };
+
+    modes.hidden = sections.length === 0;
+    if (localStorage.getItem(KEY) === "extended") show("extended");
+    openTheOneInTheAddress();
+
+    addEventListener("hashchange", openTheOneInTheAddress);
+    addEventListener("click", ({ target }) => {
+      if (target.closest("a")?.hash === location.hash) openTheOneInTheAddress();
+    });
+    modes.addEventListener("click", ({ target }) => {
+      const { mode } = target.dataset;
+      if (!mode) return;
+      localStorage.setItem(KEY, mode);
+      show(mode);
+    });
+  }
+</script>
+
+<style>
+  .reading-modes:not([hidden]) {
+    display: flex;
+    width: fit-content;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  button {
+    padding: 0.35rem 0.9rem;
+    border: 0;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    cursor: pointer;
+  }
+
+  button[aria-pressed="true"] {
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-white);
+    font-weight: 600;
+  }
+</style>

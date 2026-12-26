@@ -1,3 +1,4 @@
+import picomatch from "picomatch";
 import { type Fields, isFields, isText, readFields, type Refuse } from "./fields.ts";
 import type { CheckKind, Claim, Intent, Problem } from "./model.ts";
 
@@ -71,10 +72,24 @@ const claimsIn = (value: unknown, refuse: Refuse): readonly Claim[] => {
   return claims;
 };
 
+const refuseTurnedAround = (patterns: readonly string[], refuse: Refuse): void => {
+  if (patterns.length === 1) return;
+  for (const pattern of patterns.filter((one) => picomatch.scan(one).negated)) {
+    refuse(
+      `"covers" lists ${pattern}, and the exclamation mark makes it take in every other file`,
+      "to leave a file out, put the mark in front of round brackets, as in src/checkout/!(total).ts",
+    );
+  }
+};
+
 const coversIn = (value: unknown, refuse: Refuse): readonly string[] => {
-  if (Array.isArray(value) && value.length > 0 && value.every(isText)) return value;
-  refuse('"covers" holds no path', "list the paths of the code this feature lives in");
-  return [];
+  if (!Array.isArray(value) || value.length === 0 || !value.every(isText)) {
+    refuse('"covers" holds no path', "list the paths of the code this feature lives in");
+    return [];
+  }
+
+  refuseTurnedAround(value, refuse);
+  return value;
 };
 
 export const parseIntent = (file: string, text: string): ParsedIntent => {

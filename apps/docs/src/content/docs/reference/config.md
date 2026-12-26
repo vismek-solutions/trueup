@@ -3,15 +3,9 @@ title: Configuration
 description: Every key the config file accepts, and what each one does.
 ---
 
-One file holds the rules for your project. This page lists every key that file accepts.
+The config is a file named trueup.config.ts, and the folder that holds it is the project root. The same name ending in .js or .mjs works too.
 
-The file is TypeScript. It is found by walking upward through the directories, looking for trueup.config.ts, or the same name ending in .js or .mjs. Whichever directory holds it is the project root.
-
-You do not have to write the first one yourself. This reads the shape of your tree and writes a config to match:
-
-```sh
-npx trueup init
-```
+trueup looks for it in the folder you start it in, then in each parent folder. In [a workspace](/concepts/monorepos/), the config that lists the packages is the root, also when you start inside one of them.
 
 Because the file is TypeScript, it can read the environment. That is useful for anything that should behave differently in CI.
 
@@ -40,9 +34,11 @@ export default defineConfig({
 });
 ```
 
-Only the zones are required. Everything under them is optional, and a config with zones alone still runs nine claims.
+Only the zones are required. A config with zones alone already runs [the checks that need no key of their own](/checks/).
 
 ## Root config
+
+Settings with several options, such as zones and text, have a section of their own after the table.
 
 | key | type | default | effect |
 |---|---|---|---|
@@ -54,7 +50,7 @@ Only the zones are required. Everything under them is optional, and a config wit
 | `runners` | `Runner[]` | none | [Delegated tools](/integrations/linters/). |
 | `members` | `string[]` | none | Globs naming [monorepo members](/concepts/monorepos/). Each reaches [as many folders down as it has parts](/concepts/monorepos/#packages-at-any-depth). An exclamation mark in front [leaves a package out](/concepts/monorepos/#leaving-a-package-out). |
 | `memberNames` | `Record<string, string>` | the name of each member's folder | Another name for a member, keyed by its folder as written from the root down. Needed when [two packages have one folder name](/concepts/monorepos/#two-packages-with-one-folder-name). |
-| `include` | `string[]` | the whole project | Directories to scan. Narrowing this removes files from every check. |
+| `include` | `string[]` | the whole project | Directories to scan, written from the root down and without a pattern. An entry that is no directory stops the check. Narrowing this removes files from every check. |
 | `extensions` | `string[]` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` | Replaces that list rather than adding to it. |
 | `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. An exclamation mark in front of a pattern is refused beside other patterns. |
 | `externals` | `string[]` | none | [Specifiers your build tool supplies](/concepts/boundaries/#imports-your-build-tool-supplies). |
@@ -70,53 +66,56 @@ Only the zones are required. Everything under them is optional, and a config wit
 | `reviewable` | `ReviewBudget` | off | [How large a change may grow](/checks/#how-big-a-change-can-be-reviewed) before nobody can review it. |
 | `command` | `string` | `trueup` | The command named in printed guidance. Set it to `pnpm lint:arch` and every message says that. |
 
-## Zones
-
-A zone is a name you give to a group of files, chosen by where the files sit.
+### Zones
 
 ```ts
 { name: string, patterns: string[], role?: "wiring" | "tests" | "api", shared?: boolean }
 ```
 
-A file belongs to the first zone whose patterns match it, in the order you declared them. [What each role changes](/concepts/zones/#roles). A pattern with an exclamation mark in front is refused beside other patterns. [How to leave files out](/concepts/zones/#leaving-files-out-of-a-zone).
+A file belongs to the first [zone](/concepts/zones/) whose patterns match it, in the order you declared them.
 
-A shared zone is one written to serve the layer above it, and saying so changes what counts as a second customer in [the colocation check](/checks/placement/#a-layer-that-serves-one-layer).
+- **role** changes what a rule expects of the zone. See [what each role changes](/concepts/zones/#roles).
+- **shared** marks a zone written to serve the layer that uses it. It changes what counts as a second customer in [the colocation check](/checks/placement/#a-layer-that-serves-one-layer).
 
-## Boundaries
+A pattern cannot subtract. See [how to leave files out](/concepts/zones/#leaving-files-out-of-a-zone).
 
-A boundary is a note saying which zones a zone is allowed to reach.
+### Boundaries
 
 ```ts
 { from: string, allow: string[], anchor?: "declaring-file" | "imported-module", ignoreTypeOnly?: boolean }
 ```
 
-The allow list works as an allowlist, so anything you leave off it is refused. A zone always reaches itself, and a zone with no rule of its own is unrestricted. Write several rules for one zone and a reach has to satisfy all of them.
+A zone with no [boundary](/concepts/boundaries/) is unrestricted, and every zone reaches itself.
 
-The anchor defaults to the declaring file, which is the file where a thing is actually written, after following every re-export. The rule attaches there rather than to the module you imported from. [The blunter alternative](/concepts/boundaries/#two-options-on-a-boundary).
+- **allow** names each zone this one may reach, and anything you leave off is refused. When several rules name one zone, a reach has to satisfy all of them.
+- **anchor** is the file the rule judges. It defaults to the declaring file, where the thing is actually written.
+- **ignoreTypeOnly** excuses imports marked with the word type.
 
-## Seams
+See [when to use the last two](/concepts/boundaries/#two-options-on-a-boundary).
 
-A seam is the line between reusable code and code that knows your business.
+### Seams
 
 ```ts
 { generic: string, domain: string[], allow?: string[], minLiteralLength?: number }
 ```
 
-The minimum literal length defaults to four.
+[A seam](/checks/seams/) keeps the words your business owns out of reusable code.
 
-## Isolation
+- **generic** is the zone that stays clear of them, and **domain** names the zones that own them.
+- **allow** lists words the two sides genuinely share.
+- **minLiteralLength** is the length from which a string in the code counts. It defaults to four.
 
-Isolation keeps a group of sibling directories from reaching into each other, without you naming any of them.
+### Isolation
 
 ```ts
 { siblings: string, except?: (string | { shared: string, allow: string[] })[], wiring?: string[] }
 ```
 
-The siblings pattern is a glob, and each star in it names a group of directories to keep apart. The list of exceptions holds those names, meaning the directory names the star matched rather than whole paths. So this pair exempts src/routes/_shared:
+[Isolation](/checks/isolation/) keeps a group of sibling directories from reaching into each other, without you naming any of them.
 
-```ts
-{ siblings: "src/routes/*", except: ["_shared"] }
-```
+- **siblings** is a glob, and each star in it names a group of directories to keep apart.
+- **except** lists the directories the group shares, by name rather than by path. An entry written as an object also says [which other shared directories it may reach](/checks/isolation/#an-order-among-the-shared-directories).
+- **wiring** lists the files that may sit [beside the group](/checks/isolation/#files-that-sit-beside-the-group). Leave it out and that question is never asked.
 
 Each exception is a glob matched against those names, so this one exempts every directory whose name starts with an underscore:
 
@@ -124,61 +123,48 @@ Each exception is a glob matched against those names, so this one exempts every 
 { siblings: "src/routes/*", except: ["_*"] }
 ```
 
-An exception written as an object is shared the same way, and its allow list says which of the other shared directories it may reach. A bare name reaches all of them. [How the order is read](/checks/isolation/#an-order-among-the-shared-directories).
+See also [how to leave one name out](/checks/isolation/#leaving-one-name-out-of-a-list).
 
-The wiring list names the files allowed to sit in the parent directory rather than inside one of the groups. Leave it out and that question is never asked. [What it reports](/checks/isolation/#files-that-sit-beside-the-group).
-
-In all three lists, an exclamation mark in front of a pattern is refused beside other patterns. [How to leave one name out](/checks/isolation/#leaving-one-name-out-of-a-list).
-
-## Text
-
-The text settings name the markdown to read and the rules to hold it to.
+### Text
 
 ```ts
 { files: string[], comments?, strings?, marks?, words?, maxSentenceWords?, maxParagraphSentences?, maxInlineCodeWords?, links?, maxSectionWordsWithoutExample? }
 ```
 
-Only files is required, and on its own it holds your writing to nothing. Every other key but comments turns on one claim, so a key you leave out is a check that never runs. [What each one reports](/checks/prose/).
+Only files is required, and on its own it holds your writing to nothing. [The prose checks](/checks/prose/) lists the claim behind each of the other keys.
 
-A pattern under files or strings that matches no file is an error, because the rules would pass without reading anything. [How to fix one](/checks/prose/#a-pattern-that-matches-nothing). An exclamation mark in front of a pattern is refused here as it is in a zone. [How to leave a folder out](/checks/prose/#leaving-a-folder-out).
+- **files** names the markdown to read. A pattern that matches no file [is an error](/checks/prose/#a-pattern-that-matches-nothing), here and under strings.
+- **comments** set to true also reads [the comments in your code](/checks/prose/#the-comments-in-your-code).
+- **strings** names modules whose text a person reads, so [the prose inside your code](/checks/prose/#the-prose-inside-your-code) is held to the same rules.
+- **words** pairs each word you ban with the one to use instead.
 
-Setting comments to true widens what those claims read, rather than adding one of its own:
+See also [how to leave a folder out](/checks/prose/#leaving-a-folder-out).
 
-```ts
-{ files: ["docs/**/*.md"], comments: true, marks: ["—"] }
-```
-
-Every claim you switched on then also reads the comments in the code this tool already parses. [How a comment is read](/checks/prose/#the-comments-in-your-code).
-
-The strings key names the modules whose text a person reads, an error message or a piece of guidance:
-
-```ts
-{ files: ["docs/**/*.md"], strings: ["src/messages/**"], marks: ["—"] }
-```
-
-Those files get one claim of their own as well, which asks that a passage is written as one string. [Why that one exists](/checks/prose/#the-prose-inside-your-code).
-
-A word in the list carries the plainer word that replaces it:
-
-```ts
-words: [{ word: "leverage", instead: "use" }]
-```
-
-The files globs also join that markdown to assets, so a rule you write yourself reads the same pages.
-
-## Review budget
-
-A review budget is the largest change you believe a person can actually read.
+### Review budget
 
 ```ts
 { additions: number, deletions: number, severity?, nearing?, base?, except? }
 ```
 
-The two required numbers are the most added lines and the most removed lines a single change may carry. Going over prints a warning unless severity is set to error. An exclamation mark in front of a pattern under except is refused beside other patterns. [What the other options do](/checks/#how-big-a-change-can-be-reviewed).
+The two required numbers are the most added lines and the most removed lines a single change may carry. Going over prints a warning unless severity is set to error. [The review budget](/checks/#how-big-a-change-can-be-reviewed) explains the other options.
+
+### Protection
+
+```ts
+protect: ["CLAUDE.md"]
+protect: { paths: ["CLAUDE.md"], decision: "deny" }
+protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
+```
+
+Every rulebook, the baseline and the hook settings are [covered with no configuration at all](/agents/guard/#the-rulebook-goes-through-you).
+
+- **paths** adds files of your own. A plain list is the short form of it.
+- **except** opens a file to agents in every mode, also one of those that need no configuration. Every run names the files you opened. See [when to make an exception](/agents/guard/#opening-single-files).
+- **decision** is ask, deny or allow, and it defaults to ask. In a permission mode that asks you nothing, [ask becomes a refusal](/agents/guard/#when-nobody-is-there-to-answer). Allow [hands the rulebook to the agent](/agents/guard/#handing-the-rulebook-over).
 
 ## Members
 
-A member is one package inside a workspace that keeps its own rules.
+A member is one package inside [a workspace](/concepts/monorepos/) that keeps its own rules.
 
 ```ts
 // packages/lib/trueup.config.ts
@@ -189,31 +175,12 @@ export default defineMember({
 })
 ```
 
-The doorsFromExports option builds the member's api zone from the exports field of its package.json, so you do not declare one yourself. [When that works and when it does not](/concepts/monorepos/#the-door-is-written-down-twice).
+These are all the keys a member takes. Every other key stays in the root config, and the run refuses a member that sets one.
 
-A rule written inside a member sees a project narrowed to that member: its own files, and its own zone names with no package prefix. Its findings are reported under the member name, then the rule name. [What that means for a rule spanning packages](/concepts/monorepos/#rules-that-belong-to-one-package).
-
-Runners hand a job to another tool you already use, and they stay at the root. So do externals, protect, command and duplication. All of those are properties of the repository rather than of a package.
-
-A member may declare its own isolation rules, and the patterns in them are read against the member's own directory.
-
-## Protection
-
-Protection names paths an agent may not edit, an agent being a coding assistant that writes code in your project.
-
-```ts
-protect: ["CLAUDE.md"]
-protect: { paths: ["CLAUDE.md"], decision: "deny" }
-protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
-```
-
-The root config, every member config, the baseline and the hook settings are covered with no configuration at all. The baseline is the recorded list of problems you have agreed to live with for now. The hook settings are the files in .claude that [start the guard](/agents/guard/#setting-up-the-hook).
-
-A file under `except` is open to agents in every mode, also one of those that need no configuration. Every run prints a notice line naming the exceptions. An exclamation mark in front of a pattern is refused, in both lists. [When to make an exception](/agents/guard/#opening-single-files).
-
-The decision is ask, deny or allow. It defaults to a permission prompt, and is turned into a refusal automatically wherever no person would see that prompt.
-
-The rulebook is the config file holding the rules, whether at the root or inside one package. Allow hands that rulebook to the agent in every mode, and every run then prints a notice line saying so. [What that gives up](/agents/guard/#handing-the-rulebook-over).
+- **zones** is required, and its patterns count from the package's own folder. So do the ones under isolate.
+- **allow** names the other packages this one may reach. See [what a member may reach](/concepts/monorepos/#what-a-member-may-reach).
+- **doorsFromExports** builds the api zone from the exports field of package.json. See [when that works](/concepts/monorepos/#the-door-is-written-down-twice).
+- **rules** see only this package. See [rules that belong to one package](/concepts/monorepos/#rules-that-belong-to-one-package).
 
 ## Command line
 
@@ -243,8 +210,10 @@ The rulebook is the config file holding the rules, whether at the root or inside
 | `npx trueup text calibrate` | [what your own prose measures](/checks/prose/#setting-a-limit-you-can-defend), so a text limit comes from it |
 | `npx trueup intents show` | [what each feature promises](/checks/intents/), the status of each promise, and the words it uses |
 | `npx trueup intents show <intent>` | the same for one feature |
+| `npx trueup intents show --results=<path>` | takes the status of each promise from that recorded test run |
 | `npx trueup intents check --results=<path>` | each promise with the test behind it; fails when one of them is broken or its test did not run |
+| `npx trueup intents check --results=<path> --json` | the same answer, machine-readable |
 | `npx trueup intents compare --since=<commit>` | [what is different in the promises since a commit](/checks/intents/#noticing-when-a-promise-changes); fails when one changed or lost a test |
 | `npx trueup guard` | read a hook payload on stdin |
 
-An argument that is not on this list is an error rather than something to ignore quietly.
+An argument that is not on this list is an error.

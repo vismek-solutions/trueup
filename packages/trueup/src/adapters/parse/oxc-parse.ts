@@ -154,7 +154,7 @@ const parseSource: ParseSource = (path, text) => {
   });
 
   return {
-    record: recordOf(path, text, { module: parsed.module, errors: parsed.errors, unlisted }),
+    record: recordOf(path, text, { module: parsed.module, errors: parsed.errors, program, unlisted }),
     mentions,
     declarations: collectDeclarations(program.body as unknown as AstNode[], text),
     comments: commentsOf(parsed.comments, text),

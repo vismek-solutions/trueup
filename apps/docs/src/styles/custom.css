@@ -36,3 +36,20 @@
 .sl-markdown-content pre {
   border-radius: 0.5rem;
 }
+
+.sl-markdown-content .closed-section > summary {
+  display: flex;
+  align-items: center;
+}
+
+.sl-markdown-content .closed-section > summary::before {
+  flex: none;
+}
+
+.sl-markdown-content .closed-section > summary :is(.sl-heading-wrapper, h3) {
+  font-size: var(--sl-text-lg);
+}
+
+.sl-markdown-content .closed-section:not([open]) + .closed-section {
+  margin-top: 0.5rem;
+}
