@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { baselinePathIn } from "../../src/adapters/baseline-file.ts";
-import { loadConfig, resolveInclude } from "../../src/config/load.ts";
+import { loadConfig, messageOf, resolveInclude } from "../../src/config/load.ts";
 import { EXIT_BAD_RULEBOOK } from "../../src/cli/command.ts";
 import { runCli } from "../../src/cli/main.ts";
 import { runActivate } from "../../src/cli/activate/run.ts";
@@ -119,6 +119,52 @@ describe("a rulebook this tool cannot make sense of", () => {
     expect(await refusalFor("zone-clash")).toBe(
       "twice is claimed twice, by two zones, two members, or one of each",
     );
+  });
+});
+
+const refusalOfProtect = async (protect: unknown): Promise<string> => {
+  const project = mkdtempSync(join(tmpdir(), "trueup-protect-"));
+  const rulebook = join(project, "trueup.config.ts");
+  const config = { zones: [{ name: "app", patterns: ["src/**"] }], protect };
+  writeFileSync(rulebook, `export default ${JSON.stringify(config)};\n`);
+
+  try {
+    await loadConfig(rulebook);
+    return "";
+  } catch (failure) {
+    return messageOf(failure).replaceAll(rulebook, "the rulebook");
+  } finally {
+    discard(project);
+  }
+};
+
+describe("a protect pattern that starts with an exclamation mark", () => {
+  it("is refused in the list of held files, with the way to open a file instead", async () => {
+    const said =
+      "The exclamation mark turns a pattern around, so it would hold every other file." +
+      " To leave a file open to an agent, name it under `except` without the mark.";
+
+    expect(await refusalOfProtect(["docs/**", "!docs/drafts/**", "!CLAUDE.md"])).toBe(
+      `the rulebook lists \`!docs/drafts/**\`, \`!CLAUDE.md\` in protect. ${said}`,
+    );
+    expect(await refusalOfProtect({ paths: ["./!CLAUDE.md"] })).toBe(
+      `the rulebook lists \`./!CLAUDE.md\` in protect.paths. ${said}`,
+    );
+  });
+
+  it("is refused among the exceptions, where it would open every other file", async () => {
+    const [paths, except] = (await refusalOfProtect({ paths: ["!a.md"], except: ["b.md", "!CLAUDE.md"] })).split("\n");
+
+    expect(paths).toContain("the rulebook lists `!a.md` in protect.paths.");
+    expect(except).toBe(
+      "the rulebook lists `!CLAUDE.md` in protect.except." +
+        " The exclamation mark turns a pattern around, so it would open every other file to an agent." +
+        " Name the files an agent may edit, without the mark.",
+    );
+  });
+
+  it("leaves alone a mark that belongs to a group or to the name of a file", async () => {
+    expect(await refusalOfProtect({ paths: ["!(README).md", "\\!note.md"], except: ["docs/!draft.md"] })).toBe("");
   });
 });
 

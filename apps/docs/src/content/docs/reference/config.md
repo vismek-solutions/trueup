@@ -206,7 +206,7 @@ protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
 
 The root config, every member config, the baseline and the hook settings are covered with no configuration at all. The baseline is the recorded list of problems you have agreed to live with for now. The hook settings are the files in .claude that [start the guard](/agents/guard/#setting-up-the-hook).
 
-A file under `except` is open to agents in every mode, also one of those that need no configuration. Every run prints a notice line naming the exceptions. [When to make one](/agents/guard/#opening-single-files).
+A file under `except` is open to agents in every mode, also one of those that need no configuration. Every run prints a notice line naming the exceptions. An exclamation mark in front of a pattern is refused, in both lists. [When to make an exception](/agents/guard/#opening-single-files).
 
 The decision is ask, deny or allow. It defaults to a permission prompt, and is turned into a refusal automatically wherever no person would see that prompt.
 

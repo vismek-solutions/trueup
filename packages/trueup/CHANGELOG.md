@@ -11,6 +11,7 @@
 
 - The guard protects the hook settings of Claude Code without being told, at the root and in each package. An agent could remove the guard's own entry from .claude/settings.json, or stop every hook with one line in .claude/settings.local.json, unless `protect` named the files. After the update an agent asks you before it edits either file. In a mode that asks nobody, the edit is refused. Name the files under `except` to keep them open.
 - A rulebook in a folder that the root does not name under `members` gets its own message. It was reported as a file in no zone, with the advice to move it under one. The report, the guard and `explain` now say to name the folder in the root rulebook first. A baseline that holds the old message for such a file has to be recorded again.
+- A pattern under `protect` with an exclamation mark in front stops the check, and the message says what to write instead. The mark turns a pattern around, so such a line protected every file it did not name, and nothing said so. If your rulebook has one, move the pattern to `except` without the mark when you update. Until then the rulebook counts as unread, and no file is protected.
 
 ### Fixed
 
