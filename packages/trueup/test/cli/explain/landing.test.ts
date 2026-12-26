@@ -60,9 +60,12 @@ describe("what the imports that follow a move would cost where it lands", () => 
     expect(await landing("src/lib/pins.ts#clasped"), "lands above both parts").toContain(NOTHING);
   });
 
-  it("prices nothing where two zones read it, since there is no single destination to price against", async () => {
+  it("prices nothing without a single zone to land in, and says whether two zones read it or none", async () => {
     expect(await landing("src/lib/shared.ts#shared")).toContain(
       "more than one zone reads this, so where it would land is not settled",
+    );
+    expect(await landing("src/app/desk.ts#desk")).toContain(
+      "no other zone counts as a reader of this, so it has nowhere to land",
     );
   });
 

@@ -9,11 +9,13 @@ export interface NameReaders {
   readonly zones: readonly { readonly name: string; readonly role: ZoneRole | null }[];
 }
 
+export type NoLanding = "nowhere" | "unsettled";
+
 export interface NameCut {
   readonly travels: readonly string[];
   readonly promote: readonly string[];
   readonly follows: readonly string[];
-  readonly opening: readonly string[] | null;
+  readonly opening: readonly string[] | NoLanding;
   readonly importBack: readonly string[];
 }
 
@@ -75,7 +77,14 @@ export interface AskedName {
   readonly reportedAfter: ReportedAfter;
 }
 
-const cutOf = (project: Project, { file, name, reportedAfter }: AskedName, to: string | null): NameCut => {
+const openingIn = (zones: readonly string[], reportedIn: (zone: string) => readonly string[]): NameCut["opening"] => {
+  const [only, ...others] = zones;
+  if (only === undefined) return "nowhere";
+
+  return others.length > 0 ? "unsettled" : spelt(reportedIn(only));
+};
+
+const cutOf = (project: Project, { file, name, reportedAfter }: AskedName, zones: readonly string[]): NameCut => {
   const uses = project.referencesIn(file);
   const exported = new Set(project.exportsOf(file));
   const needs = reachedFrom(uses, [name]);
@@ -91,19 +100,15 @@ const cutOf = (project: Project, { file, name, reportedAfter }: AskedName, to: s
     travels: spelt(travels),
     promote: spelt([...read].filter((other) => !leaving.has(other) && !exported.has(other))),
     follows: spelt(project.importsWithin(file, [...leaving]).map((edge) => edge.specifier)),
-    opening: to === null ? null : spelt(reportedAfter(project, { file, leaving: [...leaving], staying, to })),
+    opening: openingIn(zones, (to) => reportedAfter(project, { file, leaving: [...leaving], staying, to })),
     importBack: spelt(
       [...uses].filter(([other, reads]) => !leaving.has(other) && reads.has(name)).map(([other]) => other),
     ),
   };
 };
 
-const landingFor = (readers: NameReaders, home: string | null): string | null => {
-  const outside = readers.zones.filter((zone) => zone.role === null && zone.name !== home);
-  const only = outside[0];
-
-  return outside.length === 1 && only !== undefined ? only.name : null;
-};
+const countedOutside = (readers: NameReaders, home: string | null): readonly string[] =>
+  readers.zones.flatMap(({ name, role }) => (role === null && name !== home ? [name] : []));
 
 export const aboutName = (project: Project, asked: AskedName): NameReport => {
   const { file, name } = asked;
@@ -115,6 +120,6 @@ export const aboutName = (project: Project, asked: AskedName): NameReport => {
     declared,
     exported: project.exportsOf(file).includes(name),
     readers,
-    cut: declared ? cutOf(project, asked, landingFor(readers, project.zoneOf(file))) : null,
+    cut: declared ? cutOf(project, asked, countedOutside(readers, project.zoneOf(file))) : null,
   };
 };
