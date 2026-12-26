@@ -1,7 +1,9 @@
-import type { Problem, Term } from "../intent/model.ts";
-import type { Compared, Difference } from "../status/compare.ts";
+import type { Intent, Problem, Term } from "../intent/model.ts";
+import type { Addition, Difference } from "../status/compare.ts";
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
+import { tagOf } from "../status/tags.ts";
 import { termsIn } from "../status/terms.ts";
+import { type Comparison, shortName } from "./comparison.ts";
 import type { Examined } from "./examine.ts";
 
 const STATUS_WIDTH = 12;
@@ -55,35 +57,72 @@ export const checkedLines = ({ invalid, untrusted, intents }: Examined): readonl
   `${passing(intents)} of ${claimsOf(intents).length} claims pass. Nobody has checked whether the tests match the claims.`,
 ];
 
-const differenceLines = ({ subject, says, was, now }: Difference): readonly string[] => [
-  `error  ${subject}`,
-  `       ${says}`,
-  ...(was === undefined ? [] : [`       was: ${was}`]),
-  ...(now === undefined ? [] : [`       now: ${now}`]),
+const SAYS = {
+  reworded: "this claim says something else",
+  "check-changed": "this claim is checked in another way",
+  removed: "this claim is gone",
+  "fewer-tests": "fewer tests name this claim",
+  "goal-changed": "the goal says something else",
+  "covers-less": "this intent covers less of the code",
+  "word-changed": "this word in a claim means something else",
+  "settings-changed": "the Vitest settings are not the same",
+} satisfies Record<Difference["kind"], string>;
+
+const subjectOf = (one: Difference | Addition): string => {
+  if ("word" in one) return `the word "${one.word}"`;
+  if ("file" in one) return one.file;
+  return "claim" in one ? tagOf(one.intent, one.claim) : one.intent;
+};
+
+const asText = (value: string | number | readonly string[] | null): string =>
+  [value ?? "not explained"].flat().join(", ");
+
+const differenceLines = (one: Difference): readonly string[] => [
+  `error  ${subjectOf(one)}`,
+  `       ${SAYS[one.kind]}`,
+  ...("was" in one ? [`       was: ${asText(one.was)}`] : []),
+  ...("now" in one ? [`       now: ${asText(one.now)}`] : []),
   "",
 ];
 
-export const comparedLines = (commit: string, { differences, added }: Compared): readonly string[] => [
-  ...differences.flatMap(differenceLines),
-  ...added.flatMap(({ subject, says }) => [`added  ${subject}`, `       ${says}`, ""]),
-  ...(differences.length === 0
-    ? [`No promise differs from ${commit}. Nobody has checked whether the tests still ask the same.`]
-    : [
-        `Differences from ${commit}: ${differences.length}.`,
-        "Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.",
-      ]),
-];
+export const comparedLines = (comparison: Comparison): readonly string[] => {
+  if (comparison.kind === "refused") return problemLines(comparison.problems);
+
+  const { differences, added } = comparison.compared;
+  const commit = shortName(comparison.commit);
+  return [
+    ...differences.flatMap(differenceLines),
+    ...added.flatMap((one) => [`added  ${subjectOf(one)}`, `       ${one.says}`, ""]),
+    ...(differences.length === 0
+      ? [`No promise differs from ${commit}. Nobody has checked whether the tests still ask the same.`]
+      : [
+          `Differences from ${commit}: ${differences.length}.`,
+          "Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.",
+        ]),
+  ];
+};
+
+const asJson = (answer: object): string => JSON.stringify(answer, null, 2);
 
 export const checkedJson = ({ invalid, untrusted, intents }: Examined, blocked: boolean): string =>
-  JSON.stringify(
-    {
-      blocked,
-      problems: [...invalid, ...untrusted],
-      intents,
-      passing: passing(intents),
-      claims: claimsOf(intents).length,
-      testsComparedWithClaims: false,
-    },
-    null,
-    2,
-  );
+  asJson({
+    blocked,
+    problems: [...invalid, ...untrusted],
+    intents,
+    passing: passing(intents),
+    claims: claimsOf(intents).length,
+    testsComparedWithClaims: false,
+  });
+
+const COMPARISON_VERSION = 1;
+
+const promisesOf = (intents: readonly Intent[]): readonly Pick<Intent, "id" | "goal" | "claims">[] =>
+  intents.map(({ id, goal, claims }) => ({ id, goal, claims }));
+
+export const comparedJson = (comparison: Comparison): string => {
+  const version = COMPARISON_VERSION;
+  if (comparison.kind === "refused") return asJson({ version, compared: false, problems: comparison.problems });
+
+  const { commit, compared, before, now } = comparison;
+  return asJson({ version, compared: true, commit, ...compared, before: promisesOf(before), now: promisesOf(now) });
+};

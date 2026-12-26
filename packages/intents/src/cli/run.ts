@@ -1,9 +1,10 @@
 import { resolve } from "node:path";
 import { GitFailed } from "../adapters/repository.ts";
+import type { Problem } from "../intent/model.ts";
 import { BLOCKS } from "../status/model.ts";
-import { compareWith } from "./comparison.ts";
+import { type Comparison, compareWith } from "./comparison.ts";
 import { type Examined, examine } from "./examine.ts";
-import { checkedJson, checkedLines, comparedLines, problemLines, shownLines } from "./render.ts";
+import { checkedJson, checkedLines, comparedJson, comparedLines, problemLines, shownLines } from "./render.ts";
 
 export interface IntentsInput {
   readonly cwd: string;
@@ -22,6 +23,7 @@ interface Asked {
 interface Command {
   readonly takes: readonly string[];
   readonly answer: (asked: Asked) => number;
+  readonly refusal: (problems: readonly Problem[], json: boolean) => readonly string[];
 }
 
 const EXIT_CLEAN = 0;
@@ -38,7 +40,7 @@ const HELP = [
   "",
   "usage: trueup intents show [<intent>] [--results=<path>]",
   "       trueup intents check --results=<path> [--json]",
-  "       trueup intents compare --since=<commit>",
+  "       trueup intents compare --since=<commit> [--json]",
   "",
   "commands",
   "  show     the goal, the claims with their status, and the terms they use",
@@ -81,40 +83,40 @@ const check = ({ input, results, json, names }: Asked): number => {
   return blocked ? EXIT_ERRORS : EXIT_CLEAN;
 };
 
-const compare = ({ input, since, names }: Asked): number => {
+const comparisonLines = (comparison: Comparison, json: boolean): readonly string[] =>
+  json ? [comparedJson(comparison)] : comparedLines(comparison);
+
+const compare = ({ input, since, json, names }: Asked): number => {
   if (names.length > 0) return misused(input, `compare reads every intent, so it does not take ${names.join(" ")}`);
   if (since === undefined) return misused(input, "compare needs --since=<commit>");
 
   const comparison = compareWith(input.cwd, since);
-  if (comparison.kind === "refused") {
-    for (const line of problemLines(comparison.problems)) input.write(line);
-    return EXIT_ERRORS;
-  }
-
-  for (const line of comparedLines(comparison.commit, comparison.compared)) input.write(line);
-  return comparison.compared.differences.length > 0 ? EXIT_ERRORS : EXIT_CLEAN;
+  for (const line of comparisonLines(comparison, json)) input.write(line);
+  return comparison.kind === "compared" && comparison.compared.differences.length === 0 ? EXIT_CLEAN : EXIT_ERRORS;
 };
 
-const refuseWithoutGit = ({ input, json }: Asked, { message, fix }: GitFailed): number => {
-  const invalid = [{ file: ".git", says: message, fix }];
-  const nothing: Examined = { invalid, untrusted: [], intents: [], terms: [] };
-  for (const line of json ? [checkedJson(nothing, true)] : problemLines(invalid)) input.write(line);
-  return EXIT_ERRORS;
-};
+const unexaminedLines = (invalid: readonly Problem[], json: boolean): readonly string[] =>
+  json ? [checkedJson({ invalid, untrusted: [], intents: [], terms: [] }, true)] : problemLines(invalid);
 
-const answerThroughGit = ({ answer }: Command, asked: Asked): number => {
+const answerThroughGit = ({ answer, refusal }: Command, asked: Asked): number => {
   try {
     return answer(asked);
   } catch (error) {
-    if (error instanceof GitFailed) return refuseWithoutGit(asked, error);
-    throw error;
+    if (!(error instanceof GitFailed)) throw error;
+    const problems = [{ file: ".git", says: error.message, fix: error.fix }];
+    for (const line of refusal(problems, asked.json)) asked.input.write(line);
+    return EXIT_ERRORS;
   }
 };
 
 const COMMANDS: Readonly<Record<string, Command>> = {
-  show: { takes: [RESULTS], answer: show },
-  check: { takes: [RESULTS, JSON_FLAG], answer: check },
-  compare: { takes: [SINCE], answer: compare },
+  show: { takes: [RESULTS], answer: show, refusal: unexaminedLines },
+  check: { takes: [RESULTS, JSON_FLAG], answer: check, refusal: unexaminedLines },
+  compare: {
+    takes: [SINCE, JSON_FLAG],
+    answer: compare,
+    refusal: (problems, json) => comparisonLines({ kind: "refused", problems }, json),
+  },
 };
 
 const gives = (option: string, entry: string): boolean =>

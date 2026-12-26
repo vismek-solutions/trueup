@@ -255,3 +255,94 @@ No promise differs from ${project.git("rev-parse", "--short=7", "HEAD~1")}. Nobo
     isError("error  [sample/clean]\n       this claim says something else", ": 1.");
   });
 });
+
+describe("the comparison another program reads", () => {
+  const read = (since = "HEAD"): { readonly exit: number; readonly answer: unknown } => {
+    const { exit, said } = project.ask("compare", `--since=${since}`, "--json");
+    return { exit, answer: JSON.parse(said) };
+  };
+
+  const goal = "A shopper sees what the basket costs in €.";
+  const clean = { id: "clean", says: "The prices are added up.", check: "test" };
+  const judged = { id: "judged", says: "The total is easy to find.", check: "person" };
+  const sample = { id: "sample", goal, claims: [clean, judged] };
+
+  it("names each kind of difference and addition, and holds the promises of both commits", () => {
+    const paid = { id: "paid", says: "The total is refunded.", check: "test" };
+    const listed = { id: "clean", says: "The prices are listed.", check: "person" };
+    project.write(
+      INTENT,
+      `intent: sample
+goal: A shopper sees a number.
+covers: ["src/another-*", "test/**"]
+claims:
+  - id: clean
+    says: ${listed.says}
+    check: person
+`,
+    );
+    project.write(
+      ".intents/refunds.yaml",
+      `intent: refunds
+goal: A shopper gets money back.
+covers: ["src/**"]
+claims:
+  - id: paid
+    says: ${paid.says}
+    check: test
+`,
+    );
+    project.write(TERMS, "total: Any number.\n");
+    changing(TESTS, "[sample/clean] adds no price", "adds no price");
+    project.write("vitest.config.ts", "export default {};\n");
+
+    expect(read()).toEqual({
+      exit: 1,
+      answer: {
+        version: 1,
+        compared: true,
+        commit: project.git("rev-parse", "HEAD"),
+        differences: [
+          { kind: "goal-changed", intent: "sample", was: goal, now: "A shopper sees a number." },
+          { kind: "covers-less", intent: "sample", was: ["src/**"], now: ["src/another-*", "test/**"] },
+          { kind: "reworded", intent: "sample", claim: "clean", was: clean.says, now: listed.says },
+          { kind: "check-changed", intent: "sample", claim: "clean", was: "test", now: "person" },
+          { kind: "fewer-tests", intent: "sample", claim: "clean", was: 2, now: 1 },
+          { kind: "removed", intent: "sample", claim: "judged", was: judged.says },
+          { kind: "word-changed", word: "price", was: "What one item costs.", now: null },
+          { kind: "word-changed", word: "total", was: null, now: "Any number." },
+          { kind: "settings-changed", file: "vitest.config.ts" },
+        ],
+        added: [
+          { kind: "new-intent", intent: "refunds", says: "A shopper gets money back." },
+          { kind: "new-claim", intent: "refunds", claim: "paid", says: paid.says },
+        ],
+        before: [sample],
+        now: [
+          { id: "refunds", goal: "A shopper gets money back.", claims: [paid] },
+          { id: "sample", goal: "A shopper sees a number.", claims: [listed] },
+        ],
+      },
+    });
+  });
+
+  it("holds the promises also when nothing differs, and says apart when nothing could be compared", () => {
+    const head = project.git("rev-parse", "HEAD");
+    expect(read()).toEqual({
+      exit: 0,
+      answer: { version: 1, compared: true, commit: head, differences: [], added: [], before: [sample], now: [sample] },
+    });
+
+    const refused = (file: string): object => ({
+      exit: 1,
+      answer: {
+        version: 1,
+        compared: false,
+        problems: [{ file, says: expect.any(String), fix: expect.any(String) }],
+      },
+    });
+    expect(read("origin/main")).toEqual(refused("origin/main"));
+    changing(INTENT, "check: person", "check: nobody");
+    expect(read()).toEqual(refused(INTENT));
+  });
+});

@@ -214,6 +214,7 @@ These are all the keys a member takes. Every other key stays in the root config,
 | `npx trueup intents check --results=<path>` | each promise with the test behind it; fails when one of them is broken or its test did not run |
 | `npx trueup intents check --results=<path> --json` | the same answer, machine-readable |
 | `npx trueup intents compare --since=<commit>` | [what is different in the promises since a commit](/checks/intents/#noticing-when-a-promise-changes); fails when one changed or lost a test |
+| `npx trueup intents compare --since=<commit> --json` | the same answer, [machine-readable](/checks/intents/#reading-the-comparison-from-a-script) |
 | `npx trueup guard` | read a hook payload on stdin |
 
 An argument that is not on this list is an error.
