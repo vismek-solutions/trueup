@@ -84,6 +84,8 @@ describe("reading an intent file", () => {
     expect(refusalsOf(covering('["src/**", "!src/price.ts"]'))).toEqual([
       '"covers" lists !src/price.ts, and the exclamation mark makes it take in every other file',
     ]);
+    project.write(".intents/sample.yaml", covering('["!src/price.ts"]'));
+    expect(project.check().said).not.toContain("the exclamation mark");
     expect(refusalsOf(`owner: me\n${VALID}`)).toEqual(['"owner" is not a key it can hold']);
     expect(refusalsOf(VALID.replace("goal: ", "goal: ["))).toContainEqual(
       expect.stringMatching(/^it is not valid YAML: .+$/),
@@ -92,7 +94,8 @@ describe("reading an intent file", () => {
 
   it("takes a promise written before its code, until a test names it", () => {
     const planned = VALID.replace("sample", "refunds").replace("src/**", "src/refunds/**");
-    project.write(".intents/refunds.yaml", planned);
+    const untested = "  - { id: later, says: The shopper hears of the refund., check: test }\n";
+    project.write(".intents/refunds.yaml", `${planned}${untested}`);
     expect(project.check()).toMatchObject({ exit: 0, said: expect.stringMatching(/no test +clean/) });
     expect(project.ask("show", "refunds").exit).toBe(0);
 
