@@ -42,34 +42,21 @@ describe("keeping sibling directories apart", () => {
     );
   });
 
-  it("warns rather than passing quietly when the pattern finds only one sibling", async () => {
-    expect(messagesIn(await runWith({ siblings: "src/routes/c/*" }), CLAIM)).toEqual([
+  it("warns rather than passing quietly when the pattern finds only one sibling, however deep it reaches", async () => {
+    const shallow = await runWith({ siblings: "src/routes/c/*" });
+    const deeper = await runWith({ siblings: "src/routes/*/*" });
+
+    expect([...messagesIn(shallow, CLAIM), ...messagesIn(deeper, CLAIM)]).toEqual([
       "`src/routes/c/*` matches only deep, so it is keeping nothing apart yet",
-    ]);
-  });
-
-  it("keeps that a warning, since a second sibling may simply not exist yet", async () => {
-    const findings = findingsIn(await runWith({ siblings: "src/routes/c/*" }), CLAIM);
-
-    expect(findings.map((finding) => finding.severity)).toEqual(["warning"]);
-  });
-
-  it("warns the same way for a pattern reaching a level deeper than the tree goes", async () => {
-    expect(messagesIn(await runWith({ siblings: "src/routes/*/*" }), CLAIM)).toEqual([
       "`src/routes/*/*` matches only c/deep, so it is keeping nothing apart yet",
     ]);
+    expect(findingsIn(shallow, CLAIM).map((finding) => finding.severity)).toEqual(["warning"]);
   });
 
   it("drops the warning once there are siblings to keep apart", async () => {
     expect(messagesIn(await runWith({ siblings: "src/routes/*" }), CLAIM).join()).not.toContain(
       "keeping nothing apart",
     );
-  });
-
-  it("fails loudly for a pattern with no wildcard, rather than making one group of everything", async () => {
-    expect(messagesIn(await runWith({ siblings: "src/routes" }), CLAIM)).toEqual([
-      "`src/routes` matches no directory, so nothing is being kept apart",
-    ]);
   });
 
   it("names a group by its own directory when a globstar above it matched nothing", async () => {
@@ -82,15 +69,10 @@ describe("keeping sibling directories apart", () => {
     ]);
   });
 
-  it("says nothing when a grouped file reaches one that belongs to no group", async () => {
+  it("says nothing when a grouped file reaches one in no group, or an import it could not resolve", async () => {
     const reached = messagesIn(await runWith({ siblings: "src/routes/*" }), CLAIM);
 
     expect(reached.some((message) => message.includes("root-util"))).toBe(false);
-  });
-
-  it("says nothing about an import it could not resolve to a file", async () => {
-    const reached = messagesIn(await runWith({ siblings: "src/routes/*" }), CLAIM);
-
     expect(reached.some((message) => message.includes("node:path"))).toBe(false);
   });
 
@@ -101,6 +83,21 @@ describe("keeping sibling directories apart", () => {
       "is a and may not reach sibling b: thing from src/routes/b/thing.ts",
       "is a and may not reach sibling _shared: util from src/routes/_shared/util.ts",
       "is c and may not reach sibling b: thing from src/routes/b/thing.ts",
+    ]);
+  });
+
+  it("reports a sibling that only passes another's code on, or only runs it", async () => {
+    const door = join(ROOT, "src/routes/b/door.ts");
+    const report = await check({
+      root: ROOT,
+      zones: [{ name: "app", patterns: ["src/**"] }],
+      isolate: [{ siblings: "src/routes/*" }],
+      overlay: new Map([[door, 'export { util } from "../_shared/util.ts";\nimport "../_shared/util.ts";\n']]),
+    });
+
+    expect(findingsIn(report, CLAIM).filter((finding) => finding.file === door).map((finding) => finding.message)).toEqual([
+      "is b and may not reach sibling _shared: util from src/routes/_shared/util.ts",
+      "is b and may not reach sibling _shared: * from src/routes/_shared/util.ts",
     ]);
   });
 
@@ -129,10 +126,6 @@ describe("keeping sibling directories apart", () => {
     );
 
     expect(new Set(severities)).toEqual(new Set(["error"]));
-  });
-
-  it("fails as an error too when the pattern matches nothing", async () => {
-    expect(findingsIn(await runWith({ siblings: "src/pages/*" }), CLAIM)[0]?.severity).toBe("error");
   });
 
   it("exempts a directory everyone is meant to share, as somewhere they may reach", async () => {
@@ -173,16 +166,13 @@ describe("keeping sibling directories apart", () => {
     );
   });
 
-  it("exempts nothing when the list is empty, rather than everything", async () => {
-    expect(messagesIn(await runWith({ siblings: "src/routes/*", except: [] }), CLAIM)).toEqual(
-      messagesIn(await runWith({ siblings: "src/routes/*" }), CLAIM),
-    );
-  });
+  it("exempts nothing when the list is empty or its pattern matches no group, rather than everything", async () => {
+    const kept = messagesIn(await runWith({ siblings: "src/routes/*" }), CLAIM);
+    const empty = await runWith({ siblings: "src/routes/*", except: [] });
+    const unmatched = await runWith({ siblings: "src/routes/*", except: ["nothing-here-*"] });
 
-  it("exempts nothing when the pattern matches no group, rather than everything", async () => {
-    expect(
-      messagesIn(await runWith({ siblings: "src/routes/*", except: ["nothing-here-*"] }), CLAIM),
-    ).toEqual(messagesIn(await runWith({ siblings: "src/routes/*" }), CLAIM));
+    expect(messagesIn(empty, CLAIM)).toEqual(kept);
+    expect(messagesIn(unmatched, CLAIM)).toEqual(kept);
   });
 
   it("treats each combination of wildcards as its own island, and groups nothing shallower", async () => {
@@ -219,10 +209,15 @@ describe("keeping sibling directories apart", () => {
     ]);
   });
 
-  it("fails rather than passing quietly when the pattern matches no directory", async () => {
-    expect(messagesIn(await runWith({ siblings: "src/pages/*" }), CLAIM)).toEqual([
+  it("fails rather than passing quietly when the pattern matches no directory, or has no wildcard", async () => {
+    const missing = await runWith({ siblings: "src/pages/*" });
+    const plain = await runWith({ siblings: "src/routes" });
+
+    expect([...messagesIn(missing, CLAIM), ...messagesIn(plain, CLAIM)]).toEqual([
       "`src/pages/*` matches no directory, so nothing is being kept apart",
+      "`src/routes` matches no directory, so nothing is being kept apart",
     ]);
+    expect(findingsIn(missing, CLAIM).map((finding) => finding.severity)).toEqual(["error"]);
   });
 
   it("takes the rule from the member that owns the shape, resolved against its directory", async () => {

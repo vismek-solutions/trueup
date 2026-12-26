@@ -5,10 +5,15 @@
 ### Added
 
 - `protect` takes exceptions under `except`, so you can open single files to an agent. The only way used to be the decision allow, which opens the rulebooks and the baseline as well. Each report names the files you opened, and so does the context an agent reads at the start of a session.
+- A rule you write yourself can ask `project.reaches()` for everything a file touches. It holds the imports, the re-exports and the imports that only run a file, and `form` says which of the three an entry is. `project.imports()` answers as before.
 
 ### Changed
 
 - The guard protects the hook settings of Claude Code without being told, at the root and in each package. An agent could remove the guard's own entry from .claude/settings.json, or stop every hook with one line in .claude/settings.local.json, unless `protect` named the files. After the update an agent asks you before it edits either file. In a mode that asks nobody, the edit is refused. Name the files under `except` to keep them open.
+
+### Fixed
+
+- A re-export and an import that only runs a file are judged like any other import. A file could pass on names from a forbidden zone, or run a file there, and every boundary and isolate rule said ok. The check for zones in a cycle, the import checks and `explain --ungoverned` missed them too. A project that holds such a line fails its check after the update. The number of edges in the first line of a report goes up as well.
 
 ## 0.15.0
 

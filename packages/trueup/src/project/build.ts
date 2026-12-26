@@ -22,6 +22,7 @@ export function buildProject(input: BuildProjectInput): Project {
   const resolved: readonly ResolvedImport[] = graph.edges.map((edge) => {
     const declaredIn = targetPathOf(edge.to);
     return {
+      form: edge.form,
       from: edge.from,
       fromZone: zones.zoneOf(edge.from),
       specifier: edge.specifier,
@@ -37,6 +38,7 @@ export function buildProject(input: BuildProjectInput): Project {
       target: edge.to,
     };
   });
+  const imported = resolved.filter((edge) => edge.form === "import");
 
   const referencesIn = (file: string): ReadonlyMap<string, ReadonlySet<string>> => {
     const declarations = lexicon.declarationsIn(file);
@@ -75,13 +77,13 @@ export function buildProject(input: BuildProjectInput): Project {
         .map((mention) => mention.text),
     );
 
-    return resolved.filter((edge) => edge.from === file && locals.has(edge.local));
+    return imported.filter((edge) => edge.from === file && locals.has(edge.local));
   };
 
-  const imports = (query?: ImportQuery): readonly ResolvedImport[] =>
+  const asked = (edges: readonly ResolvedImport[], query?: ImportQuery): readonly ResolvedImport[] =>
     query === undefined
-      ? resolved
-      : resolved.filter(
+      ? edges
+      : edges.filter(
           (entry) =>
             (query.fromZone === undefined || entry.fromZone === query.fromZone) &&
             (query.declaredZone === undefined || entry.declaredZone === query.declaredZone) &&
@@ -96,7 +98,8 @@ export function buildProject(input: BuildProjectInput): Project {
     zoneOf: zones.zoneOf,
     roleOf: zones.roleOf,
     filesIn: zones.filesIn,
-    imports,
+    imports: (query) => asked(imported, query),
+    reaches: (query) => asked(resolved, query),
     exportsOf: lexicon.exportedNamesIn,
     sourceOf: (file) => sources.get(file) ?? assets.get(file) ?? null,
     mentionsIn: lexicon.mentionsIn,

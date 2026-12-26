@@ -1,4 +1,4 @@
-import type { BindingKind, ParseFailure } from "../ports/module-record.ts";
+import type { BindingKind, ImportForm, ParseFailure } from "../ports/module-record.ts";
 
 export interface SymbolRef {
   readonly path: string;
@@ -14,6 +14,7 @@ export type EdgeTarget =
   | { readonly kind: "ambiguous"; readonly candidates: readonly SymbolRef[] };
 
 export interface SymbolImportEdge {
+  readonly form: ImportForm;
   readonly from: string;
   readonly start: number;
   readonly specifier: string;
@@ -44,6 +45,7 @@ export interface SymbolGraph {
 
 export function consumersOf(graph: SymbolGraph, target: SymbolRef): readonly SymbolImportEdge[] {
   return graph.edges.filter(
-    (edge) => edge.to.kind === "symbol" && edge.to.path === target.path && edge.to.name === target.name,
+    ({ form, to }) =>
+      form === "import" && to.kind === "symbol" && to.path === target.path && to.name === target.name,
   );
 }

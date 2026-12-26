@@ -38,22 +38,30 @@ no-zones-form-a-cycle                       ok
 
 The first two lines are a receipt. They exist so that a clean report cannot mean "I checked nothing".
 
-An edge is one name imported by one file. So this line is two edges rather than one:
+An edge is one name that one file imports or passes on. So each of these lines is two edges rather than one:
 
 ```ts
 import { a, b } from "./x"
+export { a, b } from "./x"
 ```
 
-An import that names nothing inside a module is one edge onto the module itself. A namespace import works that way, and so does an import awaited while the program runs, because neither one says which export it will use.
+A statement that names nothing inside a module is one edge onto the module itself. These are the statements that work that way, because none of them says which export it will use:
 
-A specifier the program builds as it runs names no file, so nothing about it can be checked.
+```ts
+import * as x from "./x"
+import "./x"
+export * from "./x"
+await import("./x")
+```
+
+A specifier the program builds as it runs names no file, so nothing about it can be checked. A call to `require` makes no edge either, and neither does a type that names its module inside the type.
 
 Each edge is counted by what it reaches.
 
 | | |
 |---|---|
 | `symbol` | a name declared in a file the run read |
-| `namespace` | a whole module, where the import named nothing inside it |
+| `namespace` | a whole module, where the statement named nothing inside it |
 | `external` | anything outside your source: a package, a stylesheet, an image |
 | `builtin` | a `node:` module |
 | `unresolved` | a specifier that pointed nowhere |
@@ -165,11 +173,11 @@ The whole report, claims in the order they ran, each with its findings. A claim 
   ],
   "coverage": {
     "files": 5,
-    "edges": 2,
+    "edges": 4,
     "symbolEdges": 0,
     "externalEdges": 0,
     "builtinEdges": 0,
-    "namespaceEdges": 0,
+    "namespaceEdges": 2,
     "unresolvedImports": 0,
     "filesByZone": { "pricing": 3, "checkout": 2 },
     "unclassifiedFiles": 0

@@ -10,6 +10,7 @@ const record: ModuleRecord = {
   path: FILE,
   imports: [
     {
+      form: "import",
       specifier: "./b.ts",
       start: 0,
       bindings: [{ imported: "thing", local: "renamed", kind: "value", start: 9 }],

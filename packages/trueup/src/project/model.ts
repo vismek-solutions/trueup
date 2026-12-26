@@ -1,11 +1,12 @@
 import type { EdgeTarget } from "../graph/model.ts";
 import type { Vocabulary } from "../lexicon/model.ts";
-import type { BindingKind, Declaration, Mention, ProseInCode } from "../ports/module-record.ts";
+import type { BindingKind, Declaration, ImportForm, Mention, ProseInCode } from "../ports/module-record.ts";
 import type { Span } from "../ports/span.ts";
 import type { Severity } from "../report/model.ts";
 import type { ZoneRole } from "../zones/model.ts";
 
 export interface ResolvedImport {
+  readonly form: ImportForm;
   readonly from: string;
   readonly fromZone: string | null;
   readonly specifier: string;
@@ -43,6 +44,7 @@ export interface Project {
   readonly roleOf: (zone: string) => ZoneRole | null;
   readonly filesIn: (zone: string) => readonly string[];
   readonly imports: (query?: ImportQuery) => readonly ResolvedImport[];
+  readonly reaches: (query?: ImportQuery) => readonly ResolvedImport[];
   readonly exportsOf: (file: string) => readonly string[];
   readonly sourceOf: (file: string) => string | null;
   readonly mentionsIn: (file: string) => readonly Mention[];

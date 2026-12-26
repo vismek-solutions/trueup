@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fixtureAt } from "../support/fixtures.ts";
 import type { BoundaryRule } from "../../src/claims/boundary.ts";
@@ -13,8 +14,11 @@ const ZONES = [
   { name: "reaching", patterns: ["reaching/**"] },
 ];
 
-const boundaryFindings = async (rule: BoundaryRule): Promise<readonly Finding[]> => {
-  const report = await check({ root: ROOT, zones: ZONES, boundaries: [rule] });
+const boundaryFindings = async (
+  rule: BoundaryRule,
+  overlay?: ReadonlyMap<string, string>,
+): Promise<readonly Finding[]> => {
+  const report = await check({ root: ROOT, zones: ZONES, boundaries: [rule], overlay });
   return (
     report.claims.find((claim) => claim.claim === "every-import-respects-its-zone-boundary")?.findings ?? []
   );
@@ -64,6 +68,49 @@ describe("a boundary crossed by something other than a plain named import", () =
     expect(await messages()).toContain(
       "is reaching and may not reach warrants: absent from shared/warrants.ts",
     );
+  });
+});
+
+describe("a boundary crossed by a file that holds nothing of what it reaches", () => {
+  const DOOR = join(ROOT, "reaching/door.ts");
+
+  const saidOf = async (line: string, rule: Partial<BoundaryRule> = {}): Promise<readonly string[]> => {
+    const overlay = new Map([[DOOR, `${line}\n`]]);
+    const findings = await boundaryFindings({ from: "reaching", allow: [], ...rule }, overlay);
+    return findings.filter((finding) => finding.file === DOOR).map((finding) => finding.message);
+  };
+
+  it("is crossed by passing code on, whichever way the export is written", async () => {
+    const named = "is reaching and may not reach shared: other from shared/other.ts";
+    const whole = "is reaching and may not reach shared: * from shared/other.ts";
+
+    expect(await saidOf('export { other } from "../shared/other.js";')).toEqual([named]);
+    expect(await saidOf('export { other as renamed } from "../shared/other.js";')).toEqual([named]);
+    expect(await saidOf('export * from "../shared/other.js";')).toEqual([whole]);
+    expect(await saidOf('export * as all from "../shared/other.js";')).toEqual([whole]);
+  });
+
+  it("is crossed by an import that names nothing, since the module still runs", async () => {
+    const whole = "is reaching and may not reach shared: * from shared/other.ts";
+
+    expect(await saidOf('import "../shared/other.js";')).toEqual([whole]);
+    expect(await saidOf('import {} from "../shared/other.js";')).toEqual([whole]);
+  });
+
+  it("is judged by the file that declares a name passed on through a barrel, as an import is", async () => {
+    const line = 'export { warrantKinds } from "../shared/index.js";';
+
+    expect(await saidOf(line, { allow: ["shared"] })).toEqual([
+      "is reaching and may not reach warrants: warrantKinds from shared/warrants.ts through shared/index.ts",
+    ]);
+    expect(await saidOf(line, { allow: ["shared"], anchor: "imported-module" })).toEqual([]);
+  });
+
+  it("lets a type be passed on where the rule ignores types", async () => {
+    const line = 'export type { Warrant } from "../shared/warrants.js";';
+
+    expect(await saidOf(line)).toHaveLength(1);
+    expect(await saidOf(line, { ignoreTypeOnly: true })).toEqual([]);
   });
 });
 

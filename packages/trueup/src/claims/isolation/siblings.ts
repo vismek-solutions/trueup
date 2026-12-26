@@ -126,7 +126,7 @@ const findingsFor = (rule: IsolationRule, root: string, project: Project): reado
 
   const grouping: Grouping = { groupOf, sharing: sharingOf(rule.except), project };
   return project
-    .imports()
+    .reaches()
     .map((edge) => breachOf(edge, grouping))
     .filter((finding) => finding !== null);
 };

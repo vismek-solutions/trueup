@@ -12,7 +12,10 @@ export interface ImportBinding {
   readonly start: number;
 }
 
+export type ImportForm = "import" | "re-export" | "bare";
+
 export interface ImportStatement {
+  readonly form: ImportForm;
   readonly specifier: string;
   readonly start: number;
   readonly bindings: readonly ImportBinding[];

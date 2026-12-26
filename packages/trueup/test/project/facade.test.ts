@@ -6,9 +6,10 @@ import { fixtureAt } from "../support/fixtures.ts";
 
 const ROOT = fixtureAt("facade");
 
-const projectAt = (): Project =>
+const projectAt = (overlay?: ReadonlyMap<string, string>): Project =>
   inspect({
     root: ROOT,
+    overlay,
     zones: [
       { name: "engine", patterns: ["src/engine/**"] },
       { name: "domain", patterns: ["src/domain/**"] },
@@ -158,6 +159,36 @@ describe("asking for a subset of the imports", () => {
 
   it("returns nothing when the parts of a query cannot both hold", () => {
     expect(projectAt().imports({ fromZone: "domain", kind: "type" })).toEqual([]);
+  });
+});
+
+describe("a file that reaches another without holding anything of it", () => {
+  const DOOR = join(ROOT, "src/engine/door.ts");
+
+  const withDoor = (): Project =>
+    projectAt(new Map([[DOOR, 'export { thing } from "../domain/thing.ts";\nimport "../domain/helper.ts";\n']]));
+
+  it("is left out of the imports, so a rule that counts who uses a name does not count it", () => {
+    expect(withDoor().imports().filter((edge) => edge.from === DOOR)).toEqual([]);
+  });
+
+  it("is listed among what a file reaches, each with the form it was written in", () => {
+    const reached = withDoor().reaches().filter((edge) => edge.from === DOOR);
+
+    expect(reached.map(({ form, imported, declaredZone }) => ({ form, imported, declaredZone }))).toEqual([
+      { form: "re-export", imported: "thing", declaredZone: "domain" },
+      { form: "bare", imported: "*", declaredZone: "domain" },
+    ]);
+  });
+
+  it("is narrowed by the same query as an import, and stands beside the imports", () => {
+    const project = withDoor();
+
+    expect(named(project, project.reaches({ fromZone: "domain" }))).toEqual([
+      "src/domain/both.ts *",
+      "src/domain/both.ts *",
+      "src/domain/helper.ts thing",
+    ]);
   });
 });
 

@@ -42,8 +42,15 @@ describe("what an import statement binds", () => {
     expect(bindings.map((binding) => binding.kind)).toEqual(["type", "value"]);
   });
 
-  it("keeps a side-effect import, which binds nothing but still reaches a file", () => {
-    expect(importsIn('import "./side.ts";\n')).toEqual([{ specifier: "./side.ts", start: 0, bindings: [] }]);
+  it("keeps an import that names nothing as reaching the whole module, since the module still runs", () => {
+    const whole = (start: number) => [{ imported: "*", local: "", kind: "value", start }];
+
+    expect(importsIn('import "./side.ts";\n')).toEqual([
+      { form: "bare", specifier: "./side.ts", start: 0, bindings: whole(7) },
+    ]);
+    expect(importsIn('import {} from "./side.ts";\n')).toEqual([
+      { form: "bare", specifier: "./side.ts", start: 0, bindings: whole(15) },
+    ]);
   });
 
   it("carries the position of each binding rather than of the statement", () => {
@@ -57,7 +64,12 @@ describe("what an import statement binds", () => {
 describe("what an import awaited at runtime binds", () => {
   it("binds the whole module under no local name, since the call gives it none", () => {
     expect(importsIn('const late = import("./a.ts");\n')).toEqual([
-      { specifier: "./a.ts", start: 13, bindings: [{ imported: "*", local: "", kind: "value", start: 20 }] },
+      {
+        form: "import",
+        specifier: "./a.ts",
+        start: 13,
+        bindings: [{ imported: "*", local: "", kind: "value", start: 20 }],
+      },
     ]);
   });
 
@@ -81,6 +93,44 @@ describe("what an import awaited at runtime binds", () => {
     const source = 'const late = import("./b.ts");\nimport { one } from "./a.ts";\n';
 
     expect(importsIn(source).map((statement) => statement.specifier)).toEqual(["./b.ts", "./a.ts"]);
+  });
+});
+
+describe("what an export statement reaches", () => {
+  it("reaches each name it passes on, under no local name since the file never holds it", () => {
+    expect(importsIn('export { one, two as alias, type Shape } from "./a.ts";\n')).toEqual([
+      {
+        form: "re-export",
+        specifier: "./a.ts",
+        start: 0,
+        bindings: [
+          { imported: "one", local: "", kind: "value", start: 9 },
+          { imported: "two", local: "", kind: "value", start: 14 },
+          { imported: "Shape", local: "", kind: "type", start: 28 },
+        ],
+      },
+    ]);
+  });
+
+  it("reaches the whole module through a star, whether or not the star gets a name", () => {
+    const whole = (kind: string) => [{ imported: "*", local: "", kind, start: 0 }];
+
+    expect(importsIn('export * from "./a.ts";\n')[0]).toMatchObject({ form: "re-export", bindings: whole("value") });
+    expect(importsIn('export * as a from "./a.ts";\n')[0]).toMatchObject({
+      form: "re-export",
+      bindings: whole("value"),
+    });
+    expect(importsIn('export type * from "./a.ts";\n')[0]?.bindings).toEqual(whole("type"));
+  });
+
+  it("reaches nothing with an export of the file's own names", () => {
+    expect(importsIn("const own = 1;\nexport { own };\nexport default own;\n")).toEqual([]);
+  });
+
+  it("stands among the imports in the order the file writes them", () => {
+    const source = 'export { one } from "./b.ts";\nimport { two } from "./a.ts";\n';
+
+    expect(importsIn(source).map((statement) => statement.form)).toEqual(["re-export", "import"]);
   });
 });
 

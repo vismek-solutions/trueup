@@ -18,7 +18,7 @@ export default defineConfig({
   rules: [
     defineRule("domain-is-entered-through-its-index", (project) =>
       project
-        .imports({ declaredZone: "domain" })
+        .reaches({ declaredZone: "domain" })
         .filter((edge) => edge.fromZone !== "domain" && !edge.via.endsWith("domain/index.ts"))
         .map((edge) => ({
           message: `reaches ${edge.imported} without going through the index`,
@@ -34,17 +34,27 @@ Return a list of issues. A message on its own is enough. Adding file and at plac
 
 ## What an import gives you
 
-Calling project.imports() with no argument returns every import in the project. You can narrow it by fromZone, declaredZone or kind. Each import carries:
+There are two lists to ask for, and each answers its own question:
+
+| what you ask for | what comes back | the question it answers |
+|---|---|---|
+| `imports()` | every import that brings a name or a module in to be used | who uses this? |
+| `reaches()` | the same, and also every re-export and every import that only runs a file | what does this file touch? |
+
+Take the second one for a rule about which files may depend on which. A file that only passes a name on uses nothing, so the first list leaves it out, and a rule built on that list would never see it.
+
+With no argument, each returns the whole project. You can narrow either by fromZone, declaredZone or kind. Each entry carries:
 
 | field | |
 |---|---|
+| `form` | `"import"`, `"re-export"`, or `"bare"` for an import that only runs a file |
 | `from` | the importing file |
 | `fromZone` | its zone |
 | `specifier` | the text as written in the import |
 | `via` | the file that specifier resolved to, the barrel if there is one |
 | `viaZone` | that file's zone |
 | `imported` | the exported name asked for |
-| `local` | the name it was bound to |
+| `local` | the name it was bound to, empty where nothing was bound |
 | `symbol` | the declared name, where the target is a single symbol |
 | `declaredIn` | the file that actually declares it, after re-exports |
 | `declaredZone` | that file's zone |
