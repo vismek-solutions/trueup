@@ -6,7 +6,7 @@ export type { IsolationRule } from "./claims/isolation/siblings.ts";
 export type { SharedSibling, SiblingException } from "./claims/isolation/sharing.ts";
 export type { ImportQuery, Issue, Project, ResolvedImport } from "./project/model.ts";
 export type { Vocabulary } from "./lexicon/model.ts";
-export type { Mention, MentionForm, BindingKind } from "./ports/module-record.ts";
+export type { Mention, MentionForm, BindingKind, ImportForm } from "./ports/module-record.ts";
 export type { ZoneDefinition } from "./zones/model.ts";
 export type { Finding, Report, Severity } from "./report/model.ts";
 export { analyze, check, type AnalyzeOptions, type CheckOptions } from "./main.ts";

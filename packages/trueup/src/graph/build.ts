@@ -49,6 +49,7 @@ export function buildSymbolGraph({ modules, resolve }: BuildSymbolGraphDeps): Sy
 
       for (const binding of statement.bindings) {
         edges.push({
+          form: statement.form,
           from: record.path,
           start: binding.start,
           specifier: statement.specifier,

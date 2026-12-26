@@ -16,6 +16,13 @@ That says the engine may reach shared. Anything you leave off the list is refuse
 
 There are two ways to write a rule like this. You can list what is forbidden, and then a new zone is reachable from everywhere until someone remembers to forbid it. Or you can list what is allowed, which is what these are: a new zone is reachable from nowhere until someone says otherwise. The tool tells you which rule to add.
 
+A file reaches another one even when it uses nothing from it. Passing a name on counts, and so does an import that only runs the file. Both of these are refused in the engine unless its rule allows the zone they point at:
+
+```ts
+export { price } from "../pricing/price"
+import "../pricing/register"
+```
+
 You may write more than one rule for the same zone. When you do, the zone may reach only what every one of those rules allows. That is how a monorepo root narrows what a package granted itself.
 
 ## Why barrels break other tools

@@ -1,4 +1,4 @@
-import type { parseSync } from "oxc-parser";
+import type { ParseResult } from "oxc-parser";
 import {
   DEFAULT,
   NAMESPACE,
@@ -10,11 +10,11 @@ import {
   type ParseFailure,
 } from "../../ports/module-record.ts";
 
-type Parsed = ReturnType<typeof parseSync>;
-type Module = Parsed["module"];
+type Module = ParseResult["module"];
 type ImportRecord = Module["staticImports"][number];
 type DynamicRecord = Module["dynamicImports"][number];
-type ExportRecord = Module["staticExports"][number]["entries"][number];
+type ExportStatement = Module["staticExports"][number];
+type ExportRecord = ExportStatement["entries"][number];
 
 const importedNameOf = (importName: ImportRecord["entries"][number]["importName"]): string => {
   if (importName.kind === "NamespaceObject") return NAMESPACE;
@@ -22,15 +22,34 @@ const importedNameOf = (importName: ImportRecord["entries"][number]["importName"
   return importName.name ?? DEFAULT;
 };
 
-const statementOf = (statement: ImportRecord): ImportStatement => {
-  const bindings: ImportBinding[] = statement.entries.map((entry) => ({
+const wholeModule = (start: number): ImportBinding => ({ imported: NAMESPACE, local: "", kind: "value", start });
+
+const statementOf = ({ entries, moduleRequest, start }: ImportRecord): ImportStatement => {
+  const specifier = moduleRequest.value;
+  if (entries.length === 0) {
+    return { form: "bare", specifier, start, bindings: [wholeModule(moduleRequest.start)] };
+  }
+
+  const bindings: ImportBinding[] = entries.map((entry) => ({
     imported: importedNameOf(entry.importName),
     local: entry.localName.value,
     kind: entry.isType ? "type" : "value",
     start: entry.localName.start,
   }));
+  return { form: "import", specifier, start, bindings };
+};
 
-  return { specifier: statement.moduleRequest.value, start: statement.start, bindings };
+const passedOnBy = ({ entries, start }: ExportStatement): ImportStatement[] => {
+  const request = entries[0]?.moduleRequest;
+  if (request === undefined || request === null) return [];
+
+  const bindings: ImportBinding[] = entries.map((entry) => ({
+    imported: entry.importName.name ?? NAMESPACE,
+    local: "",
+    kind: entry.isType ? "type" : "value",
+    start: entry.start,
+  }));
+  return [{ form: "re-export", specifier: request.value, start, bindings }];
 };
 
 const QUOTED = /^(['"])([^'"]*)\1$/;
@@ -43,8 +62,7 @@ const lazyOf = (record: DynamicRecord, text: string): ImportStatement[] => {
   const specifier = literalIn(text.slice(start, record.moduleRequest.end));
   if (specifier === null) return [];
 
-  const binding: ImportBinding = { imported: NAMESPACE, local: "", kind: "value", start };
-  return [{ specifier, start: record.start, bindings: [binding] }];
+  return [{ form: "import", specifier, start: record.start, bindings: [wholeModule(start)] }];
 };
 
 const exportEntryOf = (entry: ExportRecord): ExportEntry | null => {
@@ -77,24 +95,26 @@ const exportEntryOf = (entry: ExportRecord): ExportEntry | null => {
   };
 };
 
-const failureOf = (errors: Parsed["errors"]): ParseFailure | null => {
+const failureOf = (errors: ParseResult["errors"]): ParseFailure | null => {
   const first = errors.find((error) => error.severity === "Error");
   if (first === undefined) return null;
   return { message: first.message, start: first.labels[0]?.start ?? 0 };
 };
 
-export const recordOf = (
-  path: string,
-  text: string,
-  { module, errors }: ReturnType<typeof parseSync>,
-): ModuleRecord => {
+export interface StatementsRead extends Pick<ParseResult, "module" | "errors"> {
+  readonly unlisted: readonly ImportStatement[];
+}
+
+export const recordOf = (path: string, text: string, { module, errors, unlisted }: StatementsRead): ModuleRecord => {
   const exports = module.staticExports
     .flatMap((statement) => statement.entries.map(exportEntryOf))
     .filter((entry): entry is ExportEntry => entry !== null);
 
   const imports = [
     ...module.staticImports.map(statementOf),
+    ...module.staticExports.flatMap(passedOnBy),
     ...module.dynamicImports.flatMap((record) => lazyOf(record, text)),
+    ...unlisted,
   ].sort((left, right) => left.start - right.start);
 
   return { path, imports, exports, esm: module.hasModuleSyntax, failure: failureOf(errors) };

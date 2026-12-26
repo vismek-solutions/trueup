@@ -5,10 +5,21 @@
 ### Added
 
 - `protect` takes exceptions under `except`, so you can open single files to an agent. The only way used to be the decision allow, which opens the rulebooks and the baseline as well. Each report names the files you opened, and so does the context an agent reads at the start of a session.
+- A rule you write yourself can ask `project.reaches()` for everything a file touches. It holds the imports, the re-exports and the imports that only run a file, and `form` says which of the three an entry is. `project.imports()` answers as before.
 
 ### Changed
 
 - The guard protects the hook settings of Claude Code without being told, at the root and in each package. An agent could remove the guard's own entry from .claude/settings.json, or stop every hook with one line in .claude/settings.local.json, unless `protect` named the files. After the update an agent asks you before it edits either file. In a mode that asks nobody, the edit is refused. Name the files under `except` to keep them open.
+- A rulebook in a folder that the root does not name under `members` gets its own message. It was reported as a file in no zone, with the advice to move it under one. The report, the guard and `explain` now say to name the folder in the root rulebook first. A baseline that holds the old message for such a file has to be recorded again.
+
+### Fixed
+
+- A re-export and an import that only runs a file are judged like any other import. A file could pass on names from a forbidden zone, or run a file there, and every boundary and isolate rule said ok. The check for zones in a cycle, the import checks and `explain --ungoverned` missed them too. A project that holds such a line fails its check after the update. The number of edges in the first line of a report goes up as well.
+- Two more ways to name a module are read. One is a type that names its module right where it is used. The other is an import that gives a name to a `require` call. Neither made an edge, so a file could reach a forbidden zone that way and every rule said ok. The checks that ask who uses a name count both as a use.
+- A runner with `write` on no longer ends the check in a stack trace when its tool names a path that cannot be read. Biome does that for a path in `paths` that does not exist. The report now shows what the tool said, as it does with `write` off.
+- The oxlint runner fails when one of its `paths` does not exist, and names that path. Oxlint says nothing about it as long as another path in the list exists. A typing mistake therefore left a folder unchecked, and the report was still clean.
+- An agent can write the first rulebook of a new package when `protect` leaves rulebooks open to it. The guard refused that file as one in no zone, although a pattern under `members` covered its folder. `explain` said the same about it.
+- `explain` names a shared sibling directory before it holds a file. In a new project it left out the ones that `except` allows, so an agent believed it could not use them.
 
 ## 0.15.0
 

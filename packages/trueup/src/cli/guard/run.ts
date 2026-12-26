@@ -138,8 +138,9 @@ async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<
   if (request.kind === "opaque") return null;
 
   const { config, root, memberConfigs, baseline } = loaded;
-  const rulebooks = [loaded.path, ...memberConfigs];
   const target = targetOf(request);
+  const arrivingRulebook = target !== null && loaded.owns(target) ? [target] : [];
+  const rulebooks = [loaded.path, ...memberConfigs, ...arrivingRulebook];
   const spread = spreadIn(request);
   const checked = spread ? null : target;
 

@@ -38,8 +38,8 @@ describe("a rule a member declares", () => {
 });
 
 describe("the project a member's rule is handed", () => {
-  const seen = async (prefix: string): Promise<string> =>
-    messagesIn(await reportOf(), "ui/reports-what-the-scope-lets-it-see").find((message) =>
+  const seen = async (prefix: string, overlay?: ReadonlyMap<string, string>): Promise<string> =>
+    messagesIn(await reportForConfig(CONFIG, overlay), "ui/reports-what-the-scope-lets-it-see").find((message) =>
       message.startsWith(prefix),
     ) ?? "";
 
@@ -69,6 +69,21 @@ describe("the project a member's rule is handed", () => {
 
   it("qualifies the other side of a query too, so asking what reaches a zone finds it", async () => {
     expect(await seen("imports into model:")).toBe(
+      "imports into model: packages/ui/src/view/reaches-model.ts",
+    );
+  });
+
+  it("answers what reaches a zone in the same names, with the files that only pass its code on", async () => {
+    const passesOn = 'export { statusLabel } from "../model/order.ts";\n';
+    const overlay = new Map([
+      [join(ROOT, "packages/ui/src/view/badge.ts"), passesOn],
+      [join(ROOT, "packages/core/src/index.ts"), passesOn.replace("../model", "../../ui/src/model")],
+    ]);
+
+    expect(await seen("reaches into model:", overlay)).toBe(
+      "reaches into model: packages/ui/src/view/badge.ts packages/ui/src/view/reaches-model.ts",
+    );
+    expect(await seen("imports into model:", overlay)).toBe(
       "imports into model: packages/ui/src/view/reaches-model.ts",
     );
   });

@@ -1,20 +1,37 @@
+import { RULEBOOK } from "../paths/rulebook.ts";
 import type { Claim } from "./model.ts";
+
+const NO_ZONE = `A file matches no zone, so no boundary or seam rule applies to it.
+
+Do this:
+- Move it under an existing zone.
+- Or declare a zone that covers it.
+- Run \`{trueup} explain <file>\` to see what a location would allow.`;
+
+const UNREAD_RULEBOOK = `The root rulebook does not read this one, so the rules in it hold nothing.
+
+Do this:
+- Name its folder under \`members\` in the root rulebook first. The package may get its rulebook after that.
+- Or declare a zone that covers it, when it is not meant to rule this project.
+
+Not the fix: writing the package without a rulebook. Its files match no zone either.`;
+
+const remediesFor = (files: readonly string[]): string => {
+  const unread = files.filter(RULEBOOK.isNamedBy).length;
+  if (unread === 0) return NO_ZONE;
+  return unread === files.length ? UNREAD_RULEBOOK : `${UNREAD_RULEBOOK}\n\n${NO_ZONE}`;
+};
 
 const everyFileBelongsToAZone: Claim = {
   name: "every-file-belongs-to-a-zone",
   check: ({ zones }) => ({
     findings: zones.unclassified.map((file) => ({
       severity: "error",
-      message: "matches no zone",
+      message: RULEBOOK.isNamedBy(file) ? "is a rulebook that the root rulebook does not read" : "matches no zone",
       file,
       start: null,
     })),
-    guidance: `A file matches no zone, so no boundary or seam rule applies to it.
-
-Do this:
-- Move it under an existing zone.
-- Or declare a zone that covers it.
-- Run \`{trueup} explain <file>\` to see what a location would allow.`,
+    guidance: remediesFor(zones.unclassified),
   }),
 };
 

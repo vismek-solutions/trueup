@@ -1,5 +1,7 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXIT_BAD_USAGE } from "../../../src/cli/command.ts";
+import { inspect, ungovernedIn } from "../../../src/main.ts";
 import { EXPLAINED, explainIn, saidBy, UNRULED } from "../../support/explain.ts";
 import { fixtureAt } from "../../support/fixtures.ts";
 
@@ -22,6 +24,18 @@ describe("finding the boundaries nobody wrote", () => {
 
   it("sorts what a rule permits too, so neither list drifts run to run", async () => {
     expect(await itemsIn(UNRULED, "allowed")).toEqual(["* aardvark → core, 1 edge", "* web → core, 1 edge"]);
+  });
+
+  it("counts a file that only passes code on, since a rule for the pair would judge it", () => {
+    const zones = ["core", "tools"].map((name) => ({ name, patterns: [`src/${name}/**`] }));
+    const overlay = new Map([
+      [join(UNRULED, "src/tools/door.ts"), 'export { engine } from "../core/two.js";\nimport "../core/self.js";\n'],
+    ]);
+
+    expect(ungovernedIn(inspect({ root: UNRULED, zones, overlay }), []).unspoken).toEqual([
+      { from: "core", to: "tools", edges: 2 },
+      { from: "tools", to: "core", edges: 2 },
+    ]);
   });
 
   it("says what each list means after the pairs it holds", async () => {

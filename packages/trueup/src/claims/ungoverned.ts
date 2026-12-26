@@ -16,7 +16,7 @@ export interface Ungoverned {
 const flowsIn = (project: Project): ReadonlyMap<string, ReadonlyMap<string, number>> => {
   const counts = new Map<string, Map<string, number>>();
 
-  for (const edge of project.imports()) {
+  for (const edge of project.reaches()) {
     const { fromZone, declaredZone } = edge;
     if (fromZone === null || declaredZone === null || fromZone === declaredZone) continue;
 

@@ -14,7 +14,7 @@ type Reaches = ReadonlyMap<string, ReadonlySet<string>>;
 const reachesOf = (project: Project): Reaches => {
   const reaches = new Map<string, Set<string>>();
 
-  for (const entry of project.imports()) {
+  for (const entry of project.reaches()) {
     const { fromZone, declaredZone } = entry;
     if (fromZone === null || declaredZone === null || fromZone === declaredZone) continue;
 

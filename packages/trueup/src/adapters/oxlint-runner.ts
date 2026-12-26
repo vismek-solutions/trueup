@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import type { Severity } from "../ports/severity.ts";
 import { absoluteIn, numberOf, objectOf, stringOf } from "./tool-output.ts";
@@ -96,6 +98,9 @@ const unreportableIn = async (
   return enabled === null ? null : categories.filter((entry) => !enabled.some((rule) => covers(entry, rule)));
 };
 
+const absentIn = (root: string, paths: readonly string[]): readonly string[] =>
+  paths.filter((path) => !existsSync(resolve(root, path)));
+
 export function oxlintRunner(options: OxlintRunnerOptions = {}): Runner {
   const { command, paths, fixing } = toolCallFrom(options, {
     command: ["node_modules/.bin/oxlint"],
@@ -108,6 +113,14 @@ export function oxlintRunner(options: OxlintRunnerOptions = {}): Runner {
     fixing,
     invoke: (root) => ({ command, args: ["--format", "json", ...paths], cwd: root }),
     read: async (source, root): Promise<RunnerOutcome> => {
+      const absent = absentIn(root, paths);
+      if (absent.length > 0) {
+        return {
+          kind: "failed",
+          reason: `these paths do not exist, and oxlint passes over them without a word: ${absent.join(", ")}. Correct them in the runner, or drop them.`,
+        };
+      }
+
       const read = readPayload(source.payload);
       if (read.kind === "failed") return read;
 

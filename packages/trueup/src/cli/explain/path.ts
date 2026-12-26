@@ -1,5 +1,6 @@
 import { placementOf, siblingsIn } from "../../main.ts";
 import { resolveInclude } from "../../config/load.ts";
+import { RULEBOOK } from "../../paths/rulebook.ts";
 
 import { readAsAsset, unanalysed, type Opened } from "../preamble.ts";
 import { listed, tagged } from "../tags.ts";
@@ -20,9 +21,9 @@ const unplacedLines = (zone: string, why: string, said: readonly string[]): read
 ];
 
 export const ungovernedLinesFor = (opened: Opened, path: string): readonly string[] | null => {
-  const { config, root, project, rulebooks } = opened;
+  const { config, root, project } = opened;
 
-  if (rulebooks.includes(path)) {
+  if (opened.owns(path)) {
     return unplacedLines("none", "rulebook", [
       "this is a rulebook, so it sits outside the analysis it configures",
       "no zone, boundary or seam rule applies to it",
@@ -49,7 +50,9 @@ export const ungovernedLinesFor = (opened: Opened, path: string): readonly strin
   if (project.zoneOf(path) === null) {
     return unplacedLines("none", "no-zone", [
       "this path matches no zone, so writing here fails every-file-belongs-to-a-zone",
-      "put it under an existing zone, or declare one for it",
+      RULEBOOK.isNamedBy(path)
+        ? "name its folder under `members` in the root rulebook first, so the root reads this one"
+        : "put it under an existing zone, or declare one for it",
     ]);
   }
 

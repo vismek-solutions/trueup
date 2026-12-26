@@ -44,6 +44,8 @@ Cursor runs the hooks in this file too. Its own documentation now calls it Grok 
 }
 ```
 
+Claude Code reads this file again within seconds, so the guard starts in the same session that adds it. If an agent sets up your project, have it finish the rulebook first and add these entries last. In a [mode that asks you nothing](#when-nobody-is-there-to-answer), the guard would refuse the agent's next correction to its own rulebook.
+
 The agent gets the refusal as its tool result, carrying the same explanation the report prints. It corrects course inside the same turn. Nothing lands on disk, and nothing has to travel through you first.
 
 A refusal ends with what the file may reach, not only with what it may not.
@@ -134,7 +136,7 @@ Some files are covered with no configuration at all, because each of them can ma
 
 The settings files hold more than hooks. An agent that wants to add a permission or change the model there asks you too. If that happens often, you can [open single files](#opening-single-files) to it.
 
-They are covered before they exist, too. The first rulebook of a new package comes to you the way a change to an old one does. So does one written in place of a rulebook that was deleted or renamed.
+They are covered before they exist, too. The first rulebook of a new package comes to you the way a change to an old one does. So does one written in place of a rulebook that was deleted or renamed. If the root does not name the package's folder yet, the edit is refused instead, and the agent is told to [name it first](/concepts/monorepos/#adding-a-package-later).
 
 The default is a permission prompt, not a refusal.
 

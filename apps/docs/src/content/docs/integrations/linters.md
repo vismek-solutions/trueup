@@ -135,6 +135,8 @@ A runner fails the check when the tool it wraps is silent, missing, misconfigure
 
 Naming a category the tool never reports fails the run as well. Otherwise a typo in that name would read as "nothing found", and the check would enforce nothing.
 
+A path that does not exist gets the same treatment. Oxlint passes over such a path without a word, so its runner looks for each one itself.
+
 The exit codes matter here, because none of them mean what you would guess. eslint exits 1 for "found problems" and saves 2 for a broken config. Biome and oxlint exit 1 whether they found problems or could not read the path at all. Those two runners read a count out of the payload instead of trusting the status.
 
 ## oxlint, if you are on TypeScript 7

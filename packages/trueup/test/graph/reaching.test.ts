@@ -13,7 +13,7 @@ const graphOf = (root: string): SymbolGraph => analyze({ roots: [root], external
 const graph = (): SymbolGraph => graphOf(ROOT);
 
 const reached = (root: string, imported: string): EdgeTarget => {
-  const edge = graphOf(root).edges.find((candidate) => candidate.imported === imported);
+  const edge = graphOf(root).edges.find((candidate) => candidate.form === "import" && candidate.imported === imported);
   if (edge === undefined) throw new Error(`no edge for ${imported}`);
   return edge.to;
 };

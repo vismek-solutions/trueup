@@ -40,12 +40,13 @@ describe("explaining a path a rule keeps apart from its siblings", () => {
     );
   });
 
-  it("says none is kept apart when every other part is shared, and lists the shared parts", async () => {
+  it("says none is kept apart when every other part is shared, and lists the shared parts, also one with no file yet", async () => {
     expect(await saidBy(fixtureAt("shared-only"), "src/routes/a/page.ts")).toContain(
       lines(
         '<siblings group="src/routes/*" part="a">',
         "<kept-apart-from>none</kept-apart-from>",
         "<may-reach-shared>",
+        "* -db",
         "* _state",
         "* _ui",
         "</may-reach-shared>",
@@ -54,8 +55,18 @@ describe("explaining a path a rule keeps apart from its siblings", () => {
     );
   });
 
-  it("stays silent about siblings for a path no isolation rule reaches", async () => {
+  it("lists the shared parts for the first file of a group, and holds back the ones their order holds back", async () => {
+    expect(await saidBy(fixtureAt("shared-only"), "src/features/health/health.ts")).toContain(
+      lines("<may-reach-shared>", "* -core", "* -db", "</may-reach-shared>"),
+    );
+    expect(await saidBy(fixtureAt("shared-only"), "src/features/-core/clock.ts")).toContain(
+      lines("<may-not-reach-shared>", "* -db", "</may-not-reach-shared>"),
+    );
+  });
+
+  it("stays silent about siblings for a path no isolation rule reaches, or one that has none yet", async () => {
     expect(await isolated("libs/kit/src/button.ts")).not.toContain("siblings");
+    expect(await saidBy(fixtureAt("shared-only"), "src/jobs/nightly/run.ts")).not.toContain("siblings");
   });
 });
 
@@ -179,6 +190,20 @@ describe("explaining a path before writing it", () => {
         "this is a rulebook, so it sits outside the analysis it configures",
         "no zone, boundary or seam rule applies to it",
         "</rulebook>",
+      ),
+    );
+  });
+
+  it("says the same of a package's rulebook before it is written, once the root names its folder", async () => {
+    const federated = fixtureAt("federated");
+
+    expect(await saidBy(federated, "packages/fresh/trueup.config.ts")).toContain("<rulebook>");
+    expect(await saidBy(federated, "packages/lib/nested/trueup.config.ts")).toContain(
+      lines(
+        "<no-zone>",
+        "this path matches no zone, so writing here fails every-file-belongs-to-a-zone",
+        "name its folder under `members` in the root rulebook first, so the root reads this one",
+        "</no-zone>",
       ),
     );
   });

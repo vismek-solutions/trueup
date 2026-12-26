@@ -1,17 +1,13 @@
 import { existsSync, readdirSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import picomatch from "picomatch";
 import { toPosix } from "../paths/posix.ts";
-
-const CONFIG_NAMES = ["trueup.config.ts", "trueup.config.js", "trueup.config.mjs"];
+import { RULEBOOK } from "../paths/rulebook.ts";
 
 const SKIPPED = new Set([".git", "node_modules", "dist", "build", "out", "coverage"]);
 
-// macOS and Windows open a rulebook by its name in any letter case
-export const namesRulebook = (path: string): boolean => CONFIG_NAMES.includes(basename(path).toLowerCase());
-
 export const rulebookPathsIn = (directory: string): readonly string[] =>
-  CONFIG_NAMES.map((name) => join(directory, name));
+  RULEBOOK.names.map((name) => join(directory, name));
 
 export const configIn = (directory: string): string | null =>
   rulebookPathsIn(directory).find((candidate) => existsSync(candidate)) ?? null;
@@ -36,10 +32,7 @@ const directoriesUnder = (root: string, depth: number): string[] => {
   return found;
 };
 
-export const memberMatcher = (
-  root: string,
-  patterns: readonly string[],
-): ((directory: string) => boolean) => {
+const memberMatcher = (root: string, patterns: readonly string[]): ((directory: string) => boolean) => {
   const matches = picomatch([...patterns]);
   const depth = depthOf(patterns);
 
@@ -48,6 +41,20 @@ export const memberMatcher = (
     const segments = place.split("/");
     return segments.length <= depth && !segments.some((name) => SKIPPED.has(name)) && matches(place);
   };
+};
+
+export interface Membership {
+  /** Whether a directory is the root or a package of it. */
+  readonly holds: (directory: string) => boolean;
+  /** Whether the root reads this rulebook, or would read it once it is written. */
+  readonly owns: (path: string) => boolean;
+}
+
+export const membershipIn = (root: string, patterns: readonly string[]): Membership => {
+  const isMember = memberMatcher(root, patterns);
+  const holds = (directory: string): boolean => directory === root || isMember(directory);
+
+  return { holds, owns: (path) => RULEBOOK.isNamedBy(path) && holds(dirname(path)) };
 };
 
 export const memberDirectories = (root: string, patterns: readonly string[]): readonly string[] =>

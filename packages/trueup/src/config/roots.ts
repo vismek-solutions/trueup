@@ -1,14 +1,11 @@
 import { dirname } from "node:path";
 import type { Protection } from "../ports/protection.ts";
 import { rootConfigAt, rulebooksInCheckoutAbove } from "./load.ts";
-import { memberMatcher, namesRulebook } from "./member-folders.ts";
+import { type Membership, membershipIn } from "./member-folders.ts";
 
-export interface RootRules {
+export interface RootRules extends Membership {
   readonly protect: Protection | undefined;
   readonly members: readonly string[];
-  /** Whether a directory is the root or a package of it. */
-  readonly holds: (directory: string) => boolean;
-  readonly owns: (path: string) => boolean;
 }
 
 export interface Root {
@@ -20,17 +17,7 @@ export interface Root {
 const rulesAt = async (path: string): Promise<RootRules | null> => {
   try {
     const { protect, members = [] } = await rootConfigAt(path);
-    const root = dirname(path);
-    const isMember = memberMatcher(root, members);
-
-    const holds = (directory: string): boolean => directory === root || isMember(directory);
-
-    return {
-      protect,
-      members,
-      holds,
-      owns: (candidate) => namesRulebook(candidate) && holds(dirname(candidate)),
-    };
+    return { protect, members, ...membershipIn(dirname(path), members) };
   } catch {
     return null;
   }

@@ -122,14 +122,23 @@ export interface RepairPlan {
   readonly invoke: (root: string) => ToolInvocation;
 }
 
+// a tool also names a path to say that it could not be read
+const contentOf = (path: string): string | null => {
+  try {
+    return readSource(path);
+  } catch {
+    return null;
+  }
+};
+
 export const withRepair = (runner: Runner, { fixing = [], invoke }: RepairPlan): Runner => {
   if (fixing.length === 0) return runner;
 
   const repair = async (root: string, files: readonly string[]): Promise<boolean> => {
-    const found = files.map(readSource);
+    const found = files.map(contentOf);
     const call = invoke(root);
     await awaitTool({ ...call, args: [...fixing, ...call.args] });
-    return files.some((file, at) => readSource(file) !== found[at]);
+    return files.some((file, at) => contentOf(file) !== found[at]);
   };
   return { ...runner, repair };
 };

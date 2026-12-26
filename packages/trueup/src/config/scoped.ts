@@ -33,6 +33,15 @@ export const scopedTo = (project: Project, { directory, prefix }: Scope): Projec
     declaredZone: stripped(prefix, entry.declaredZone),
   });
 
+  const qualified = (query?: ImportQuery): ImportQuery => ({
+    ...query,
+    ...(query?.fromZone === undefined ? {} : { fromZone: qualify(query.fromZone) }),
+    ...(query?.declaredZone === undefined ? {} : { declaredZone: qualify(query.declaredZone) }),
+  });
+
+  const scoped = (edges: readonly ResolvedImport[]): readonly ResolvedImport[] =>
+    edges.filter((entry) => within(entry.from)).map(narrow);
+
   return {
     root: project.root,
     relative: project.relative,
@@ -44,15 +53,8 @@ export const scopedTo = (project: Project, { directory, prefix }: Scope): Projec
     zoneOf: (file) => (within(file) ? stripped(prefix, project.zoneOf(file)) : null),
     roleOf: (zone) => project.roleOf(qualify(zone)),
     filesIn: (zone) => project.filesIn(qualify(zone)),
-    imports: (query?: ImportQuery) =>
-      project
-        .imports({
-          ...query,
-          ...(query?.fromZone === undefined ? {} : { fromZone: qualify(query.fromZone) }),
-          ...(query?.declaredZone === undefined ? {} : { declaredZone: qualify(query.declaredZone) }),
-        })
-        .filter((entry) => within(entry.from))
-        .map(narrow),
+    imports: (query) => scoped(project.imports(qualified(query))),
+    reaches: (query) => scoped(project.reaches(qualified(query))),
     exportsOf: project.exportsOf,
     sourceOf: project.sourceOf,
     mentionsIn: project.mentionsIn,

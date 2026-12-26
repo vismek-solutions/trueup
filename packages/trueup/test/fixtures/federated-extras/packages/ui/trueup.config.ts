@@ -36,6 +36,7 @@ export default defineMember({
         `imports: ${[...new Set(crossings)].join(" ")}`,
         `imports from view: ${named(project.imports({ fromZone: "view" }).map((edge) => edge.from))}`,
         `imports into model: ${named(project.imports({ declaredZone: "model" }).map((edge) => edge.from))}`,
+        `reaches into model: ${named(project.reaches({ declaredZone: "model" }).map((edge) => edge.from))}`,
         `names in model: ${[...project.vocabularyOf(["model"]).names].sort().join(" ")}`,
       ].map((message) => ({ message, severity: "warning" as const }));
     }),

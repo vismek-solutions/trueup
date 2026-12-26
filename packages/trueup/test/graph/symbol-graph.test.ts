@@ -1,8 +1,8 @@
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FIXTURES } from "../support/fixtures.ts";
 import { analyze } from "../../src/main.ts";
-import type { EdgeTarget, SymbolGraph } from "../../src/graph/model.ts";
+import { consumersOf, type EdgeTarget, type SymbolGraph } from "../../src/graph/model.ts";
 
 const graphOf = (fixture: string): SymbolGraph => analyze({ roots: [join(FIXTURES, fixture)] });
 
@@ -37,6 +37,17 @@ describe("re-export chains", () => {
       path: join(FIXTURES, "barrel/alpha.ts"),
       name: "one",
     });
+  });
+
+  it("names the files that use a symbol, and leaves out the barrel that only passes it on", () => {
+    const consumers = (file: string, name: string) =>
+      consumersOf(graph, { path: join(FIXTURES, "barrel", file), name }).map(
+        (edge) => `${basename(edge.from)} ${edge.imported}`,
+      );
+
+    expect(consumers("alpha.ts", "one")).toEqual(["consumer.ts one", "consumer.ts uno"]);
+    expect(consumers("beta.ts", "one"), "the same name in another file").toEqual([]);
+    expect(consumers("index.ts", "default"), "a name the file does not export").toEqual([]);
   });
 
   it("resolves a type-only binding and records it as a type edge", () => {

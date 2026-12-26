@@ -256,7 +256,7 @@ The fix is to drive the same cases through orderTotal, which is what production 
 
 Nothing is reported for orderTotal or toCents in that run. Both have a consumer in src/web, so their surface already reaches past the directory, and a test is welcome there too.
 
-Three kinds of symbol are never reported. One that a zone with the wiring role declares, because a composition root has no internals to protect. One that a zone with the api role re-exports, which is surface wherever it happens to be declared. A re-export leaves no import edge behind, so that one is read from the api zone's exports rather than from its imports. And one that no test reaches at all, which is nobody's business but its own.
+Three kinds of symbol are never reported. One that a zone with the wiring role declares, because a composition root has no internals to protect. One that a zone with the api role re-exports, which is surface wherever it happens to be declared. Passing a name on does not count as using it, so that one is read from the api zone's exports rather than from its imports. And one that no test reaches at all, which is nobody's business but its own.
 
 This check is the mirror of the test-only export above. That one asks whether production uses a symbol. This one asks whether production uses it from far enough away to call it a surface.
 

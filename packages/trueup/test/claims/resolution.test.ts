@@ -65,6 +65,33 @@ describe("an imported name the module does not export", () => {
   });
 });
 
+describe("a file that passes on what is not there", () => {
+  const passing = async (text: string, claim: string): Promise<readonly string[]> => {
+    const door = join(fixtureAt("barrel"), "door.ts");
+    const report = await check({
+      root: fixtureAt("barrel"),
+      zones: [{ name: "all", patterns: ["**"] }],
+      overlay: new Map([[door, text]]),
+    });
+    return findingsIn(report, claim)
+      .filter((finding) => finding.file === door)
+      .map((finding) => finding.message);
+  };
+
+  it("is reported once for a file that does not exist, however many names it passes on", async () => {
+    const missing = ["imports ./nowhere.js, which does not resolve (Cannot find module './nowhere.js')"];
+
+    expect(await passing('export * from "./nowhere.js";\n', RESOLVES)).toEqual(missing);
+    expect(await passing('export { one, two } from "./nowhere.js";\n', RESOLVES)).toEqual(missing);
+  });
+
+  it("is reported where it passes the name on, before any other file imports it", async () => {
+    expect(await passing('export { gone, one } from "./alpha.js";\n', EXPORTED)).toEqual([
+      "imports gone from ./alpha.js, which does not export it",
+    ]);
+  });
+});
+
 describe("a name two star re-exports both supply", () => {
   it("says which module was asked and that more than one answered", async () => {
     expect(messagesIn(await over("ambiguous"), UNAMBIGUOUS)).toEqual([
