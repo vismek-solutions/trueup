@@ -11,9 +11,10 @@ export const LANDING = fixtureAt("landing");
 export const explainIn = async (
   cwd: string,
   argv: readonly string[],
+  config?: string,
 ): Promise<{ code: number; output: string }> => {
   let output = "";
-  const code = await runExplain({ cwd, argv: [...argv], write: (line) => (output += `${line}\n`) });
+  const code = await runExplain({ cwd, argv: [...argv], config, write: (line) => (output += `${line}\n`) });
   return { code, output };
 };
 

@@ -4,7 +4,7 @@ import type { ZoneDefinition } from "../../zones/model.ts";
 import type { BoundaryRule } from "../boundary.ts";
 import { partReader } from "../isolation/groups.ts";
 import { apartReader, type IsolationRule } from "../isolation/siblings.ts";
-import type { Claim } from "../model.ts";
+import type { ProjectClaim } from "../model.ts";
 import { type Reading, type Reported, consumerOf, isKeptApart, listed } from "./consumer.ts";
 import { type UnitOf, alsoReadAtHome, countedIn, unitsReadingEach, zonesReadByOne } from "./reach.ts";
 import { type PlacementShape, placementGuidance } from "./remedies.ts";
@@ -183,7 +183,7 @@ export interface PlacementRules {
   readonly root: string;
 }
 
-export function colocationClaim(roleZones: readonly string[], rules: PlacementRules): Claim {
+export function colocationClaim(roleZones: readonly string[], rules: PlacementRules): ProjectClaim {
   const roles = new Set(roleZones);
   const named = rules.zones.filter((zone) => zone.shared === true);
   const shared = new Set(named.map((zone) => zone.name));

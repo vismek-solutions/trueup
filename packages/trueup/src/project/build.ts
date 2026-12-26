@@ -17,6 +17,16 @@ export interface BuildProjectInput {
 
 const NO_ASSETS: ReadonlyMap<string, string> = new Map();
 
+export const edgesMatching = (edges: readonly ResolvedImport[], query?: ImportQuery): readonly ResolvedImport[] =>
+  query === undefined
+    ? edges
+    : edges.filter(
+        (entry) =>
+          (query.fromZone === undefined || entry.fromZone === query.fromZone) &&
+          (query.declaredZone === undefined || entry.declaredZone === query.declaredZone) &&
+          (query.kind === undefined || entry.kind === query.kind),
+      );
+
 export function buildProject(input: BuildProjectInput): Project {
   const { root, graph, zones, lexicon, sources, assets = NO_ASSETS } = input;
   const resolved: readonly ResolvedImport[] = graph.edges.map((edge) => {
@@ -80,16 +90,6 @@ export function buildProject(input: BuildProjectInput): Project {
     return imported.filter((edge) => edge.from === file && locals.has(edge.local));
   };
 
-  const asked = (edges: readonly ResolvedImport[], query?: ImportQuery): readonly ResolvedImport[] =>
-    query === undefined
-      ? edges
-      : edges.filter(
-          (entry) =>
-            (query.fromZone === undefined || entry.fromZone === query.fromZone) &&
-            (query.declaredZone === undefined || entry.declaredZone === query.declaredZone) &&
-            (query.kind === undefined || entry.kind === query.kind),
-        );
-
   return {
     root,
     files: [...graph.files],
@@ -98,8 +98,8 @@ export function buildProject(input: BuildProjectInput): Project {
     zoneOf: zones.zoneOf,
     roleOf: zones.roleOf,
     filesIn: zones.filesIn,
-    imports: (query) => asked(imported, query),
-    reaches: (query) => asked(resolved, query),
+    imports: (query) => edgesMatching(imported, query),
+    reaches: (query) => edgesMatching(resolved, query),
     exportsOf: lexicon.exportedNamesIn,
     sourceOf: (file) => sources.get(file) ?? assets.get(file) ?? null,
     mentionsIn: lexicon.mentionsIn,

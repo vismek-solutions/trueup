@@ -1,9 +1,14 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXIT_BAD_USAGE, EXIT_NO_CONFIG } from "../../../src/cli/command.ts";
 import { explainIn } from "../../support/explain.ts";
-import { fixtureAt, nowhere } from "../../support/fixtures.ts";
+import { copyOfFixture, discard, fixtureAt, nowhere } from "../../support/fixtures.ts";
+import { messagesFor } from "../../support/report.ts";
 
 const HOMES = fixtureAt("homes");
+
+const COLOCATION = "no-value-is-declared-away-from-its-only-consumer";
 
 const explain = (...argv: string[]) => explainIn(HOMES, argv);
 
@@ -107,6 +112,15 @@ describe("a file no zone can hold", () => {
     );
   });
 
+  it("names the readers too when they are what no zone can serve", async () => {
+    const between = "--read-by=src/ui/screen.ts,src/store/db.ts";
+
+    expect((await explain(between)).output).toContain("no zone may be read by ui and store at once, and");
+    expect((await explain("--needs=src/api/client.ts", "--read-by=src/store/db.ts")).output).toContain(
+      "no zone may reach api and be read by store at once, and",
+    );
+  });
+
   it("refuses to offer a zone that would close a cycle, and says which reach closes it", async () => {
     const { output } = await explain("--needs=src/ui/screen.ts", "--read-by=src/domain/thing.ts");
 
@@ -127,6 +141,111 @@ describe("a file no zone can hold", () => {
         "</new-file>",
         "",
       ].join("\n"),
+    );
+  });
+});
+
+describe("a rulebook that turns colocation on", () => {
+  const colocated = async (...argv: string[]): Promise<string> =>
+    (await explainIn(HOMES, argv, join(HOMES, "colocated.config.ts"))).output;
+
+  it("offers only the homes the colocation check accepts, and says what it reports in the others", async () => {
+    const question = ["--needs=src/api/client.ts", "--read-by=src/ui/screen.ts"];
+
+    expect(await colocated(...question)).toBe(
+      [
+        "<new-file>",
+        "<reaches>",
+        "* api",
+        "</reaches>",
+        "<read-by>",
+        "* ui",
+        "</read-by>",
+        "<may-live>",
+        "* ui, at src/ui",
+        "</may-live>",
+        "<reported-by-colocation>",
+        "* api: declares it, used only by src/ui/screen.ts, so the file is in the wrong directory rather than the declaration",
+        "</reported-by-colocation>",
+        "</new-file>",
+        "",
+      ].join("\n"),
+    );
+    expect((await explain(...question)).output).toContain(
+      ["<may-live>", "* ui, at src/ui", "* api, at src/api", "</may-live>", "</new-file>"].join("\n"),
+    );
+  });
+
+  it("says of a planned file what the check says once it is written", async () => {
+    const said = await colocated("--needs=src/api/client.ts", "--read-by=src/ui/screen.ts");
+    const written = copyOfFixture("homes");
+    try {
+      const importing = (name: string, from: string, own: string): string =>
+        `import { ${name} } from "${from}";\n\nexport const ${own} = (): string => ${name}();\n`;
+      writeFileSync(join(written, "src/api/it.ts"), importing("fetched", "./client.js", "it"));
+      writeFileSync(join(written, "src/ui/screen.ts"), importing("it", "../api/it.js", "screen"));
+
+      const messages = await messagesFor(join(written, "colocated.config.ts"), COLOCATION);
+      expect(messages).toContain("declares it, used only by src/ui/screen.ts");
+      expect(said).toContain(`* api: ${messages}\n`);
+    } finally {
+      discard(written);
+    }
+  });
+
+  it("keeps a home whose only reader may not reach what the file needs", async () => {
+    const question = [DOMAIN, "--read-by=src/ui/screen.ts"];
+
+    expect(await colocated(...question)).toBe((await explain(...question)).output);
+  });
+
+  it("reads two files of one isolation island as one reader of a shared zone", async () => {
+    const output = await colocated("--read-by=src/store/db.ts,src/store/adapters/pg.ts");
+
+    expect(output).toContain("<read-by>\n* store\n</read-by>\n<may-live>\n* store, at src/store\n</may-live>");
+    expect(output).toContain("* mail: declares it, used only by src/store (2 files), so");
+  });
+
+  it("asks for a new zone when each home would keep one reader outside it", async () => {
+    expect(await colocated("--read-by=src/ui/screen.ts,src/api/client.ts")).toContain(
+      [
+        "nowhere",
+        "colocation reports it in every zone that may hold it, because only one other zone reads it there",
+        "declare one, named for what it holds rather than for being shared",
+        "</may-live>",
+        "<reported-by-colocation>",
+        "* api: declares it, used outside its zone only by src/ui/screen.ts, and inside its zone as well",
+        "</reported-by-colocation>",
+      ].join("\n"),
+    );
+  });
+
+  it("asks for a second reader when a role silences the other one, since no zone closes that", async () => {
+    expect(await colocated("--read-by=src/main.ts,src/api/client.ts")).toContain(
+      [
+        "nowhere",
+        "only api counts as a reader, so colocation reports this file in every other zone, and entry may not reach api",
+        "give what entry does with it a home in a zone without a role, so a second zone reads it",
+        "</may-live>",
+        "<reported-by-colocation>",
+        "* domain: declares it, used only by src/api/client.ts, so",
+      ].join("\n"),
+    );
+  });
+
+  it("asks to hand over what the only reader may not reach, and names homes with one reason together", async () => {
+    expect(await colocated(DOMAIN, "--read-by=src/store/db.ts")).toContain(
+      [
+        "nowhere",
+        "only store counts as a reader, so colocation reports this file in every other zone, and store may not reach domain",
+        "keep in store what only it uses, and hand it what comes from domain as an argument",
+        "</may-live>",
+        "<reported-by-colocation>",
+        "* api and mail: declares it, used only by src/store/db.ts, so",
+      ].join("\n"),
+    );
+    expect(await colocated(`${DOMAIN},src/api/client.ts`, "--read-by=src/store/db.ts")).toContain(
+      "hand it what comes from domain as an argument",
     );
   });
 });

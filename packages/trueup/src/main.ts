@@ -15,7 +15,7 @@ export {
   reachOf,
   siblingsIn,
   ungovernedIn,
-  type HomesInput,
+  type Homes,
   type Placement,
   type PlacementInput,
   type Rulebook,

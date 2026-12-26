@@ -16,7 +16,7 @@ import {
 } from "../claims/isolation/siblings.ts";
 import { apiSurfaceClaim, type ApiSurface } from "../claims/members/api-surface.ts";
 import { grantClaim, type MemberGrants } from "../claims/members/grants.ts";
-import type { Claim } from "../claims/model.ts";
+import type { Claim, ProjectClaim } from "../claims/model.ts";
 import { colocationClaim } from "../claims/placement/colocation.ts";
 import { directoryClaim, type DirectoryLimit } from "../claims/placement/directories.ts";
 import { duplicationClaim } from "../claims/placement/duplication.ts";
@@ -56,12 +56,16 @@ const roleZonesIn = (zones: readonly ZoneDefinition[]): string[] => [
   ...namesOf(zones, "api"),
 ];
 
-const placementClaims = ({ zones, boundaries = [], isolate = [], root }: CheckOptions): Claim[] => {
+export const colocationFor = ({ zones, boundaries = [], isolate = [], root }: CheckOptions): ProjectClaim =>
+  colocationClaim(roleZonesIn(zones), { zones, boundaries, isolate, root });
+
+const placementClaims = (options: CheckOptions): Claim[] => {
+  const { zones } = options;
   const testZones = namesOf(zones, "tests");
   const apiZones = namesOf(zones, "api");
 
   return [
-    colocationClaim(roleZonesIn(zones), { zones, boundaries, isolate, root }),
+    colocationFor(options),
     ...(testZones.length === 0 ? [] : [testOnlyExportClaim({ testZones, apiZones })]),
   ];
 };

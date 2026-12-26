@@ -18,6 +18,8 @@
 ### Fixed
 
 - The advice for a declaration written twice no longer sends a test to import the code it checks. A test can work out its expected value with a copy of that code. The advice was to keep one copy and import it, and then the test compared the code with itself. Now it says to write the finished value out in the test. The guard says the same when a new file holds such a copy.
+- `explain` no longer offers a new file a home that the colocation check reports afterwards. With `--needs` and `--read-by` it went by your boundaries alone. An agent could put the file where the answer said, and the next check sent it somewhere else. Now such a zone stands in a list of its own, with the words of the finding. When every zone is ruled out that way, the answer says what to change first.
+- `explain` names the readers when no zone may be read by all of them. It printed a sentence with a gap in it when you gave `--read-by` alone.
 - An import that leads to a file of your project is checked, even when a pattern under `externals` matches it. A wide pattern such as `@*` also matches a path alias of your own. The files behind that alias were left out of every rule, and the report said ok. A project with such a pattern can see new findings after the update.
 
 ## 0.16.0
