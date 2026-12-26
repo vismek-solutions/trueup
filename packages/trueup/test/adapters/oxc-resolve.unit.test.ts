@@ -130,8 +130,25 @@ describe("reaching into a package", () => {
 });
 
 describe("specifiers the project says something else supplies", () => {
-  it("reports a match as external instead of looking for it on disk", () => {
+  it("reports a match with no file behind it as external", () => {
     expect(resolved("astro:content")).toEqual({ kind: "external", name: "astro:content" });
+  });
+
+  it("answers with the file when a pattern also matches a path alias of the project", () => {
+    const root = planted();
+    const resolve = createResolver({ externals: ["@*"] });
+    const from = join(root, "src/from.ts");
+
+    expect(resolve(from, "@alias/target")).toEqual({ kind: "path", path: join(root, "aliased/target.ts") });
+    expect(resolve(from, "@virtual/theme")).toEqual({ kind: "external", name: "@virtual/theme" });
+  });
+
+  it("leaves a relative or absolute path that leads nowhere unresolved, whatever the pattern", () => {
+    const resolve = createResolver({ externals: ["*"] });
+    const from = join(planted(), "src/from.ts");
+
+    expect(resolve(from, "./nope.ts").kind).toBe("unresolved");
+    expect(resolve(from, "/nope.ts").kind).toBe("unresolved");
   });
 
   it("takes a dot in a pattern as a dot, not as any character", () => {
