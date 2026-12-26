@@ -123,7 +123,7 @@ export default defineConfig({
 });
 ```
 
-The zones of lib then leave the files of red alone, even with a pattern as wide as two stars. A rule you write yourself in the rulebook of lib does not see them either.
+The zones of lib then leave the files of red alone, even with a pattern as wide as two stars. A rule you write yourself in the rulebook of lib does not see them either. The maxFilesPerDirectory of lib stops there too. When red sets no number of its own, the one in the root config holds.
 
 ## Two packages with one folder name
 

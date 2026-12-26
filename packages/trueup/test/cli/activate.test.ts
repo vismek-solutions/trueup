@@ -190,6 +190,17 @@ describe("the block an agent reads at the start of a session", () => {
     );
   });
 
+  it("says that the limit of an outer package stops at the one inside it", async () => {
+    expect(await capture(fixtureAt("nested-members"))).toContain(
+      [
+        "<directory-limits>",
+        "* packages/lib holds at most 1 files",
+        "* packages/lib/plugins/red holds any number of files",
+        "</directory-limits>",
+      ].join("\n"),
+    );
+  });
+
   it("says a bare review budget only warns, so the agent knows it will not be stopped", async () => {
     const said = await capture(fixtureAt("explained-budget"));
 

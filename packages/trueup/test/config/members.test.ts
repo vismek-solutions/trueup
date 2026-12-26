@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runGuard } from "../../src/cli/guard/run.ts";
 import { loadConfig, resolveInclude } from "../../src/config/load.ts";
@@ -127,6 +127,23 @@ describe("a member that lies inside another one", () => {
 
     expect(report.coverage.filesByZone).toEqual({ "red/app": 1, "lib/app": 1 });
     expect(messagesIn(report, "lib/names-the-files-it-sees")).toEqual(["packages/lib/src/main.ts"]);
+  });
+
+  it("is held to the directory limit of the root, never to the one of the outer member", async () => {
+    const second = new Map(
+      ["packages/lib/src/more.ts", "packages/lib/plugins/red/src/more.ts"].map((file) => [
+        join(fixtureAt("nested-members"), file),
+        "export const more = 3;\n",
+      ]),
+    );
+    const report = await reportForConfig(join(fixtureAt("nested-members"), "trueup.config.ts"), second);
+
+    expect(messagesIn(report, "no-directory-holds-too-many-files")).toEqual(["holds 2 files, more than the 1 allowed"]);
+    const { config } = await loadConfig(join(fixtureAt("nested-members"), "limited.config.ts"));
+    expect(config.directoryLimits.map(({ within, max }) => [basename(within), max])).toEqual([
+      ["lib", 1],
+      ["red", 8],
+    ]);
   });
 });
 

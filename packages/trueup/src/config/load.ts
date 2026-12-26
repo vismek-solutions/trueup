@@ -155,7 +155,7 @@ const withMembers = (
     seams: [...seamsOf(members), ...(config.seams ?? [])],
     isolate: [...isolateOf(members), ...(config.isolate ?? [])],
     rules: [...rulesOf(members, root), ...(config.rules ?? []).map((rule) => ({ ...rule, covers: () => true }))],
-    directoryLimits: directoryLimitsOf(members, root),
+    directoryLimits: directoryLimitsOf(members, root, config.maxFilesPerDirectory),
     apiSurfaces: apiSurfaces(members, root),
     grants: grantsOf(members, root),
     doorNotes: doorNotes(members),

@@ -23,6 +23,7 @@
 
 - A refusal of the guard names each finding that was in the file before the edit. Only an import that does not resolve was marked so. For every other finding an agent read that its own edit had broken the rule, and it looked for the cause in the wrong lines.
 - A default import from a TypeScript file that assigns its export is no longer reported as missing. Such a file writes an equals sign after its export keyword, as older packages do. TypeScript accepts the import, so the project had an error it could not fix.
+- The `maxFilesPerDirectory` of a package stops at a package that lies inside it. An inner package without a number of its own was held to the one of the outer package. Now the number in the root rulebook holds there, or none when the root sets none.
 - `trueup init` writes no rulebook into a folder that is not a package. A pattern such as `packages/*/*` also reaches source folders, and each of them became a member. The first check then failed, because the zones of the real packages matched no file. Now `members` lists the packages it found in place of such a pattern.
 - `trueup init` reads the packages of `pnpm-workspace.yaml` when they stand in square brackets, on one line or on several. It found none there, and set the whole workspace up as a single package without a word.
 - A promise can be written before its code. `trueup intents` ended with an error as long as a path under `covers` matched no file. Now that is an error once a test names one of the claims, so a wrong path still cannot stand behind a pass.
