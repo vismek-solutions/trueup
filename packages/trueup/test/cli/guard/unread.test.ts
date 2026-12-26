@@ -239,9 +239,10 @@ describe("adding a rulebook", () => {
   });
 
   it("[unread-rulebook/new-held] follows the depth of a members pattern, and skips the folders trueup skips", async () => {
-    put("trueup.config.ts", ROOT_RULEBOOK.replace('"packages/*"', '"packages/**/lib"'));
+    put("trueup.config.ts", ROOT_RULEBOOK.replace('"packages/*"', '"packages/**/lib", "!packages/old/lib"'));
 
     expect(await decisionOn(writing("packages/nested/lib/trueup.config.ts"))).toBe("ask");
+    expect(await decisionOn(writing("packages/old/lib/trueup.config.ts")), "left out by the root").not.toBe("ask");
     expect(await decisionOn(writing("packages/very/nested/lib/trueup.config.ts"))).not.toBe("ask");
     expect(await decisionOn(writing("packages/dist/lib/trueup.config.ts"))).not.toBe("ask");
   });

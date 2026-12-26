@@ -52,7 +52,7 @@ Only the zones are required. Everything under them is optional, and a config wit
 | `isolate` | `IsolationRule[]` | none | [Sibling directories](/checks/isolation/) kept apart. |
 | `rules` | `Rule[]` | none | [Rules you write yourself](/checks/custom-rules/). |
 | `runners` | `Runner[]` | none | [Delegated tools](/integrations/linters/). |
-| `members` | `string[]` | none | Globs naming [monorepo members](/concepts/monorepos/). |
+| `members` | `string[]` | none | Globs naming [monorepo members](/concepts/monorepos/). An exclamation mark in front [leaves a package out](/concepts/monorepos/#leaving-a-package-out). |
 | `include` | `string[]` | the whole project | Directories to scan. Narrowing this removes files from every check. |
 | `extensions` | `string[]` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` | Replaces that list rather than adding to it. |
 | `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. |

@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -351,6 +351,23 @@ describe("starting a workspace", () => {
     const { said } = initIn(directory);
 
     expect(said).toContain("no zone   e2e");
+  });
+
+  it("writes no rulebook into a package the workspace file leaves out, and names it as code in no zone", () => {
+    const directory = staged("init-workspace");
+    writeFileSync(
+      join(directory, "pnpm-workspace.yaml"),
+      'packages:\n  - "packages/*"\n  - "apps/*"\n  - "!packages/lib"\n',
+      "utf8",
+    );
+    const { said } = initIn(directory);
+
+    expect(existsSync(join(directory, "packages", "lib", CONFIG))).toBe(false);
+    expect(existsSync(join(directory, "packages", CONFIG))).toBe(false);
+    expect(configAt(directory, CONFIG)).toContain('members: ["packages/*", "apps/*", "!packages/lib"],');
+    expect(configAt(directory, "apps", "web", CONFIG)).toContain('allow: ["ui"],');
+    expect(said).toContain("no zone   e2e · packages/lib · vitest.config.ts\n");
+    expect(said).toContain("over packages · apps only");
   });
 
   it("does not list the rulebooks it just wrote as uncovered source", () => {

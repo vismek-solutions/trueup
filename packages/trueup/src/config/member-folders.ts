@@ -6,14 +6,30 @@ import { RULEBOOK } from "../paths/rulebook.ts";
 
 const SKIPPED = new Set([".git", "node_modules", "dist", "build", "out", "coverage"]);
 
+// a mark in front of a bracket opens a group, as in !(old), and is no exclusion
+const EXCLUSION = /^!(?!\()/;
+
 export const rulebookPathsIn = (directory: string): readonly string[] =>
   RULEBOOK.names.map((name) => join(directory, name));
 
 export const configIn = (directory: string): string | null =>
   rulebookPathsIn(directory).find((candidate) => existsSync(candidate)) ?? null;
 
-const depthOf = (patterns: readonly string[]): number =>
-  Math.max(0, ...patterns.map((pattern) => pattern.split("/").length));
+interface NamedFolders {
+  readonly depth: number;
+  readonly matches: (place: string) => boolean;
+}
+
+const foldersNamedBy = (patterns: readonly string[]): NamedFolders => {
+  const folders = patterns.map((pattern) => pattern.replace(/\/$/, ""));
+  const included = folders.filter((folder) => !EXCLUSION.test(folder));
+  const excluded = folders.filter((folder) => EXCLUSION.test(folder)).map((folder) => folder.slice(1));
+
+  return {
+    depth: Math.max(0, ...included.map((folder) => folder.split("/").length)),
+    matches: picomatch(included, { ignore: excluded }),
+  };
+};
 
 const directoriesUnder = (root: string, depth: number): string[] => {
   const found: string[] = [];
@@ -32,10 +48,7 @@ const directoriesUnder = (root: string, depth: number): string[] => {
   return found;
 };
 
-const memberMatcher = (root: string, patterns: readonly string[]): ((directory: string) => boolean) => {
-  const matches = picomatch([...patterns]);
-  const depth = depthOf(patterns);
-
+const memberMatcher = (root: string, { depth, matches }: NamedFolders): ((directory: string) => boolean) => {
   return (directory) => {
     const place = toPosix(relative(root, directory));
     const segments = place.split("/");
@@ -51,11 +64,13 @@ export interface Membership {
 }
 
 export const membershipIn = (root: string, patterns: readonly string[]): Membership => {
-  const isMember = memberMatcher(root, patterns);
+  const isMember = memberMatcher(root, foldersNamedBy(patterns));
   const holds = (directory: string): boolean => directory === root || isMember(directory);
 
   return { holds, owns: (path) => RULEBOOK.isNamedBy(path) && holds(dirname(path)) };
 };
 
-export const memberDirectories = (root: string, patterns: readonly string[]): readonly string[] =>
-  directoriesUnder(root, depthOf(patterns)).filter(memberMatcher(root, patterns)).sort();
+export const memberDirectories = (root: string, patterns: readonly string[]): readonly string[] => {
+  const folders = foldersNamedBy(patterns);
+  return directoriesUnder(root, folders.depth).filter(memberMatcher(root, folders)).sort();
+};
