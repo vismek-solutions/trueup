@@ -49,6 +49,7 @@ export interface ArchitectureConfig extends Settings {
   readonly deferAtWrite?: readonly string[] | undefined;
   readonly include?: readonly string[] | undefined;
   readonly members?: readonly string[] | undefined;
+  readonly memberNames?: Readonly<Record<string, string>> | undefined;
   readonly protect?: Protection | undefined;
 }
 

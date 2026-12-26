@@ -12,11 +12,13 @@ const addPackage = (root: string, path: string, manifest: object): void => {
 describe("starting a workspace", () => {
   it("names the workspace globs as members instead of zoning the root", () => {
     const directory = staged("init-workspace");
-    initIn(directory);
+    const { said } = initIn(directory);
     const written = configAt(directory, CONFIG);
 
     expect(written).toContain('members: ["packages/*", "apps/*"],');
     expect(written).not.toContain("zones:");
+    expect(written).not.toContain("memberNames");
+    expect(said).not.toContain("renamed");
   });
 
   it("gives every package a rulebook of its own", () => {
@@ -118,6 +120,37 @@ describe("starting a workspace", () => {
 
     expect(configAt(directory, "packages/lib", CONFIG)).not.toContain("plugins");
     expect(configAt(directory, "packages/lib/plugins/red", CONFIG)).toContain('{ name: "app", patterns: ["**"] }');
+  });
+
+  it("gives packages with one folder name a name each, and grants what they depend on by it", () => {
+    const directory = staged("init-workspace");
+    addPackage(directory, "packages/admin/app", { name: "admin" });
+    addPackage(directory, "packages/web/app", { name: "web", dependencies: { admin: "workspace:*" } });
+    addPackage(directory, "apps/desk", { dependencies: { admin: "workspace:*", web: "workspace:*" } });
+    writeFileSync(join(directory, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*/app"\n  - "apps/*"\n', "utf8");
+    const { said } = initIn(directory);
+
+    expect(configAt(directory, CONFIG)).toContain(
+      [
+        '  members: ["packages/*/app", "apps/*"],',
+        "  memberNames: {",
+        '    "packages/admin/app": "admin-app",',
+        '    "packages/web/app": "web-app",',
+        "  },",
+        "  runners: [",
+      ].join("\n"),
+    );
+    expect(configAt(directory, "packages/web/app", CONFIG)).toContain('allow: ["admin-app"],');
+    expect(configAt(directory, "apps/desk", CONFIG)).toContain('allow: ["admin-app", "web-app"],');
+    expect(said).toContain(
+      [
+        "",
+        "renamed   packages/admin/app as admin-app · packages/web/app as web-app",
+        "          each shares its folder name with another package, so `memberNames` in the",
+        "          root config tells them apart",
+        "",
+      ].join("\n"),
+    );
   });
 
   it("does not list the rulebooks it just wrote as uncovered source", () => {

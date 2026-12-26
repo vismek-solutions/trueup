@@ -38,17 +38,29 @@ const file = (imported: readonly string[], body: readonly string[], define: stri
     "",
   ].join("\n");
 
+export interface Renamed {
+  readonly folder: string;
+  readonly name: string;
+}
+
 export interface RootInput {
   readonly members: readonly string[];
+  readonly renamed: readonly Renamed[];
   readonly zones: readonly ZoneLine[];
   readonly runners: readonly string[];
 }
 
-export const renderRoot = ({ members, zones, runners }: RootInput): string =>
+const memberNames = (renamed: readonly Renamed[]): readonly string[] =>
+  renamed.length === 0
+    ? []
+    : ["  memberNames: {", ...renamed.map(({ folder, name }) => `    "${folder}": "${name}",`), "  },"];
+
+export const renderRoot = ({ members, renamed, zones, runners }: RootInput): string =>
   file(
     ["defineConfig", ...runners.map(runnerName)],
     [
       ...(members.length === 0 ? [] : [`  members: [${list(members)}],`]),
+      ...memberNames(renamed),
       ...block(
         "zones",
         zones.map((zone) => zone.declaration),

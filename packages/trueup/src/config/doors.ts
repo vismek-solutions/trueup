@@ -1,7 +1,7 @@
 import type { RefusalNotes } from "../claims/boundary.ts";
 import { doorsOf, namesOf, type Member } from "./members.ts";
 
-const listed = (names: readonly string[]): string =>
+export const listed = (names: readonly string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 export const doorNotes = (members: readonly Member[]): RefusalNotes => {

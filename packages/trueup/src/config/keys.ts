@@ -23,6 +23,7 @@ const ROOT: Record<keyof ArchitectureConfig, true> = {
   include: true,
   isolate: true,
   maxFilesPerDirectory: true,
+  memberNames: true,
   members: true,
   protect: true,
   readerships: true,

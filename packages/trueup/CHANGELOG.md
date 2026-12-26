@@ -7,6 +7,7 @@
 - `protect` takes exceptions under `except`, so you can open single files to an agent. The only way used to be the decision allow, which opens the rulebooks and the baseline as well. Each report names the files you opened, and so does the context an agent reads at the start of a session.
 - A rule you write yourself can ask `project.reaches()` for everything a file touches. It holds the imports, the re-exports and the imports that only run a file, and `form` says which of the three an entry is. `project.imports()` answers as before.
 - `members` leaves out the packages that a pattern with an exclamation mark in front names, as pnpm does in its workspace file. `trueup init` copied such a line, and then wrote a rulebook into the package it should have left out and into the folder above it. The next check stopped on folders you had never listed. Now `init` writes no rulebook there, and names the package as code that still needs a zone.
+- `memberNames` in the root rulebook gives a package a name of its own. A package is named after its folder, so two of them with one folder name stopped the check, and renaming a folder was the only way out. The message now names both folders and this setting.
 
 ### Changed
 
@@ -27,6 +28,7 @@
 - `trueup init` finds the packages at every depth when the workspace file names them with two stars, as in `packages/**`. It used to write a rulebook into the folder packages itself and into each folder directly below it, and missed the packages further down. Now `members` lists the packages it found.
 - `trueup init` reads past a comment behind an entry of `pnpm-workspace.yaml`, or behind its packages key. It took the comment as part of the pattern, found no package, and set the whole workspace up as a single package without a word.
 - A package that lies inside another one keeps its own files. The zones of the outer package came first and took them, so they were held to the rules of the wrong package. The first check after `trueup init` then failed, because the zones of the inner package matched no file. `init` also leaves those files out of the zones it writes for the outer package.
+- `trueup init` gives two packages with one folder name a name each, such as admin-app and web-app, and says so. It used to write a setup that the next check could not read. A dependency between the two was also missing from the `allow` list it wrote.
 
 ## 0.15.0
 
