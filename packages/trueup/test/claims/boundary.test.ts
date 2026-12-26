@@ -97,6 +97,18 @@ describe("a boundary crossed by a file that holds nothing of what it reaches", (
     expect(await saidOf('import {} from "../shared/other.js";')).toEqual([whole]);
   });
 
+  it("is crossed by a type that names its module, and by a require assignment", async () => {
+    const typed = 'export type Own = import("../shared/warrants.js").Warrant;';
+
+    expect(await saidOf(typed)).toEqual([
+      "is reaching and may not reach warrants: Warrant from shared/warrants.ts",
+    ]);
+    expect(await saidOf(typed, { ignoreTypeOnly: true })).toEqual([]);
+    expect(await saidOf('import other = require("../shared/other.js");')).toEqual([
+      "is reaching and may not reach shared: * from shared/other.ts",
+    ]);
+  });
+
   it("is judged by the file that declares a name passed on through a barrel, as an import is", async () => {
     const line = 'export { warrantKinds } from "../shared/index.js";';
 

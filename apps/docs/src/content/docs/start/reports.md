@@ -52,9 +52,16 @@ import * as x from "./x"
 import "./x"
 export * from "./x"
 await import("./x")
+import x = require("./x")
 ```
 
-A specifier the program builds as it runs names no file, so nothing about it can be checked. A call to `require` makes no edge either, and neither does a type that names its module inside the type.
+A type can name its module right where it is used. That is one edge as well, onto the name behind the module:
+
+```ts
+type Total = import("./price").Price
+```
+
+A specifier the program builds as it runs names no file, so nothing about it can be checked. A plain call to `require` makes no edge either.
 
 Each edge is counted by what it reaches.
 

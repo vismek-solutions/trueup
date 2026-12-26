@@ -1,4 +1,4 @@
-import type { parseSync } from "oxc-parser";
+import type { ParseResult } from "oxc-parser";
 import {
   DEFAULT,
   NAMESPACE,
@@ -10,8 +10,7 @@ import {
   type ParseFailure,
 } from "../../ports/module-record.ts";
 
-type Parsed = ReturnType<typeof parseSync>;
-type Module = Parsed["module"];
+type Module = ParseResult["module"];
 type ImportRecord = Module["staticImports"][number];
 type DynamicRecord = Module["dynamicImports"][number];
 type ExportStatement = Module["staticExports"][number];
@@ -96,17 +95,17 @@ const exportEntryOf = (entry: ExportRecord): ExportEntry | null => {
   };
 };
 
-const failureOf = (errors: Parsed["errors"]): ParseFailure | null => {
+const failureOf = (errors: ParseResult["errors"]): ParseFailure | null => {
   const first = errors.find((error) => error.severity === "Error");
   if (first === undefined) return null;
   return { message: first.message, start: first.labels[0]?.start ?? 0 };
 };
 
-export const recordOf = (
-  path: string,
-  text: string,
-  { module, errors }: ReturnType<typeof parseSync>,
-): ModuleRecord => {
+export interface StatementsRead extends Pick<ParseResult, "module" | "errors"> {
+  readonly unlisted: readonly ImportStatement[];
+}
+
+export const recordOf = (path: string, text: string, { module, errors, unlisted }: StatementsRead): ModuleRecord => {
   const exports = module.staticExports
     .flatMap((statement) => statement.entries.map(exportEntryOf))
     .filter((entry): entry is ExportEntry => entry !== null);
@@ -115,6 +114,7 @@ export const recordOf = (
     ...module.staticImports.map(statementOf),
     ...module.staticExports.flatMap(passedOnBy),
     ...module.dynamicImports.flatMap((record) => lazyOf(record, text)),
+    ...unlisted,
   ].sort((left, right) => left.start - right.start);
 
   return { path, imports, exports, esm: module.hasModuleSyntax, failure: failureOf(errors) };

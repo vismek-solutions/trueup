@@ -1,29 +1,27 @@
 import { parseSync } from "oxc-parser";
 import type {
   Declaration,
+  ImportStatement,
   Mention,
   ParseModule,
   ParseSource,
   ParseSources,
 } from "../../ports/module-record.ts";
 import { commentsOf } from "./comments.ts";
+import { type AstNode, unlistedReachOf } from "./oxc-reaches.ts";
 import { recordOf } from "./oxc-record.ts";
 
-interface AstNode {
-  readonly type?: unknown;
-  readonly [key: string]: unknown;
-}
-
-const SKIPPED_SUBTREES = new Set(["ImportDeclaration", "ExportAllDeclaration", "TSImportType"]);
+const SKIPPED_SUBTREES = new Set(["ImportDeclaration", "ExportAllDeclaration"]);
 const POSITION_KEYS = new Set(["type", "start", "end"]);
 
 const ONLY_CHILD: Readonly<Record<string, string>> = {
   ExportNamedDeclaration: "declaration",
   ExportDefaultDeclaration: "declaration",
   ImportExpression: "options",
+  TSImportType: "typeArguments",
 };
 
-const mentionOf = (current: AstNode, type: string | null): Mention | null => {
+const mentionOf = (current: AstNode, type: string): Mention | null => {
   if (typeof current.start !== "number") return null;
 
   if (type === "Identifier" || type === "JSXIdentifier") {
@@ -54,9 +52,7 @@ const descend = (current: AstNode, type: string | null, visit: Visit): void => {
   }
 };
 
-const collectMentions = (program: unknown): Mention[] => {
-  const mentions: Mention[] = [];
-
+const visitEach = (program: unknown, see: (node: AstNode, type: string) => void): void => {
   const visit: Visit = (node) => {
     if (node === null || typeof node !== "object") return;
     if (Array.isArray(node)) {
@@ -68,14 +64,11 @@ const collectMentions = (program: unknown): Mention[] => {
     const type = typeof current.type === "string" ? current.type : null;
     if (type !== null && SKIPPED_SUBTREES.has(type)) return;
 
-    const mention = mentionOf(current, type);
-    if (mention !== null) mentions.push(mention);
-
+    if (type !== null) see(current, type);
     descend(current, type, visit);
   };
 
   visit(program);
-  return mentions;
 };
 
 const NAMED_DECLARATIONS = new Set([
@@ -146,19 +139,29 @@ const collectDeclarations = (body: readonly AstNode[], text: string): Declaratio
   return found;
 };
 
-export const parseModule: ParseModule = (path, text) => recordOf(path, text, parseSync(path, text));
-
 const parseSource: ParseSource = (path, text) => {
   const parsed = parseSync(path, text);
   const program = parsed.program;
+  const mentions: Mention[] = [];
+  const unlisted: ImportStatement[] = [];
+
+  visitEach(program, (node, type) => {
+    const mention = mentionOf(node, type);
+    if (mention !== null) mentions.push(mention);
+
+    const reach = unlistedReachOf(node, type);
+    if (reach !== null) unlisted.push(reach);
+  });
 
   return {
-    record: recordOf(path, text, parsed),
-    mentions: collectMentions(program),
+    record: recordOf(path, text, { module: parsed.module, errors: parsed.errors, unlisted }),
+    mentions,
     declarations: collectDeclarations(program.body as unknown as AstNode[], text),
     comments: commentsOf(parsed.comments, text),
   };
 };
+
+export const parseModule: ParseModule = (path, text) => parseSource(path, text).record;
 
 export const parseEach: ParseSources = (sources) =>
   new Map([...sources].map(([path, text]) => [path, parseSource(path, text)]));
