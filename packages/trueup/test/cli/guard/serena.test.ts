@@ -90,6 +90,20 @@ describe("reviewing an edit Serena has already written", () => {
     expect(await contextAfter("replace_in_files", { relative_path: "src/domain" })).toContain(RUNNER);
   });
 
+  it("leaves the linters to the full check", async () => {
+    expect(await contextAfter("replace_in_files", { needle: "a", repl: "b" })).not.toContain("a-linter");
+  });
+
+  it("holds the folders of a package to the limit that package sets", async () => {
+    const { output } = await guardFor(fixtureAt("federated-extras"))(
+      afterTool("replace_in_files", { needle: "a", repl: "b", mode: "literal" }),
+    );
+
+    expect(JSON.parse(output).hookSpecificOutput.additionalContext).toContain(
+      "packages/ui/src/view holds 3 files, more than the 1 allowed",
+    );
+  });
+
   it("looks past the file a rename named, since the files it rewrote are the others", async () => {
     const said = await contextAfter("rename_symbol", {
       relative_path: "src/domain/thing.ts",
