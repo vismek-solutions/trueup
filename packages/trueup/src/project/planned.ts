@@ -1,19 +1,35 @@
+import type { BindingKind } from "../ports/module-record.ts";
 import { edgesMatching } from "./build.ts";
 import type { Project, ResolvedImport } from "./model.ts";
+
+export interface PlannedImport {
+  readonly file: string;
+  readonly kind: BindingKind;
+}
 
 export interface PlannedFile {
   readonly path: string;
   readonly zone: string;
   readonly name: string;
-  readonly needs: readonly string[];
-  readonly readers: readonly string[];
+  readonly kind: BindingKind;
+  readonly needs: readonly PlannedImport[];
+  readonly readers: readonly PlannedImport[];
 }
+
+interface PlannedEdge {
+  readonly from: string;
+  readonly to: string;
+  readonly kind: BindingKind;
+  readonly name: string | null;
+}
+
+const NOT_WRITTEN = { text: "", start: 0, end: 0 };
 
 export function withPlannedFiles(project: Project, planned: readonly PlannedFile[]): Project {
   const plans = new Map(planned.map((plan) => [plan.path, plan]));
   const zoneOf = (file: string): string | null => plans.get(file)?.zone ?? project.zoneOf(file);
 
-  const edgeTo = (from: string, to: string, name: string | null): ResolvedImport => ({
+  const resolved = ({ from, to, kind, name }: PlannedEdge): ResolvedImport => ({
     form: "import",
     from,
     fromZone: zoneOf(from),
@@ -22,7 +38,7 @@ export function withPlannedFiles(project: Project, planned: readonly PlannedFile
     viaZone: zoneOf(to),
     imported: name ?? "*",
     local: name ?? "",
-    kind: "value",
+    kind,
     symbol: name,
     declaredIn: to,
     declaredZone: zoneOf(to),
@@ -31,9 +47,9 @@ export function withPlannedFiles(project: Project, planned: readonly PlannedFile
   });
 
   const edges = planned.flatMap(({ path, name, needs, readers }) => [
-    ...readers.map((reader) => edgeTo(reader, path, name)),
+    ...readers.map(({ file, kind }) => resolved({ from: file, to: path, kind, name })),
     // A name here would count the planned file as a reader of what it needs.
-    ...needs.map((need) => edgeTo(path, need, null)),
+    ...needs.map(({ file, kind }) => resolved({ from: path, to: file, kind, name: null })),
   ]);
 
   return {
@@ -42,6 +58,10 @@ export function withPlannedFiles(project: Project, planned: readonly PlannedFile
     exportsOf: (file) => {
       const plan = plans.get(file);
       return plan === undefined ? project.exportsOf(file) : [plan.name];
+    },
+    declarationsIn: (file) => {
+      const plan = plans.get(file);
+      return plan === undefined ? project.declarationsIn(file) : [{ name: plan.name, kind: plan.kind, ...NOT_WRITTEN }];
     },
     imports: (query) => [...project.imports(query), ...edgesMatching(edges, query)],
     reaches: (query) => [...project.reaches(query), ...edgesMatching(edges, query)],

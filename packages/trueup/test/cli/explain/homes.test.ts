@@ -74,8 +74,8 @@ describe("placing a file that does not exist yet", () => {
     expect((await explain(DOMAIN)).code).toBe(0);
   });
 
-  it("takes several needs from one flag, comma separated", async () => {
-    expect((await explain("--needs=src/api/client.ts,src/store/db.ts")).output).toContain(
+  it("takes several needs from one flag, comma separated, and names their zones once", async () => {
+    expect((await explain("--needs=src/api/client.ts,src/store/db.ts,src/store/adapters/pg.ts")).output).toContain(
       ["<reaches>", "* api", "* store", "</reaches>"].join("\n"),
     );
   });
@@ -229,6 +229,30 @@ describe("a rulebook that turns colocation on", () => {
         "</may-live>",
         "<reported-by-colocation>",
         "* domain: declares it, used only by src/api/client.ts, so",
+      ].join("\n"),
+    );
+  });
+
+  it("offers a helper only tests read the zones with the tests role, and asks for one when none will do", async () => {
+    const tested = async (...argv: string[]): Promise<string> =>
+      (await explainIn(HOMES, argv, join(HOMES, "tested.config.ts"))).output;
+
+    expect(await tested("--read-by=src/ui/screen.ts")).toContain(
+      [
+        "<may-live>",
+        "* ui, at src/ui",
+        "</may-live>",
+        "<reported-by-colocation>",
+        "* domain: exports it, which only tests use",
+        "</reported-by-colocation>",
+      ].join("\n"),
+    );
+    expect(await tested("--read-by=src/ui/screen.ts,src/store/db.ts")).toContain(
+      [
+        "nowhere",
+        "only tests read it, so colocation reports it in every zone without the tests role",
+        "declare one with that role",
+        "</may-live>",
       ].join("\n"),
     );
   });

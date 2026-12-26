@@ -74,8 +74,11 @@ const shutOutOf = (only: string, { rules, needs, readers }: HomeLinesInput): rea
 };
 
 const deadEnd = (input: HomeLinesInput): readonly string[] => {
-  const { needs, readers, reported, onlyReader } = input;
+  const { needs, readers, reported, onlyReader, onlyTests } = input;
   if (onlyReader !== null) return shutOutOf(onlyReader, input);
+  if (onlyTests) {
+    return ["only tests read it, so colocation reports it in every zone without the tests role", "declare one with that role"];
+  }
 
   if (closesACycle(input)) {
     return [

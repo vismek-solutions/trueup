@@ -74,7 +74,7 @@ expect(digestOf("a")).toBe("ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b980
 
 A copy that only prepares the test may be imported like any other. The report prints this advice when one copy is in a zone with the `tests` role and another is not.
 
-When the copies sit in more than one [zone](/concepts/zones/), the finding names the zones that may hold the one you keep. When it says that none may, declare a zone every copy may reach. Name it for what it holds, and let it reach nothing itself. A general util zone soon collects everything.
+When the copies sit in more than one [zone](/concepts/zones/), the finding names the zones that may hold the one you keep. When it names none, declare a zone every copy may reach. Name it for what it holds, and let it reach nothing itself. A general util zone soon collects everything.
 
 :::caution
 Please do not write the shared copy in a different shape so that the rule stops matching it. The second answer is still there, and nothing reports it any more.
@@ -105,6 +105,23 @@ The next run then names the zone that package offers to others:
 ```
 packages/web/src/cart.ts:1:14  declares priceOf, which is written the same way in packages/api/src/receipt.ts, and a shared copy may live in money/door
 ```
+
+### When you use the colocation check
+
+The [colocation check](/checks/placement/#colocation-code-with-only-one-customer) sends code to its only reader. In some zones your boundaries allow, it would report the shared copy and send it on. The finding leaves those zones out:
+
+```
+no-declaration-is-written-twice                   2 errors
+    src/api/cart.ts:1:7  declares price, which is written the same way in src/ui/screen.ts, and a shared copy needs a zone of its own, because colocation would report it in api
+    src/ui/screen.ts:3:7  declares price, which is written the same way in src/api/cart.ts, and a shared copy needs a zone of its own, because colocation would report it in api
+```
+
+The ui zone may reach api, so the boundaries would let the copy sit there. But ui would then be its only reader from outside. In a zone of its own, the copy has two readers and stays.
+
+A zone with a [role](/concepts/zones/#roles) never counts as a reader. That leads to two more answers:
+
+- **The copy needs a zone with the tests role.** Only tests use it. Put it in such a zone that every one of those tests may reach.
+- **No zone may hold the copy.** Only one reader counts, and your boundaries keep the copy out of that reader's zone. A new zone closes nothing here. Move the code that uses the copy out of the zone with the role, into one without. Then two zones read the copy, and the next run says where it goes.
 
 ### The order when the guard is installed
 
