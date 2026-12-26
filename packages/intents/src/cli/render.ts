@@ -1,4 +1,5 @@
 import type { Intent, Problem, Term } from "../intent/model.ts";
+import type { LineChange } from "../status/changes.ts";
 import type { Addition, Difference } from "../status/compare.ts";
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
 import { tagOf } from "../status/tags.ts";
@@ -77,21 +78,31 @@ const subjectOf = (one: Difference | Addition): string => {
 const asText = (value: string | number | readonly string[] | null): string =>
   [value ?? "not explained"].flat().join(", ");
 
-const differenceLines = (one: Difference): readonly string[] => [
+const lineChangeLines = ({ gone, added }: LineChange): readonly string[] => {
+  const lines = [...gone.map((line) => `       was: ${line}`), ...added.map((line) => `       now: ${line}`)];
+  return lines.length > 0
+    ? lines
+    : ["       no line is new or gone, so only their order, the space around them or the file's permissions changed"];
+};
+
+const differenceLines = (one: Difference, linesIn: (file: string) => LineChange): readonly string[] => [
   `error  ${subjectOf(one)}`,
   `       ${SAYS[one.kind]}`,
   ...("was" in one ? [`       was: ${asText(one.was)}`] : []),
   ...("now" in one ? [`       now: ${asText(one.now)}`] : []),
+  ...("file" in one ? lineChangeLines(linesIn(one.file)) : []),
   "",
 ];
 
 export const comparedLines = (comparison: Comparison): readonly string[] => {
   if (comparison.kind === "refused") return problemLines(comparison.problems);
 
-  const { differences, added } = comparison.compared;
+  const { compared, overlong, linesIn } = comparison;
+  const { differences, added } = compared;
   const commit = shortName(comparison.commit);
   return [
-    ...differences.flatMap(differenceLines),
+    ...problemLines(overlong),
+    ...differences.flatMap((one) => differenceLines(one, linesIn)),
     ...added.flatMap((one) => [`added  ${subjectOf(one)}`, `       ${one.says}`, ""]),
     ...(differences.length === 0
       ? [`No promise differs from ${commit}. Nobody has checked whether the tests still ask the same.`]
@@ -121,7 +132,8 @@ const promisesOf = (intents: readonly Intent[]): readonly Pick<Intent, "id" | "g
 
 export const comparedJson = (comparison: Comparison): string => {
   const version = COMPARISON_VERSION;
-  if (comparison.kind === "refused") return asJson({ version, compared: false, problems: comparison.problems });
+  const problems = comparison.kind === "refused" ? comparison.problems : comparison.overlong;
+  if (comparison.kind === "refused" || problems.length > 0) return asJson({ version, compared: false, problems });
 
   const { commit, compared, before, now } = comparison;
   return asJson({ version, compared: true, commit, ...compared, before: promisesOf(before), now: promisesOf(now) });

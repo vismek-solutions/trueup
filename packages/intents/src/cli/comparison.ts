@@ -1,6 +1,7 @@
 import { changedSince, filesIn, repositoryRoot, sharedCommits, textsAt, textsIn } from "../adapters/repository.ts";
 import type { Intent, Problem } from "../intent/model.ts";
-import { type Compared, comparePromises } from "../status/compare.ts";
+import { type LineChange, lineChange } from "../status/changes.ts";
+import { type Compared, comparePromises, isVitestSettings } from "../status/compare.ts";
 import { holdsPromises, promisesIn, type WrittenPromises } from "./promises.ts";
 
 export type Comparison =
@@ -11,6 +12,8 @@ export type Comparison =
       readonly before: readonly Intent[];
       readonly now: readonly Intent[];
       readonly compared: Compared;
+      readonly overlong: readonly Problem[];
+      readonly linesIn: (file: string) => LineChange;
     };
 
 export const shortName = (commit: string): string => commit.slice(0, 7);
@@ -40,19 +43,23 @@ const startOf = (root: string, since: string): string | Omit<Problem, "file"> =>
   return others.length === 0 ? commit : SEVERAL;
 };
 
+const isCompared = (file: string): boolean => holdsPromises(file) || isVitestSettings(file);
+
 export const compareWith = (cwd: string, since: string): Comparison => {
   const root = repositoryRoot(cwd);
   const commit = startOf(root, since);
   if (typeof commit !== "string") return { kind: "refused", problems: [{ file: since, ...commit }] };
 
-  const before = promisesIn(textsAt(root, commit, holdsPromises));
-  const now = promisesIn(textsIn(root, holdsPromises));
-  const problems = [
-    ...problemsIn(now),
-    ...now.overlong,
-    ...problemsIn(before).map((problem) => ({ ...problem, file: `${shortName(commit)}:${problem.file}` })),
-  ];
-  if (problems.length > 0) return { kind: "refused", problems };
+  const had = textsAt(root, commit, isCompared);
+  const has = textsIn(root, isCompared);
+  const before = promisesIn(had);
+  const now = promisesIn(has);
+  const { overlong } = now;
+  const unread = problemsIn(now);
+  const unreadBefore = problemsIn(before).map((problem) => ({ ...problem, file: `${shortName(commit)}:${problem.file}` }));
+  if (unread.length + unreadBefore.length > 0) {
+    return { kind: "refused", problems: [...unread, ...overlong, ...unreadBefore] };
+  }
 
   const files = { changed: changedSince(root, commit), present: filesIn(root) };
   return {
@@ -61,5 +68,7 @@ export const compareWith = (cwd: string, since: string): Comparison => {
     before: before.intents,
     now: now.intents,
     compared: comparePromises(before, now, files),
+    overlong,
+    linesIn: (file) => lineChange(had.get(file) ?? "", has.get(file) ?? ""),
   };
 };

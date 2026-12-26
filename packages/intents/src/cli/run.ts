@@ -86,13 +86,16 @@ const check = ({ input, results, json, names }: Asked): number => {
 const comparisonLines = (comparison: Comparison, json: boolean): readonly string[] =>
   json ? [comparedJson(comparison)] : comparedLines(comparison);
 
+const isUnchanged = (comparison: Comparison): boolean =>
+  comparison.kind === "compared" && comparison.overlong.length + comparison.compared.differences.length === 0;
+
 const compare = ({ input, since, json, names }: Asked): number => {
   if (names.length > 0) return misused(input, `compare reads every intent, so it does not take ${names.join(" ")}`);
   if (since === undefined) return misused(input, "compare needs --since=<commit>");
 
   const comparison = compareWith(input.cwd, since);
   for (const line of comparisonLines(comparison, json)) input.write(line);
-  return comparison.kind === "compared" && comparison.compared.differences.length === 0 ? EXIT_CLEAN : EXIT_ERRORS;
+  return isUnchanged(comparison) ? EXIT_CLEAN : EXIT_ERRORS;
 };
 
 const unexaminedLines = (invalid: readonly Problem[], json: boolean): readonly string[] =>

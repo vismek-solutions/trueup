@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+### Changed
+
+- `trueup intents compare` prints the lines that changed in a Vitest settings file. It named the file alone, so the person who decides had to find the change themselves. The JSON answer is the same as before.
+
 ### Fixed
 
+- `trueup intents compare` shows the old and the new sentence of a promise that became too long. It printed the error about the length alone. The person who decides could not see that the promise also says something else now, or that others changed beside it.
 - `explain` says when a directory is already full, for projects that limit the files of a directory. It named such a directory as the home of a new file. An agent put the file there, and the next check refused it. Now the answer names a subdirectory, or asks to move a file out first when the zone takes no subdirectory. The answer for a path you name says the same before you write the file.
 - The advice of the colocation check says why a file nobody edited can be reported. A value that two zones use is fine. When a change takes one of the two away, the check reports the value in its own file. An agent that had never opened that file could take the finding for an old problem.
 - The GitHub job in the guide for `trueup intents compare` compares with your main branch, and runs again when a pull request gets another target. The old one compared with the target of the pull request. When you moved a request to main, or built one on top of another, a changed promise could reach main behind a green result. If you copied the job, take the new one.
