@@ -42,7 +42,15 @@ A claim here is a sentence you write about your feature. The claims on the other
 
 There are two kinds of check. A test can prove most promises. A few need a person to look and decide, such as whether a message is clear, and those are listed without ever counting as a pass.
 
-Every claim must name its kind, and a key the file cannot hold is an error. So is a covered path that matches no file.
+Every claim must name its kind, and a key the file cannot hold is an error. So is a covered path that matches no file, as soon as a test names one of the claims. Until then the code may still be missing.
+
+To leave a file out of the covered paths, put an exclamation mark in front of round brackets:
+
+```yaml
+covers: ["src/checkout/!(legacy).ts"]
+```
+
+A mark in front of a whole pattern is refused in a longer list. It would take in every other file of the project.
 
 Once you have many features, you can sort the files into folders under `.intents`, as deep as you like:
 
@@ -163,7 +171,7 @@ Each claim gets one status. When several tests name it, the worst of them decide
 | `no test` | no test names the claim | no |
 | `not signed` | a person has to judge the claim | no |
 
-A claim without a test does not fail the command, so you can write the promises before the tests exist. The [exit codes](/start/reports/#exit-codes) are the ones every trueup command uses.
+A claim without a test does not fail the command, so you can write the promises before the tests and the code exist. The [exit codes](/start/reports/#exit-codes) are the ones every trueup command uses.
 
 Some runs cannot be trusted at all. When a run was stopped early, had errors outside any test or recorded no test, the command fails and no claim passes.
 

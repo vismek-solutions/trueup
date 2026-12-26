@@ -21,6 +21,9 @@
 
 ### Fixed
 
+- A promise can be written before its code. `trueup intents` ended with an error as long as a path under `covers` matched no file. Now that is an error once a test names one of the claims, so a wrong path still cannot stand behind a pass.
+- An exclamation mark in front of a pattern in a longer `covers` list is an error, and the message says what to write instead. Such a pattern looked like a way to leave a file out, and it took in every other file of the project. Each change anywhere then made the passes of that feature out of date.
+- `trueup intents` no longer stops with a stack trace when a file stands where a folder used to be and the change is not staged yet. It reads the files of that folder as gone.
 - `trueup intents compare` ends with an error when an intent covers less of the code than before. It printed "No promise differs" when the `covers` list got shorter. A change to the code left out then no longer made an old pass out of date, and nobody was asked. A wider list, or one that follows its code to another folder, is no error.
 - Importing a type no longer makes the colocation check report the value that the type is built from. It did when only a zone with a role imported that value, such as the wiring that opens a database. The report then named the reader of the type as the only consumer, and asked you to move code that was in the right place. A baseline that holds such a finding has to be recorded again.
 - A re-export and an import that only runs a file are judged like any other import. A file could pass on names from a forbidden zone, or run a file there, and every boundary and isolate rule said ok. The check for zones in a cycle, the import checks and `explain --ungoverned` missed them too. A project that holds such a line fails its check after the update. The number of edges in the first line of a report goes up as well.
