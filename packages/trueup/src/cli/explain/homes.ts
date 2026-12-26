@@ -1,5 +1,5 @@
 import { basename, dirname, join } from "node:path";
-import { reachOf, type HomesInput, type Rulebook } from "../../main.ts";
+import { reachOf, type Homes, type Rulebook } from "../../main.ts";
 import { items, listed, spoken, tagged } from "../tags.ts";
 
 export interface Home {
@@ -24,7 +24,12 @@ const closureOf = (rules: Rulebook, from: readonly string[]): ReadonlySet<string
   return seen;
 };
 
-export const closesACycle = ({ needs, readers, ...rules }: HomesInput): boolean => {
+export interface HomeLinesInput extends Homes {
+  readonly rules: Rulebook;
+  readonly homes: readonly Home[];
+}
+
+const closesACycle = ({ rules, needs, readers }: HomeLinesInput): boolean => {
   const reached = closureOf(rules, needs);
   return readers.some((reader) => reached.has(reader));
 };
@@ -49,33 +54,62 @@ export const probeFor = (files: readonly string[]): string | null => {
 
 const placed = (home: Home): string => (home.where === null ? home.zone : `${home.zone}, at ${home.where}`);
 
-export interface DeadEndInput {
-  readonly needs: readonly string[];
-  readonly readers: readonly string[];
-  readonly cycle: boolean;
-}
+const DECLARE_ONE = "declare one, named for what it holds rather than for being shared";
 
-const deadEnd = ({ needs, readers, cycle }: DeadEndInput): readonly string[] => {
-  if (!cycle) {
+const shutOutOf = (only: string, { rules, needs, readers }: HomeLinesInput): readonly string[] => {
+  const counts = `only ${only} counts as a reader, so colocation reports this file in every other zone`;
+  const apart = spoken(readers.filter((reader) => !reachedBy(rules, reader).includes(only)));
+  if (apart !== "") {
     return [
-      `no zone may reach ${spoken(needs)} at once, and a zone that may would close no cycle`,
-      "declare one, named for what it holds rather than for being shared",
+      `${counts}, and ${apart} may not reach ${only}`,
+      `give what ${apart} does with it a home in a zone without a role, so a second zone reads it`,
     ];
   }
 
+  const barred = spoken(needs.filter((need) => !reachedBy(rules, only).includes(need)));
   return [
-    `a zone reaching ${spoken(needs)} and read by ${spoken(readers)} would close a cycle, because ${spoken(needs)} already reaches ${spoken(readers)}`,
-    "this is two files rather than one: split it along the zones it reaches",
+    `${counts}, and ${only} may not reach ${barred}`,
+    `keep in ${only} what only it uses, and hand it what comes from ${barred} as an argument`,
   ];
 };
 
-export interface HomeLinesInput extends DeadEndInput {
-  readonly homes: readonly Home[];
-}
+const deadEnd = (input: HomeLinesInput): readonly string[] => {
+  const { needs, readers, reported, onlyReader } = input;
+  if (onlyReader !== null) return shutOutOf(onlyReader, input);
 
-export const homeLines = ({ homes, needs, readers, cycle }: HomeLinesInput): readonly string[] =>
+  if (closesACycle(input)) {
+    return [
+      `a zone reaching ${spoken(needs)} and read by ${spoken(readers)} would close a cycle, because ${spoken(needs)} already reaches ${spoken(readers)}`,
+      "this is two files rather than one: split it along the zones it reaches",
+    ];
+  }
+
+  if (reported.length > 0) {
+    return ["colocation reports it in every zone that may hold it, because only one other zone reads it there", DECLARE_ONE];
+  }
+
+  const both = [
+    ...(needs.length === 0 ? [] : [`reach ${spoken(needs)}`]),
+    ...(readers.length === 0 ? [] : [`be read by ${spoken(readers)}`]),
+  ];
+  return [`no zone may ${both.join(" and ")} at once, and a zone that may would close no cycle`, DECLARE_ONE];
+};
+
+const reportedLines = ({ reported }: HomeLinesInput): readonly string[] => {
+  const zones = new Map<string, readonly string[]>();
+  for (const { zone, message } of reported) zones.set(message, [...(zones.get(message) ?? []), zone]);
+  if (zones.size === 0) return [];
+
+  return listed(
+    "reported-by-colocation",
+    [...zones].map(([message, held]) => `${spoken(held)}: ${message}`),
+  );
+};
+
+export const homeLines = (input: HomeLinesInput): readonly string[] =>
   tagged("new-file", [
-    ...listed("reaches", needs),
-    ...listed("read-by", readers),
-    ...tagged("may-live", homes.length > 0 ? items(homes.map(placed)) : ["nowhere", ...deadEnd({ needs, readers, cycle })]),
+    ...listed("reaches", input.needs),
+    ...listed("read-by", input.readers),
+    ...tagged("may-live", input.homes.length > 0 ? items(input.homes.map(placed)) : ["nowhere", ...deadEnd(input)]),
+    ...reportedLines(input),
   ]);

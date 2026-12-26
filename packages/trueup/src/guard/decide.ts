@@ -45,7 +45,8 @@ const COPY_LANDS = "This new file goes through, but it holds a copy of something
 
 const COPY_NEXT = `Do this next:
 - If you are moving it, delete the other copy now. Until then, an edit that leaves the copy in this file is refused.
-- If you are not, keep one copy and import it.`;
+- If you are not, keep one copy and import it.
+- If a test works out an expected value with it, write that value out in the test instead. Importing it would compare the code with itself.`;
 
 const shortened = (root: string, file: string): string => relative(root, file) || file;
 

@@ -202,7 +202,32 @@ The first flag names the files it must import. The second names the files that w
 
 The answer is every zone that may reach all of the first and be reached from all of the second. Beside each zone stands a directory where its files already sit.
 
-When no zone qualifies, the answer says which of two situations you are in. The first is a gap in the rules:
+Your boundaries may allow a zone where the [colocation check](/checks/placement/#colocation-code-with-only-one-customer) would report the file afterwards. If you use that check, the answer keeps such a zone apart, with the words of the finding:
+
+```sh
+npx trueup explain --needs=src/api/client.ts --read-by=src/ui/screen.ts
+```
+
+```
+<new-file>
+<reaches>
+* api
+</reaches>
+<read-by>
+* ui
+</read-by>
+<may-live>
+* ui, at src/ui
+</may-live>
+<reported-by-colocation>
+* api: declares it, used only by src/ui/screen.ts, so the file is in the wrong directory rather than the declaration
+</reported-by-colocation>
+</new-file>
+```
+
+That check counts the readers, so name every file that will import the new one. A file with [two audiences](/checks/placement/#one-file-answering-to-two-audiences) shows up only once it is written, because the answer cannot know which reader will take which name.
+
+When no zone qualifies, the answer says why, and what to do instead. One reason is a gap in the rules:
 
 ```sh
 npx trueup explain --needs=src/api/client.ts,src/store/db.ts
@@ -223,7 +248,7 @@ declare one, named for what it holds rather than for being shared
 </new-file>
 ```
 
-The second is a file that does two jobs. Any zone that could hold it would complete a loop:
+Another is a file that does two jobs. Any zone that could hold it would complete a loop:
 
 ```sh
 npx trueup explain --needs=src/ui/screen.ts --read-by=src/domain/thing.ts
@@ -244,6 +269,8 @@ this is two files rather than one: split it along the zones it reaches
 </may-live>
 </new-file>
 ```
+
+The colocation check can be the reason as well, when it would report the file in every zone your boundaries allow. The answer then says whether a new zone helps, or what to change about the readers first.
 
 ## When a zone needs more
 

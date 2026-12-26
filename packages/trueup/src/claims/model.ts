@@ -23,3 +23,7 @@ export interface Claim {
   readonly onePerFile?: boolean | undefined;
   readonly check: (context: CheckContext) => Verdict;
 }
+
+export interface ProjectClaim extends Claim {
+  readonly check: (context: Pick<CheckContext, "project">) => Verdict;
+}

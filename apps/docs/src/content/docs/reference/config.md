@@ -200,7 +200,7 @@ These are all the keys a member takes. Every other key stays in the root config,
 | `npx trueup explain <path>...` | what each file may reach, once for files that share an answer |
 | `npx trueup explain <path>#<name>` | who reads one name, and what moving it would cost |
 | `npx trueup explain --needs=<paths>` | [where a new file may live](/concepts/zones/#asking-where-a-new-file-may-live) |
-| `npx trueup explain --read-by=<paths>` | narrows that answer to what may be reached from its readers |
+| `npx trueup explain --read-by=<paths>` | narrows that answer to what its readers may reach, without the homes the colocation check would report |
 | `npx trueup explain --ungoverned` | [zone pairs no boundary rule refuses](/concepts/boundaries/#traffic-no-rule-refuses) |
 | `npx trueup activate` | [every zone, boundary and setting in force](/agents/instructions/#handing-an-agent-the-whole-shape) |
 | `npx trueup agent-instructions` | a block to append to your agent's memory file |

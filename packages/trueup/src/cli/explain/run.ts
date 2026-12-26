@@ -7,7 +7,7 @@ import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { EXIT_BAD_USAGE, type CommandInput } from "../command.ts";
 import { openedIn, type Opened, type RulebookRequest } from "../preamble.ts";
 import { items, tagged } from "../tags.ts";
-import { closesACycle, homeLines, probeFor, type Home } from "./homes.ts";
+import { homeLines, probeFor, type Home } from "./homes.ts";
 import { nameLines, type Blocked } from "./name.ts";
 import { placementLinesFor, ungovernedLinesFor } from "./path.ts";
 import { ungovernedLines } from "./ungoverned.ts";
@@ -85,12 +85,6 @@ const pathsOf = (argv: readonly string[], flag: string): readonly string[] =>
 
 const resolved = (cwd: string, entry: string): string => (isAbsolute(entry) ? entry : resolve(cwd, entry));
 
-const zonesFor = (paths: readonly string[], cwd: string, project: Opened["project"]): readonly string[] => [
-  ...new Set(
-    paths.map((entry) => project.zoneOf(resolved(cwd, entry))).filter((zone): zone is string => zone !== null),
-  ),
-];
-
 const unplaced = (paths: readonly string[], cwd: string, project: Opened["project"]): string | undefined =>
   paths.find((entry) => project.zoneOf(resolved(cwd, entry)) === null);
 
@@ -112,9 +106,10 @@ const homesFrom = ({ opened, cwd, argv, write }: HomesFrom): number => {
     return EXIT_BAD_USAGE;
   }
 
-  const needs = zonesFor(pathsOf(argv, NEEDS), cwd, project);
-  const readers = zonesFor(pathsOf(argv, READ_BY), cwd, project);
-  const rules = { zones: config.zones, boundaries: config.boundaries };
+  const needs = pathsOf(argv, NEEDS).map((entry) => resolved(cwd, entry));
+  const readers = pathsOf(argv, READ_BY).map((entry) => resolved(cwd, entry));
+  const { zones, boundaries, isolate, colocation } = config;
+  const rules = { zones, boundaries };
   const whereIn = (zone: string): string | null => {
     const probe = probeFor(project.filesIn(zone));
     if (probe === null) return null;
@@ -123,10 +118,10 @@ const homesFrom = ({ opened, cwd, argv, write }: HomesFrom): number => {
       : null;
   };
 
-  const homes: Home[] = homesFor({ ...rules, needs, readers }).map((zone) => ({ zone, where: whereIn(zone) }));
-  const cycle = closesACycle({ ...rules, needs, readers });
+  const answer = homesFor({ ...rules, project, needs, readers, isolate, colocation });
+  const homes: Home[] = answer.open.map((zone) => ({ zone, where: whereIn(zone) }));
 
-  for (const line of homeLines({ homes, needs, readers, cycle })) write(line);
+  for (const line of homeLines({ ...answer, rules, homes })) write(line);
   return 0;
 };
 
