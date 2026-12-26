@@ -294,7 +294,7 @@ Please do not put the claim into the title of an unrelated test to bring the num
 - **An intent covers less of the code.** Its covers list leaves out a file it held before, or files that somebody may add to the same folder later. A change to such a file would no longer make an old pass out of date.
 - **A word means something else.** A claim uses a word that `terms.yaml` explains in another way than before.
 - **Fewer tests name a claim.** One was deleted, or the claim was taken out of its title.
-- **A Vitest settings file changed.** It can leave tests out, or alter how their results are written down.
+- **A Vitest settings file changed.** It can leave tests out, or alter how their results are written down. The change that brings your first claims is the exception. No older claim needs protection there, so you can add the reporter in the same change.
 
 A new claim never fails the command. Neither does moving an intent file or a test to another folder, nor moving the code of a feature when its covers list moves along.
 

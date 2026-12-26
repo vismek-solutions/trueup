@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `trueup intents compare` no longer ends with an error when a project adds its first claims and changes its Vitest settings in the same change. That is the usual first step, because the settings name the test reporter, so a new project began with a red build. Changed settings can only hurt a claim that was there before. As soon as there is one, they are reported as before.
+
 ## 0.17.0
 
 ### Added

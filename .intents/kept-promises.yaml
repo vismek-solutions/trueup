@@ -30,7 +30,7 @@ claims:
     says: When fewer tests name a claim than on main, the check ends with an error.
     check: test
   - id: settings-changed
-    says: Changing a Vitest settings file ends the check with an error.
+    says: When main already holds a claim, changing a Vitest settings file ends the check with an error.
     check: test
   - id: added
     says: A new claim is listed and never ends the check with an error.

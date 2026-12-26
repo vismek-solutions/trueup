@@ -111,6 +111,11 @@ const wordDifferences = ({ before, now }: Versions): readonly Difference[] => {
   );
 };
 
+const settingsDifferences = ({ before }: Versions, changed: readonly string[]): readonly Difference[] => {
+  if (claimsIn(before).size === 0) return [];
+  return changed.filter((file) => VITEST_SETTINGS.test(file)).map((file) => ({ kind: "settings-changed", file }));
+};
+
 const additions = ({ before, now }: Versions): readonly Addition[] => {
   const goals = goalsIn(before);
   const claims = claimsIn(before);
@@ -126,14 +131,13 @@ const additions = ({ before, now }: Versions): readonly Addition[] => {
 
 export const comparePromises = (before: Promises, now: Promises, files: ProjectFiles): Compared => {
   const versions = { before, now };
-  const settings = files.changed.filter((file) => VITEST_SETTINGS.test(file));
   return {
     differences: [
       ...goalDifferences(versions),
       ...coverDifferences(versions, files.present),
       ...claimDifferences(versions),
       ...wordDifferences(versions),
-      ...settings.map((file) => ({ kind: "settings-changed" as const, file })),
+      ...settingsDifferences(versions, files.changed),
     ],
     added: additions(versions),
   };
