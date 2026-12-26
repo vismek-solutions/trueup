@@ -9,6 +9,7 @@ export { check, type CheckOptions } from "./compose/check.ts";
 export {
   calibrationIn,
   changeSizeIn,
+  directoryFindingWith,
   homesFor,
   nameIn,
   placementOf,

@@ -7,6 +7,7 @@ import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { EXIT_BAD_USAGE, type CommandInput } from "../command.ts";
 import { openedIn, type Opened, type RulebookRequest } from "../preamble.ts";
 import { items, tagged } from "../tags.ts";
+import { fullDirectoryFor } from "./crowding.ts";
 import { homeLines, probeFor, type Home } from "./homes.ts";
 import { nameLines, type Blocked } from "./name.ts";
 import { placementLinesFor, ungovernedLinesFor } from "./path.ts";
@@ -110,18 +111,16 @@ const homesFrom = ({ opened, cwd, argv, write }: HomesFrom): number => {
   const readers = pathsOf(argv, READ_BY).map((entry) => resolved(cwd, entry));
   const { zones, boundaries, isolate, colocation } = config;
   const rules = { zones, boundaries };
-  const whereIn = (zone: string): string | null => {
+  const homeIn = (zone: string): Home => {
     const probe = probeFor(project.filesIn(zone));
-    if (probe === null) return null;
-    return placementOf({ ...rules, root, path: probe }).zone === zone
-      ? relative(root, dirname(probe)) || "."
-      : null;
+    if (probe === null || placementOf({ ...rules, root, path: probe }).zone !== zone) {
+      return { zone, where: null, full: null };
+    }
+    return { zone, where: relative(root, dirname(probe)) || ".", full: fullDirectoryFor(opened, probe) };
   };
 
   const answer = homesFor({ ...rules, project, needs, readers, isolate, colocation });
-  const homes: Home[] = answer.open.map((zone) => ({ zone, where: whereIn(zone) }));
-
-  for (const line of homeLines({ ...answer, rules, homes })) write(line);
+  for (const line of homeLines({ ...answer, rules, homes: answer.open.map(homeIn) })) write(line);
   return 0;
 };
 

@@ -1,6 +1,6 @@
 import { dirname, sep } from "node:path";
 import type { Finding } from "../../report/model.ts";
-import type { Claim } from "../model.ts";
+import type { ProjectClaim } from "../model.ts";
 
 const GUIDANCE = `A directory holds more files than the limit.
 
@@ -23,15 +23,14 @@ const limitFor = (directory: string, fallback: number, limits: readonly Director
   return owner?.max ?? fallback;
 };
 
-export function directoryClaim(maxFiles: number, limits: readonly DirectoryLimit[]): Claim {
+export function directoryClaim(maxFiles: number, limits: readonly DirectoryLimit[]): ProjectClaim {
   return {
     name: "no-directory-holds-too-many-files",
     onePerFile: true,
-    check: ({ zones }) => {
+    check: ({ project }) => {
       const counts = new Map<string, number>();
-      const analysed = [...zones.declaredNames.flatMap((zone) => zones.filesIn(zone)), ...zones.unclassified];
 
-      for (const file of analysed) {
+      for (const file of project.files) {
         const directory = dirname(file);
         counts.set(directory, (counts.get(directory) ?? 0) + 1);
       }

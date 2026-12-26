@@ -1,9 +1,11 @@
+import { dirname } from "node:path";
 import { placementOf, siblingsIn } from "../../main.ts";
 import { resolveInclude } from "../../config/load.ts";
 import { RULEBOOK } from "../../paths/rulebook.ts";
 
 import { readAsAsset, unanalysed, type Opened } from "../preamble.ts";
 import { listed, tagged } from "../tags.ts";
+import { fullDirectoryFor } from "./crowding.ts";
 import { treeLines } from "./lines.ts";
 import { siblingLines } from "./siblings.ts";
 
@@ -59,6 +61,18 @@ export const ungovernedLinesFor = (opened: Opened, path: string): readonly strin
   return null;
 };
 
+const crowdingLines = (opened: Opened, path: string): readonly string[] => {
+  const full = fullDirectoryFor(opened, path);
+  if (full === null) return [];
+
+  return tagged("full-directory", [
+    `${opened.project.relative(dirname(path)) || "."} ${full.message}, this file included`,
+    full.takesSubdirectory
+      ? "put it in a subdirectory with the files it belongs to, named for what they share"
+      : "move a file out of it first, since a subdirectory of it is outside this zone",
+  ]);
+};
+
 export const placementLinesFor = (opened: Opened, path: string): readonly string[] => {
   const { config, root, project } = opened;
   const zone = project.zoneOf(path);
@@ -74,6 +88,7 @@ export const placementLinesFor = (opened: Opened, path: string): readonly string
 
   return [
     ...tagged("zone", zone ?? "none"),
+    ...crowdingLines(opened, path),
     ...tagged("may-reach", treeLines(placement.mayReach)),
     ...siblingLines(siblingsIn({ rules: config.isolate ?? [], root, project, path })),
     ...vocabulary,

@@ -274,6 +274,23 @@ describe("a rulebook that turns colocation on", () => {
   });
 });
 
+describe("a rulebook that limits the files of a directory", () => {
+  it("offers a subdirectory of a full one, and asks for room where a subdirectory would leave the zone", async () => {
+    expect((await explainIn(HOMES, [DOMAIN], join(HOMES, "limited.config.ts"))).output).toContain(
+      [
+        "<may-live>",
+        "* tools, at ., which is full, so move a file out of it first",
+        "* entry",
+        "* api, at src/api, which is full, so move a file out of it first",
+        "* store, in a subdirectory of src/store, because src/store is full",
+        "* domain, in a subdirectory of src/domain, because src/domain is full",
+        "* mail",
+        "</may-live>",
+      ].join("\n"),
+    );
+  });
+});
+
 describe("arguments the placement question cannot use", () => {
   it("names the path no zone covers rather than answering from the rest", async () => {
     const { code, output } = await explain("--needs=src/domain/thing.ts,src/nowhere/loose.ts");

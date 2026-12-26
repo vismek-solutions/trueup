@@ -1,3 +1,4 @@
+import { dirname } from "node:path";
 import { reachedBy, type BoundaryRule } from "../claims/boundary.ts";
 import {
   siblingsFor,
@@ -5,6 +6,7 @@ import {
   type SiblingPlacement,
   type SiblingsInput,
 } from "../claims/isolation/siblings.ts";
+import type { DirectoryLimit } from "../claims/placement/directories.ts";
 import { homeOf } from "../claims/placement/homes.ts";
 import { sizeOf, type ChangeSize, type ReviewBudget } from "../claims/review/budget.ts";
 import { ungovernedFlows, type Ungoverned } from "../claims/ungoverned.ts";
@@ -15,7 +17,7 @@ import { distributionsIn, type Distribution } from "../text/calibration.ts";
 import type { TextSettings } from "../text/claims.ts";
 import { assignZones } from "../zones/assign.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
-import { plannedJudge } from "./check.ts";
+import { directoryClaims, plannedJudge } from "./check.ts";
 
 export const ungovernedIn = (project: Project, boundaries: readonly BoundaryRule[]): Ungoverned =>
   ungovernedFlows(project, boundaries);
@@ -84,6 +86,23 @@ export const homesFor = (input: HomesInput) => {
 };
 
 export type Homes = ReturnType<typeof homesFor>;
+
+export interface DirectorySizeInput {
+  readonly project: Project;
+  readonly path: string;
+  readonly maxFilesPerDirectory?: number | undefined;
+  readonly directoryLimits: readonly DirectoryLimit[];
+}
+
+export const directoryFindingWith = (input: DirectorySizeInput): string | null => {
+  const { project, path, maxFilesPerDirectory, directoryLimits } = input;
+  const files = [...new Set([...project.files, path])];
+  const findings = directoryClaims(maxFilesPerDirectory, directoryLimits).flatMap(
+    (claim) => claim.check({ project: { ...project, files } }).findings,
+  );
+
+  return findings.find((finding) => finding.file === dirname(path))?.message ?? null;
+};
 
 export function placementOf({ root, path, zones, boundaries }: PlacementInput): Placement {
   const zone = assignZones({ root, files: [path], zones }).zoneOf(path);

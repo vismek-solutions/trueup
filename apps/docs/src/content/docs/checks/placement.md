@@ -331,6 +331,31 @@ There is no default, because the right number depends on how you group files. A 
 
 Start with a limit high enough that the first run shows you a handful of real cases instead of a wall of them. Then lower it as you fix them.
 
+Ask before you write a file, and the answer says when its directory has no room left:
+
+```sh
+npx trueup explain src/adapters/cache.ts
+```
+
+```
+<answer>
+<paths>
+* src/adapters/cache.ts
+</paths>
+<zone>adapters</zone>
+<full-directory>
+src/adapters holds 9 files, more than the 8 allowed, this file included
+put it in a subdirectory with the files it belongs to, named for what they share
+</full-directory>
+<may-reach>
+* ports
+* adapters
+</may-reach>
+</answer>
+```
+
+New files that you name in one question count together. A zone whose pattern takes no subdirectory gets other advice, because the file would leave the zone there: move a file out first.
+
 ### When a flat folder is what you want
 
 You have two honest answers. Set the number to 30 or 50, so the check still fires when a folder doubles. Or keep a low number and group the folder into subdirectories by feature, which is what the check is nudging you toward.

@@ -87,7 +87,7 @@ const isolationClaims = (isolate: readonly IsolationRule[]): Claim[] =>
 const under = <T extends object>(setting: string, claims: readonly T[]): T[] =>
   claims.map((claim) => ({ ...claim, setting }));
 
-const directoryClaims = (max: number | undefined, limits: readonly DirectoryLimit[]): Claim[] =>
+export const directoryClaims = (max: number | undefined, limits: readonly DirectoryLimit[]): ProjectClaim[] =>
   max === undefined && limits.length === 0 ? [] : [directoryClaim(max ?? Number.POSITIVE_INFINITY, limits)];
 
 const duplicationClaims = (options: CheckOptions): Claim[] => {

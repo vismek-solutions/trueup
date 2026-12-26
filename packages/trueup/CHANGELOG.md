@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- `explain` says when a directory is already full, for projects that limit the files of a directory. It named such a directory as the home of a new file. An agent put the file there, and the next check refused it. Now the answer names a subdirectory, or asks to move a file out first when the zone takes no subdirectory. The answer for a path you name says the same before you write the file.
 - The GitHub job in the guide for `trueup intents compare` compares with your main branch, and runs again when a pull request gets another target. The old one compared with the target of the pull request. When you moved a request to main, or built one on top of another, a changed promise could reach main behind a green result. If you copied the job, take the new one.
 - `trueup intents compare` refuses a name that git knows more than once. Git takes a tag before a branch of the same name. A tag called `origin/main` on your own work therefore gave the answer that no promise differs. Delete that tag, or give the full name of the branch.
 - `trueup intents compare` refuses to compare when your branch and the other commit share several starting points. Branches that were merged into each other can bring this about. The command took one of the starting points, so a promise that went back to an older wording could stay unseen. Merge the other commit into your branch first.
