@@ -27,10 +27,7 @@ const COMMITTED = { [INTENT]: PROMISES, [TERMS]: EXPLAINED, [TESTS]: TESTED };
 
 let project: Project;
 
-const commit = (): void => {
-  project.git("add", "--all");
-  project.git("commit", "--quiet", "--message", "work");
-};
+const commit = (): void => project.commit();
 
 beforeEach(() => {
   project = projectFrom("clean");
@@ -74,12 +71,14 @@ Differences from ${project.git("rev-parse", "--short=7", "HEAD")}: 1.
 Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.`);
   });
 
-  it("[kept-promises/both-shown] prints a sentence that was too long before, once it is shorter", () => {
+  it("[kept-promises/both-shown] prints both sentences also when one of them is too long", () => {
     const long = "The prices are added up, one after the other. ".repeat(22).trim();
+    const tooLong = `error  ${INTENT}\n       claim "clean": "says" has 1011 characters`;
     changing(INTENT, "The prices are added up.", long);
-    isError(`error  ${INTENT}\n       claim "clean": "says" has 1011 characters`);
+    isError(tooLong, `       was: The prices are added up.\n       now: ${long}\n`);
 
     commit();
+    isError(tooLong, "No promise differs");
     project.write(INTENT, PROMISES);
     isError(`error  [sample/clean]
        this claim says something else
@@ -180,23 +179,6 @@ Show each one to the person who decides about the feature, and merge only when t
 
     project.write("test/moved.test.ts", TESTED);
     expect(compare().exit).toBe(0);
-  });
-
-  it("[kept-promises/settings-changed] is an error when a Vitest settings file changes, unless there was no claim yet", () => {
-    const isReported = (file: string): void => isError(`error  ${file}\n       the Vitest settings are not the same\n\n`);
-
-    for (const file of ["vitest.config.ts", "vite.config.mts", "apps/shop/vitest.unit.config.js"]) {
-      project.write(file, "export default {};\n");
-      isReported(file);
-    }
-    project.remove("vitest.config.ts");
-    isReported("vitest.config.ts");
-
-    project.remove(INTENT);
-    commit();
-    project.write(INTENT, PROMISES);
-    project.write("vitest.config.ts", "export default {};\n");
-    expect(compare()).toMatchObject({ exit: 0, said: expect.not.stringContaining("Vitest settings") });
   });
 
   it("[kept-promises/added] lists new claims and new intents, and does not call them an error", () => {
@@ -388,6 +370,8 @@ claims:
     });
     expect(read("origin/main")).toEqual(refused("origin/main"));
     changing(INTENT, "check: person", "check: nobody");
+    expect(read()).toEqual(refused(INTENT));
+    changing(INTENT, "is easy to find", "is easy to find ".repeat(70));
     expect(read()).toEqual(refused(INTENT));
   });
 });

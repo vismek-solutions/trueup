@@ -47,6 +47,8 @@ interface Promised extends Omit<Claim, "id"> {
 
 const VITEST_SETTINGS = /(?:^|\/)vite(?:st)?(?:\.[\w-]+)?\.config\.[^/]+$/;
 
+export const isVitestSettings = (file: string): boolean => VITEST_SETTINGS.test(file);
+
 const claimsIn = ({ intents }: Promises): ReadonlyMap<string, Promised> =>
   new Map(
     intents.flatMap(({ id: intent, claims }) =>
@@ -113,7 +115,7 @@ const wordDifferences = ({ before, now }: Versions): readonly Difference[] => {
 
 const settingsDifferences = ({ before }: Versions, changed: readonly string[]): readonly Difference[] => {
   if (claimsIn(before).size === 0) return [];
-  return changed.filter((file) => VITEST_SETTINGS.test(file)).map((file) => ({ kind: "settings-changed", file }));
+  return changed.filter(isVitestSettings).map((file) => ({ kind: "settings-changed", file }));
 };
 
 const additions = ({ before, now }: Versions): readonly Addition[] => {

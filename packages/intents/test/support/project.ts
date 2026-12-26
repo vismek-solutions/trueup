@@ -26,6 +26,7 @@ export interface Project {
   readonly replaceFolder: (folder: string, text: string) => void;
   readonly seal: (file: string) => void;
   readonly git: (...args: string[]) => string;
+  readonly commit: () => void;
   readonly rewriteResults: (change: (results: Results) => Results) => void;
   readonly discard: () => void;
 }
@@ -66,6 +67,10 @@ export const projectFrom = (fixture: string): Project => {
     },
     seal: (file) => chmodSync(join(root, file), 0),
     git,
+    commit: () => {
+      git("add", "--all");
+      git("commit", "--quiet", "--message", "work");
+    },
     rewriteResults: (change) =>
       writeFileSync(results, JSON.stringify(change(JSON.parse(readFileSync(results, "utf8"))))),
     discard: () => rmSync(root, { recursive: true, force: true }),

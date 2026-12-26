@@ -296,6 +296,17 @@ Please do not put the claim into the title of an unrelated test to bring the num
 - **Fewer tests name a claim.** One was deleted, or the claim was taken out of its title.
 - **A Vitest settings file changed.** It can leave tests out, or alter how their results are written down. The change that brings your first claims is the exception. No older claim needs protection there, so you can add the reporter in the same change.
 
+For a settings file, the command prints the lines that are gone and the new ones. Here one new line leaves out the tests of a whole feature:
+
+```
+error  vitest.config.ts
+       the Vitest settings are not the same
+       now: exclude: ["test/checkout/**"],
+
+Differences from 10502b8: 1.
+Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.
+```
+
 A new claim never fails the command. Neither does moving an intent file or a test to another folder, nor moving the code of a feature when its covers list moves along.
 
 ### Running it on every pull request
