@@ -91,7 +91,7 @@ every-imported-name-is-unambiguous          1 error
     - Or re-export it by name rather than through a star.
 ```
 
-A file written in CommonJS is the exception. Assigning the whole exports object in one statement declares nothing this analysis can list, so its export list counts as unknown rather than empty. A name imported from a file like that is never reported as missing. To say a name is absent, the tool has to have seen the exports first.
+A file written in CommonJS is the exception. Assigning the whole exports object in one statement declares nothing this analysis can list, so its export list counts as unknown rather than empty. The export assignment of TypeScript, an equals sign after the export keyword, is read the same way. A name imported from a file like that is never reported as missing. To say a name is absent, the tool has to have seen the exports first.
 
 An ambiguous name is also why the rest of the run has to stop and say so. Every rule about which files may reach which is anchored on the declaring file: the file where a thing is actually written, once you have followed every re-export. An ambiguous import has two of those. Export the name from one place, or re-export it by name instead of with a star.
 

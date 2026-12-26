@@ -101,11 +101,15 @@ const failureOf = (errors: ParseResult["errors"]): ParseFailure | null => {
   return { message: first.message, start: first.labels[0]?.start ?? 0 };
 };
 
-export interface StatementsRead extends Pick<ParseResult, "module" | "errors"> {
+export interface SyntaxRead extends Pick<ParseResult, "module" | "errors" | "program"> {
   readonly unlisted: readonly ImportStatement[];
 }
 
-export const recordOf = (path: string, text: string, { module, errors, unlisted }: StatementsRead): ModuleRecord => {
+const assignsItsExport = (program: ParseResult["program"]): boolean =>
+  program.body.some((node) => node.type === "TSExportAssignment");
+
+export const recordOf = (path: string, text: string, read: SyntaxRead): ModuleRecord => {
+  const { module, errors, program, unlisted } = read;
   const exports = module.staticExports
     .flatMap((statement) => statement.entries.map(exportEntryOf))
     .filter((entry): entry is ExportEntry => entry !== null);
@@ -117,5 +121,6 @@ export const recordOf = (path: string, text: string, { module, errors, unlisted 
     ...unlisted,
   ].sort((left, right) => left.start - right.start);
 
-  return { path, imports, exports, esm: module.hasModuleSyntax, failure: failureOf(errors) };
+  const esm = module.hasModuleSyntax && !assignsItsExport(program);
+  return { path, imports, exports, esm, failure: failureOf(errors) };
 };
