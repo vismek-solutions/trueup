@@ -73,7 +73,8 @@ for (const [path, text] of Object.entries(FILES)) {
 }
 
 run("git", ["init", "--quiet"]);
-run("npm", ["install", "--no-audit", "--no-fund", "--save-dev", "vitest", ...SOURCES[source]()]);
+// npm keeps its last answer for some minutes, so a version approved just now would look missing
+run("npm", ["install", "--prefer-online", "--no-audit", "--no-fund", "--save-dev", "vitest", ...SOURCES[source]()]);
 run("npm", ["ls", "--depth=0"]);
 run("npx", ["trueup", "init"]);
 run("npx", ["trueup", "--dots"]);
