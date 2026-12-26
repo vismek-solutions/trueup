@@ -117,14 +117,16 @@ describe("letting biome fix what it can", () => {
     expect(biomeRunner().repair).toBeUndefined();
   });
 
-  it("asks biome to apply its safe fixes when told to", async () => {
+  it("asks biome to apply its safe fixes when told to, also when it named a path nobody can read", async () => {
     const root = mkdtempSync(join(tmpdir(), "trueup-repairs-"));
     const page = join(root, "page.ts");
+    const unreadable = [join(root, "nowhere"), root];
     writeFileSync(page, "as written\n");
     const runner = biomeRunner({ command: ["node", TOOL, "repairs"], write: true });
 
-    expect(await runner.repair?.(root, [page])).toBe(true);
+    expect(await runner.repair?.(root, [...unreadable, page])).toBe(true);
     expect(readFileSync(page, "utf8")).toBe("repaired\n");
+    expect(await runner.repair?.(root, unreadable), "nothing there to change").toBe(false);
   });
 
   it("still reports what biome could not fix", async () => {

@@ -14,6 +14,7 @@
 ### Fixed
 
 - A re-export and an import that only runs a file are judged like any other import. A file could pass on names from a forbidden zone, or run a file there, and every boundary and isolate rule said ok. The check for zones in a cycle, the import checks and `explain --ungoverned` missed them too. A project that holds such a line fails its check after the update. The number of edges in the first line of a report goes up as well.
+- A runner with `write` on no longer ends the check in a stack trace when its tool names a path that cannot be read. Biome does that for a path in `paths` that does not exist. The report now shows what the tool said, as it does with `write` off.
 
 ## 0.15.0
 
