@@ -36,7 +36,7 @@ const HELD_BY_LAYER =
 const NOT_THE_FIX = `Not the fix:
 - Giving a zone a role so it stops counting as a consumer. A role is honest only for a zone that never owns what it uses.
 - Leaving it because a second consumer may arrive later.
-- Declaring a zone \`shared\` so its count falls to parts of the consumer. That is honest only for a layer written to serve the layer above it.`;
+- Declaring a zone \`shared\` only to silence a single helper. That is right when the whole zone is a layer written to serve the layer above it.`;
 
 export const placementGuidance = (shapes: ReadonlySet<PlacementShape>): string => {
   const bullets = ORDER.filter((shape) => shapes.has(shape)).map((shape) => `- ${BRANCH[shape]}`);

@@ -13,6 +13,7 @@
 - `trueup intents` refuses a name of more than 100 characters in an intent file, and a goal or a promise of more than 1,000. There was no limit, and a promise should stay one readable sentence. If your project has a longer one, shorten it when you update, because the command ends with an error until then. `trueup intents compare` still shows the long sentence beside the new one, so the person who decides can read both.
 - A finding of oxlint, biome or fallow says what to do next. oxlint's own hint and the page of the rule stand under it, and for the other two the command that explains the rule. The report only named the tool before, so you had to look up the rule yourself. A finding of eslint still names the tool alone, because eslint's report holds neither.
 - The guard says when git switched to another branch while a shell command ran. It listed the protected files that differ without a word about the switch. Somebody who switched the branch in another window therefore looked like an agent that had changed the rules.
+- The advice of the colocation check says when marking a zone as `shared` is right and when it is not. It offered the setting in one line and listed it as a wrong fix in another, so an agent read the advice as a no.
 
 ### Fixed
 
