@@ -1,6 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
+import { filesUnder } from "../../adapters/node-files.ts";
 import { manifestIn } from "../../config/manifest.ts";
+import { foldersNamedBy, isExclusion } from "../../config/member-folders.ts";
+import { toPosix } from "../../paths/posix.ts";
 
 const WORKSPACE_FILES = ["pnpm-workspace.yaml", "pnpm-workspace.yml"];
 
@@ -37,4 +40,27 @@ export const workspaceGlobsIn = (root: string): readonly string[] => {
 
   const manifest = manifestIn(root);
   return manifest === null ? [] : declaredIn(manifest.workspaces);
+};
+
+const packageFoldersIn = (root: string): readonly string[] =>
+  filesUnder({ roots: [root], wanted: (path) => basename(path) === "package.json" })
+    .map((path) => toPosix(relative(root, dirname(path))))
+    .sort();
+
+const reachesEveryDepth = (glob: string): boolean => !isExclusion(glob) && glob.includes("**");
+
+export const membersFrom = (root: string, globs: readonly string[]): readonly string[] => {
+  const kept = globs.filter((glob) => !reachesEveryDepth(glob));
+  if (kept.length === globs.length) return globs;
+
+  const listed = foldersNamedBy(globs);
+  const covered = foldersNamedBy(kept);
+  const found = packageFoldersIn(root).filter((folder) => listed.matches(folder) && !covered.matches(folder));
+
+  const foundBy = (glob: string): readonly string[] => {
+    const { matches } = foldersNamedBy([glob]);
+    return found.filter((folder) => matches(folder));
+  };
+
+  return [...new Set(globs.flatMap((glob) => (reachesEveryDepth(glob) ? foundBy(glob) : [glob])))];
 };

@@ -7,7 +7,7 @@ import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { EXIT_BAD_USAGE, type CommandInput } from "../command.ts";
 import { refusedArguments } from "../preamble.ts";
 import { renderMember, renderRoot, runnerName, runnersFor } from "./render.ts";
-import { workspaceGlobsIn } from "./workspace.ts";
+import { membersFrom, workspaceGlobsIn } from "./workspace.ts";
 import { sourceFilesIn, topDirectoriesIn, zonesFor, type ZoneLine } from "./zones.ts";
 
 const CONFIG_NAME = "trueup.config.ts";
@@ -114,7 +114,7 @@ export function runInit({ cwd, argv, write }: CommandInput): number {
     return EXIT_BAD_USAGE;
   }
 
-  const globs = workspaceGlobsIn(cwd);
+  const globs = membersFrom(cwd, workspaceGlobsIn(cwd));
   const directories = globs.length === 0 ? [] : memberDirectories(cwd, globs);
   const federated = directories.length > 0;
   const known = membersByPackage(directories);

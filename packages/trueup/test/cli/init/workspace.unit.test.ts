@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { workspaceGlobsIn } from "../../../src/cli/init/workspace.ts";
+import { membersFrom, workspaceGlobsIn } from "../../../src/cli/init/workspace.ts";
 
 const withFiles = (files: Record<string, string>): string => {
   const directory = mkdtempSync(join(tmpdir(), "trueup-workspace-"));
@@ -66,6 +66,32 @@ describe("reading a pnpm workspace", () => {
 
   it("does not mistake a key that merely ends in packages", () => {
     expect(workspaceGlobsIn(yaml('otherpackages:\n  - "packages/*"\n'))).toEqual([]);
+  });
+});
+
+describe("turning a workspace glob into members", () => {
+  const PACKAGES = ["apps/site", "packages/lib", "packages/web/app", "packages/web/app/test/sample", "tools"];
+
+  const members = (globs: readonly string[]): readonly string[] => {
+    const root = withFiles({ "package.json": "{}" });
+    for (const folder of [...PACKAGES, "packages/web/notes"]) mkdirSync(join(root, folder), { recursive: true });
+    for (const folder of PACKAGES) writeFileSync(join(root, folder, "package.json"), "{}", "utf8");
+    return membersFrom(root, globs);
+  };
+
+  it("names the packages found where a glob reaches every depth, since a member pattern stops at its own", () => {
+    expect(members(["packages/**"])).toEqual(["packages/lib", "packages/web/app", "packages/web/app/test/sample"]);
+    expect(members(["packages/**/"])).toEqual(members(["packages/**"]));
+    expect(members(["**"])).toEqual(PACKAGES);
+  });
+
+  it("keeps every other glob, and names no package twice or one that is left out", () => {
+    expect(members(["packages/*", "apps/*"])).toEqual(["packages/*", "apps/*"]);
+    expect(members(["packages/*", "packages/**", "**/app/**", "!**/test/**"])).toEqual([
+      "packages/*",
+      "packages/web/app",
+      "!**/test/**",
+    ]);
   });
 });
 

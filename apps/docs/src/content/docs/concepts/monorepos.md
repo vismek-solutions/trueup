@@ -91,6 +91,27 @@ After that, the workspace file is never read again. The members list is not deri
 
 So please leave include out. The whole repository is then analysed, and a package no member claims fails as unclassified instead of going quietly unchecked. Narrowing include is how you *stop* seeing something.
 
+## Packages at any depth
+
+A workspace file may name your packages with two stars. Your package manager then looks for a package.json file at every depth:
+
+```yaml
+# pnpm-workspace.yaml
+packages:
+  - "packages/**"
+```
+
+Under members, a pattern reaches only as many folders down as it has parts. So init writes the packages it found there instead of the pattern:
+
+```ts
+// trueup.config.ts
+export default defineConfig({
+  members: ["packages/lib", "packages/web/app"],
+});
+```
+
+A package you add later needs an entry of its own in that list. When your packages all sit side by side, please shorten the list to one pattern with a single star. It covers the new ones as well.
+
 ## Leaving a package out
 
 An exclamation mark in front of a pattern leaves the folders it names out of the members. pnpm reads its workspace file the same way, so init copies such a line as it is:

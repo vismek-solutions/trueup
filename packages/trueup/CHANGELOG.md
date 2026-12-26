@@ -23,6 +23,7 @@
 - The oxlint runner fails when one of its `paths` does not exist, and names that path. Oxlint says nothing about it as long as another path in the list exists. A typing mistake therefore left a folder unchecked, and the report was still clean.
 - An agent can write the first rulebook of a new package when `protect` leaves rulebooks open to it. The guard refused that file as one in no zone, although a pattern under `members` covered its folder. `explain` said the same about it.
 - `explain` names a shared sibling directory before it holds a file. In a new project it left out the ones that `except` allows, so an agent believed it could not use them.
+- `trueup init` finds the packages at every depth when the workspace file names them with two stars, as in `packages/**`. It used to write a rulebook into the folder packages itself and into each folder directly below it, and missed the packages further down. Now `members` lists the packages it found.
 
 ## 0.15.0
 
