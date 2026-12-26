@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
 import type { Project } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
-import type { Claim } from "../model.ts";
+import type { Claim, ProjectClaim } from "../model.ts";
 import { type SymbolReach, everyConsumer } from "./reach.ts";
 import { FOR_TESTS, INTERNALS, NO_TESTS } from "./remedies.ts";
 
@@ -78,7 +78,7 @@ const readWhole = (project: Project, tests: ReadonlySet<string>): ReadonlySet<st
       .flatMap((edge) => (edge.declaredIn === null ? [] : [edge.declaredIn])),
   );
 
-export function testOnlyExportClaim({ testZones, apiZones }: TestOnlyExportInput): Claim {
+export function testOnlyExportClaim({ testZones, apiZones }: TestOnlyExportInput): ProjectClaim {
   const tests = new Set(testZones);
 
   return {

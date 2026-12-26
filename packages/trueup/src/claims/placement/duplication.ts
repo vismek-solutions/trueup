@@ -1,16 +1,26 @@
 import type { Project } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
-import { sharedHomes, type BoundaryRule } from "../boundary.ts";
+import type { BoundaryRule } from "../boundary.ts";
 import type { Claim } from "../model.ts";
+import type { JudgePlanned } from "./homes.ts";
+import { type Copy, type Duplicate, sharedCopies } from "./shared-copy.ts";
 
 const COPY_IN_A_TEST = `
 - A copy in a test and one in the code: never import it to work out an expected value, because the test would compare the code with itself. Write the finished value out in the test instead, and delete that copy. A copy that only prepares the test may be imported.`;
 
-const guidanceFor = (betweenTestAndCode: boolean): string => `The same declaration is written in more than one file.
+const REPORTED_ANYWHERE = `
+- When the finding says colocation reports it anywhere else, a new zone closes nothing, because a zone with a role does not count as a reader. Move the code that uses the copy out of that zone, into one without a role, so that two zones read it.`;
 
-Do this:${betweenTestAndCode ? COPY_IN_A_TEST : ""}
+interface Met {
+  readonly testAndCode: boolean;
+  readonly shutOut: boolean;
+}
+
+const guidanceFor = ({ testAndCode, shutOut }: Met): string => `The same declaration is written in more than one file.
+
+Do this:${testAndCode ? COPY_IN_A_TEST : ""}
 - Keep one copy where every caller may reach it, and delete the rest.
-- Copies in different zones: the finding names the zones that may hold the one you keep. If it says none may, declare one.
+- Copies in different zones: the finding names the zones that may hold the one you keep. If it names none, declare one that every caller may reach.${shutOut ? REPORTED_ANYWHERE : ""}
 - Copies in two packages where none may: keep the copy in a third package, and name it under \`allow\` in both.
 - Moving into a new file: write it whole first, then delete the copies before you edit it again.
 - Moving into an existing file: delete the copies, add it there, then import it. An edit made while a second copy stands can be refused.
@@ -19,12 +29,6 @@ Not the fix: rewording one copy until it stops matching. Renaming does not close
 
 Two copies that mean different things stay apart: say so, and leave the finding for a person to accept.`;
 
-interface Copy {
-  readonly file: string;
-  readonly name: string;
-  readonly start: number;
-}
-
 const collapsed = (text: string): string =>
   text
     .replace(/\s+/gu, " ")
@@ -32,86 +36,51 @@ const collapsed = (text: string): string =>
     .replace(/(?:, ?| )(?=[)\]}])/gu, "")
     .trim();
 
-const copiesIn = (project: Project, minSize: number): Map<string, Copy[]> => {
-  const byBody = new Map<string, Copy[]>();
+const filesOf = (copies: readonly Copy[]): readonly string[] => [...new Set(copies.map(({ file }) => file))];
+
+const duplicatesIn = (project: Project, minSize: number): readonly Duplicate[] => {
+  const byBody = new Map<string, Duplicate & { copies: Copy[] }>();
 
   for (const file of project.files) {
-    for (const declaration of project.declarationsIn(file)) {
-      const body = collapsed(declaration.text);
+    for (const { text, name, kind, start, end } of project.declarationsIn(file)) {
+      const body = collapsed(text);
       if (body.length < minSize) continue;
 
-      const seen = byBody.get(body) ?? [];
-      seen.push({ file, name: declaration.name, start: declaration.start });
+      const seen = byBody.get(body) ?? { body, name, kind, copies: [] };
+      seen.copies.push({ file, name, start, end });
       byBody.set(body, seen);
     }
   }
 
-  return byBody;
+  return [...byBody.values()]
+    .filter(({ copies }) => filesOf(copies).length > 1)
+    .sort((left, right) => (left.body < right.body ? -1 : 1));
 };
 
-const zonesBehind = (project: Project, { file, name }: Copy): readonly string[] =>
-  project
-    .importsWithin(file, [name, ...project.reachedWithin(file, [name])])
-    .flatMap((edge) => (edge.declaredZone === null ? [] : [edge.declaredZone]));
-
-const zonesOf = (project: Project, copies: readonly Copy[]): readonly string[] => {
-  const zones = new Set<string>();
-
-  for (const copy of copies) {
-    const zone = project.zoneOf(copy.file);
-    if (zone !== null) zones.add(zone);
-  }
-
-  return [...zones].sort();
-};
-
-const whereShared = (project: Project, rules: readonly BoundaryRule[], copies: readonly Copy[]): string => {
-  const readers = zonesOf(project, copies);
-  if (readers.length < 2) return "";
-
-  const needs = copies.flatMap((copy) => zonesBehind(project, copy));
-  const homes = [...sharedHomes({ needs, readers, names: project.zoneNames, rules })].sort();
-
-  return homes.length === 0
-    ? ", and no zone may hold a copy all of them could reach"
-    : `, and a shared copy may live in ${homes.join(" or ")}`;
-};
-
-interface Duplicated {
-  readonly project: Project;
-  readonly rules: readonly BoundaryRule[];
-  readonly group: string;
-}
-
-const findingsFor = (copies: readonly Copy[], { project, rules, group }: Duplicated): readonly Finding[] => {
-  const files = new Set(copies.map((copy) => copy.file));
-  if (files.size < 2) return [];
-
-  const shared = whereShared(project, rules, copies);
-
-  return copies.map((copy) => {
-    const elsewhere = [...files]
+const findingsFor = (project: Project, { body, copies }: Duplicate, ending: string): readonly Finding[] =>
+  copies.map((copy) => {
+    const elsewhere = filesOf(copies)
       .filter((file) => file !== copy.file)
       .map((file) => project.relative(file))
       .sort();
 
     return {
       severity: "error" as const,
-      message: `declares ${copy.name}, which is written the same way in ${elsewhere.join(", ")}${shared}`,
+      message: `declares ${copy.name}, which is written the same way in ${elsewhere.join(", ")}${ending}`,
       file: copy.file,
       start: copy.start,
-      group,
+      group: body,
       symbols: [copy.name],
     };
   });
-};
 
 export interface DuplicationInput {
   readonly minSize: number;
   readonly boundaries: readonly BoundaryRule[];
+  readonly judge: JudgePlanned;
 }
 
-const isBetweenTestAndCode = (project: Project, copies: readonly Copy[]): boolean => {
+const isBetweenTestAndCode = (project: Project, { copies }: Duplicate): boolean => {
   const inTests = copies.filter(({ file }) => {
     const zone = project.zoneOf(file);
     return zone !== null && project.roleOf(zone) === "tests";
@@ -120,17 +89,21 @@ const isBetweenTestAndCode = (project: Project, copies: readonly Copy[]): boolea
   return inTests.length > 0 && inTests.length < copies.length;
 };
 
-export function duplicationClaim({ minSize, boundaries }: DuplicationInput): Claim {
+export function duplicationClaim({ minSize, boundaries, judge }: DuplicationInput): Claim {
   return {
     name: "no-declaration-is-written-twice",
     check: ({ project }) => {
-      const written = [...copiesIn(project, minSize)].sort(([left], [right]) => (left < right ? -1 : 1));
+      const duplicates = duplicatesIn(project, minSize);
+      const shared = sharedCopies(project, duplicates, { rules: boundaries, judge });
 
       return {
-        findings: written.flatMap(([body, copies]) =>
-          findingsFor(copies, { project, rules: boundaries, group: body }),
+        findings: duplicates.flatMap((duplicate) =>
+          findingsFor(project, duplicate, shared.get(duplicate)?.ending ?? ""),
         ),
-        guidance: guidanceFor(written.some(([, copies]) => isBetweenTestAndCode(project, copies))),
+        guidance: guidanceFor({
+          testAndCode: duplicates.some((duplicate) => isBetweenTestAndCode(project, duplicate)),
+          shutOut: [...shared.values()].some(({ shutOut }) => shutOut),
+        }),
       };
     },
   };

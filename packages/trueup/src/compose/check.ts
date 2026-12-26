@@ -1,10 +1,5 @@
 import { gitChanges } from "../adapters/git/changes.ts";
-import {
-  boundaryClaim,
-  boundaryZoneReferences,
-  type BoundaryRule,
-  type RefusalNotes,
-} from "../claims/boundary.ts";
+import { boundaryClaim, boundaryZoneReferences, type RefusalNotes } from "../claims/boundary.ts";
 import { completenessClaims } from "../claims/completeness.ts";
 import { customClaims } from "../claims/custom.ts";
 import { cycleClaim } from "../claims/cycles.ts";
@@ -20,6 +15,7 @@ import type { Claim, ProjectClaim } from "../claims/model.ts";
 import { colocationClaim } from "../claims/placement/colocation.ts";
 import { directoryClaim, type DirectoryLimit } from "../claims/placement/directories.ts";
 import { duplicationClaim } from "../claims/placement/duplication.ts";
+import type { JudgePlanned } from "../claims/placement/homes.ts";
 import { readershipClaim } from "../claims/placement/readership.ts";
 import { testInternalsClaim, testOnlyExportClaim } from "../claims/placement/test-surface.ts";
 import { resolutionClaims } from "../claims/resolution.ts";
@@ -29,6 +25,7 @@ import { seamClaim, seamZoneReferences } from "../claims/seam.ts";
 import { zoneReferencesExistClaim } from "../claims/zone-references.ts";
 import type { Settings } from "../config/model.ts";
 import type { ParseSources } from "../ports/module-record.ts";
+import { withPlannedFiles } from "../project/planned.ts";
 import { withoutDuplicates, type Report } from "../report/model.ts";
 import { textClaims } from "../text/claims.ts";
 import type { ZoneDefinition, ZoneRole } from "../zones/model.ts";
@@ -56,18 +53,27 @@ const roleZonesIn = (zones: readonly ZoneDefinition[]): string[] => [
   ...namesOf(zones, "api"),
 ];
 
-export const colocationFor = ({ zones, boundaries = [], isolate = [], root }: CheckOptions): ProjectClaim =>
-  colocationClaim(roleZonesIn(zones), { zones, boundaries, isolate, root });
-
-const placementClaims = (options: CheckOptions): Claim[] => {
-  const { zones } = options;
+const placementClaims = ({ zones, boundaries = [], isolate = [], root }: CheckOptions): ProjectClaim[] => {
   const testZones = namesOf(zones, "tests");
   const apiZones = namesOf(zones, "api");
 
   return [
-    colocationFor(options),
+    colocationClaim(roleZonesIn(zones), { zones, boundaries, isolate, root }),
     ...(testZones.length === 0 ? [] : [testOnlyExportClaim({ testZones, apiZones })]),
   ];
+};
+
+export const plannedJudge = (options: CheckOptions): JudgePlanned => {
+  if (options.colocation !== true) return () => new Map();
+
+  const claims = placementClaims(options);
+  return (project, planned) => {
+    if (planned.length === 0) return new Map();
+
+    const context = { project: withPlannedFiles(project, planned) };
+    const findings = claims.flatMap((claim) => claim.check(context).findings);
+    return new Map(findings.map(({ file, message }) => [file, message]));
+  };
 };
 
 const isolationClaims = (isolate: readonly IsolationRule[]): Claim[] =>
@@ -84,8 +90,10 @@ const under = <T extends object>(setting: string, claims: readonly T[]): T[] =>
 const directoryClaims = (max: number | undefined, limits: readonly DirectoryLimit[]): Claim[] =>
   max === undefined && limits.length === 0 ? [] : [directoryClaim(max ?? Number.POSITIVE_INFINITY, limits)];
 
-const duplicationClaims = (minSize: number | undefined, boundaries: readonly BoundaryRule[]): Claim[] =>
-  minSize === undefined ? [] : [duplicationClaim({ minSize, boundaries })];
+const duplicationClaims = (options: CheckOptions): Claim[] => {
+  const { duplication: minSize, boundaries = [] } = options;
+  return minSize === undefined ? [] : [duplicationClaim({ minSize, boundaries, judge: plannedJudge(options) })];
+};
 
 const internalsFor = (zones: readonly ZoneDefinition[]): Claim =>
   testInternalsClaim({
@@ -97,7 +105,7 @@ const internalsFor = (zones: readonly ZoneDefinition[]): Claim =>
 const claimsFor = (options: CheckOptions): Claim[] => {
   const { zones, boundaries = [], seams = [], isolate = [], rules = [] } = options;
   const { maxFilesPerDirectory, directoryLimits = [], apiSurfaces = [], grants = [], doorNotes } = options;
-  const { duplication, reviewable, colocation, readerships, testInternals, text } = options;
+  const { reviewable, colocation, readerships, testInternals, text } = options;
   const { changes = gitChanges() } = options;
 
   return [
@@ -111,7 +119,7 @@ const claimsFor = (options: CheckOptions): Claim[] => {
     ...under("members", apiSurfaces.length === 0 ? [] : [apiSurfaceClaim(apiSurfaces)]),
     ...under("members", grants.length === 0 ? [] : [grantClaim(grants)]),
     ...under("maxFilesPerDirectory", directoryClaims(maxFilesPerDirectory, directoryLimits)),
-    ...under("duplication", duplicationClaims(duplication, boundaries)),
+    ...under("duplication", duplicationClaims(options)),
     ...under("reviewable", reviewable === undefined ? [] : [reviewClaim(reviewable, changes)]),
     ...under("colocation", colocation ? placementClaims(options) : []),
     ...under("readerships", readerships ? [readershipClaim(roleZonesIn(zones))] : []),
