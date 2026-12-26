@@ -288,6 +288,37 @@ describe("explaining a path before writing it", () => {
   });
 });
 
+describe("explaining a path in a directory with a limit", () => {
+  const HOMES = fixtureAt("homes");
+  const limited = async (...paths: string[]): Promise<string> =>
+    (await explainIn(HOMES, paths, join(HOMES, "limited.config.ts"))).output;
+
+  it("says a new file makes the directory too full, and where it goes instead", async () => {
+    expect(await limited("src/domain/lookup.ts")).toContain(
+      lines(
+        "<zone>domain</zone>",
+        "<full-directory>",
+        "src/domain holds 2 files, more than the 1 allowed, this file included",
+        "put it in a subdirectory with the files it belongs to, named for what they share",
+        "</full-directory>",
+        "<may-reach>",
+      ),
+    );
+    expect(await limited("vite.config.ts")).toContain(
+      lines(
+        ". holds 4 files, more than the 1 allowed, this file included",
+        "move a file out of it first, since a subdirectory of it is outside this zone",
+      ),
+    );
+  });
+
+  it("counts the new files of one question together, and a written file once", async () => {
+    expect(await limited("src/mail/letter.ts", "src/mail/stamp.ts")).toContain("src/mail holds 2 files, more than");
+    expect(await limited("src/mail/letter.ts")).not.toContain("full-directory");
+    expect(await limited("src/domain/thing.ts")).not.toContain("full-directory");
+  });
+});
+
 describe("a vocabulary too long to print", () => {
   const wide = () => saidBy(fixtureAt("explained-wide"), "src/engine/x.ts");
 

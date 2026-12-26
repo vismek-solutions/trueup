@@ -1,10 +1,12 @@
 import { basename, dirname, join } from "node:path";
 import { reachOf, type Homes, type Rulebook } from "../../main.ts";
 import { items, listed, spoken, tagged } from "../tags.ts";
+import type { FullDirectory } from "./crowding.ts";
 
 export interface Home {
   readonly zone: string;
   readonly where: string | null;
+  readonly full: FullDirectory | null;
 }
 
 const reachedBy = (rules: Rulebook, zone: string): readonly string[] => reachOf({ ...rules, zone }).mayReach;
@@ -52,7 +54,12 @@ export const probeFor = (files: readonly string[]): string | null => {
   return join(dirname(file), `probe${name.slice(name.indexOf("."))}`);
 };
 
-const placed = (home: Home): string => (home.where === null ? home.zone : `${home.zone}, at ${home.where}`);
+const placed = ({ zone, where, full }: Home): string => {
+  if (where === null) return zone;
+  if (full === null) return `${zone}, at ${where}`;
+  if (full.takesSubdirectory) return `${zone}, in a subdirectory of ${where}, because ${where} is full`;
+  return `${zone}, at ${where}, which is full, so move a file out of it first`;
+};
 
 const DECLARE_ONE = "declare one, named for what it holds rather than for being shared";
 

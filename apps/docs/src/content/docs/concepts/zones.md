@@ -200,7 +200,7 @@ npx trueup explain --needs=src/domain/thing.ts --read-by=src/ui/screen.ts
 
 The first flag names the files it must import. The second names the files that will import it, and you may leave it off. Both take several paths, separated by commas.
 
-The answer is every zone that may reach all of the first and be reached from all of the second. Beside each zone stands a directory where its files already sit.
+The answer is every zone that may reach all of the first and be reached from all of the second. Beside each zone stands a directory where its files already sit. When that directory is [full](/checks/placement/#directory-size), the answer names a subdirectory of it, or asks you to make room first.
 
 Your boundaries may allow a zone where the [colocation check](/checks/placement/#colocation-code-with-only-one-customer) would report the file afterwards. If you use that check, the answer keeps such a zone apart, with the words of the finding:
 

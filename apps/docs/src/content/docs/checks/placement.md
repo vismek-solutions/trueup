@@ -53,6 +53,8 @@ What the finding says decides what moves:
 
 If a second customer turns up later, move the code back then.
 
+It also works the other way round. When a change removes one of two customers, the finding appears in a file nobody edited. The code there was fine until then, and now it belongs to the customer that is left.
+
 ### When a reader stays behind
 
 Both findings here name one more reader of the value:
@@ -330,6 +332,31 @@ no-directory-holds-too-many-files           2 errors
 There is no default, because the right number depends on how you group files. A repository that gives each unit its own directory sits comfortably around 12. In a flat components folder with one file per component, 40 files are ordinary.
 
 Start with a limit high enough that the first run shows you a handful of real cases instead of a wall of them. Then lower it as you fix them.
+
+Ask before you write a file, and the answer says when its directory has no room left:
+
+```sh
+npx trueup explain src/adapters/cache.ts
+```
+
+```
+<answer>
+<paths>
+* src/adapters/cache.ts
+</paths>
+<zone>adapters</zone>
+<full-directory>
+src/adapters holds 9 files, more than the 8 allowed, this file included
+put it in a subdirectory with the files it belongs to, named for what they share
+</full-directory>
+<may-reach>
+* ports
+* adapters
+</may-reach>
+</answer>
+```
+
+New files that you name in one question count together. A zone whose pattern takes no subdirectory gets other advice, because the file would leave the zone there: move a file out first.
 
 ### When a flat folder is what you want
 
