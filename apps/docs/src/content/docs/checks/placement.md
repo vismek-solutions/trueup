@@ -53,6 +53,8 @@ What the finding says decides what moves:
 
 If a second customer turns up later, move the code back then.
 
+It also works the other way round. When a change removes one of two customers, the finding appears in a file nobody edited. The code there was fine until then, and now it belongs to the customer that is left.
+
 ### When a reader stays behind
 
 Both findings here name one more reader of the value:

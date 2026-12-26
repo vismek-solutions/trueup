@@ -1,4 +1,5 @@
-const OPENING = "A zone exports a value that only one other zone uses, so it is that consumer's code in the wrong place.";
+const OPENING =
+  "A zone exports a value that only one other zone uses, so it is that consumer's code in the wrong place. A change that takes another reader away brings this up in a file nobody edited.";
 
 const BRANCH = {
   wholeFile:
