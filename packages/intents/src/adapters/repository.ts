@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Sources } from "../evidence/results.ts";
 
@@ -65,8 +65,14 @@ export const fileAt = (path: string): Buffer | undefined => {
   }
 };
 
+const listedIn = (root: string): readonly string[] =>
+  entriesOf(git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]));
+
+export const filesIn = (root: string): readonly string[] =>
+  listedIn(root).filter((file) => existsSync(join(root, file)));
+
 const contentsIn = (root: string, wanted: (file: string) => boolean): readonly (readonly [string, Buffer])[] =>
-  entriesOf(git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]))
+  listedIn(root)
     .filter(wanted)
     .flatMap((file) => {
       const content = fileAt(join(root, file));

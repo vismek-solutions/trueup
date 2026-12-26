@@ -104,6 +104,37 @@ Show each one to the person who decides about the feature, and merge only when t
        now: A shopper sees a number.`);
   });
 
+  it("[kept-promises/covers-less] is an error when an intent leaves out code it covered, or files still to come", () => {
+    const less = "error  sample\n       this intent covers less of the code\n";
+    project.write("src/tax.ts", "export const tax = 1;\n");
+    commit();
+
+    changing(INTENT, '["src/**"]', '["src/price.ts"]');
+    isError(`${less}       was: src/**\n       now: src/price.ts\n\n`);
+
+    changing(INTENT, '["src/**"]', '["src/another-*"]');
+    isError(`${less}       was: src/**\n       now: src/another-*\n\n`);
+
+    changing(INTENT, '["src/**"]', '["src/*.ts", "test/**"]');
+    commit();
+    changing(INTENT, '["src/**"]', '["src/price.ts", "src/tax.ts", "test/**"]');
+    isError(`${less}       was: src/*.ts, test/**\n       now: src/price.ts, src/tax.ts, test/**\n\n`);
+  });
+
+  it("[kept-promises/covers-less] is no error when an intent covers more, or follows its code to another folder", () => {
+    changing(INTENT, '["src/**"]', '["src/**", "test/**"]');
+    expect(compare().exit).toBe(0);
+
+    changing(INTENT, '["src/**"]', '["**"]');
+    expect(compare().exit).toBe(0);
+
+    changing(INTENT, '["src/**"]', '["shop/**"]');
+    expect(compare().exit).toBe(1);
+    project.write("shop/price.ts", "export const price = 1;\n");
+    project.remove("src/price.ts");
+    expect(compare().exit).toBe(0);
+  });
+
   it("[kept-promises/word-changed] is an error when a word in a claim is explained in another way", () => {
     const subject = 'error  the word "price"\n       this word in a claim means something else';
     const was = "       was: What one item costs.";

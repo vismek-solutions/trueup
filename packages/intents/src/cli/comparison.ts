@@ -1,4 +1,4 @@
-import { changedSince, repositoryRoot, sharedCommit, textsAt, textsIn } from "../adapters/repository.ts";
+import { changedSince, filesIn, repositoryRoot, sharedCommit, textsAt, textsIn } from "../adapters/repository.ts";
 import type { Problem } from "../intent/model.ts";
 import { type Compared, comparePromises } from "../status/compare.ts";
 import { holdsPromises, promisesIn, type WrittenPromises } from "./promises.ts";
@@ -27,5 +27,7 @@ export const compareWith = (cwd: string, since: string): Comparison => {
     ...problemsIn(before).map((problem) => ({ ...problem, file: `${commit}:${problem.file}` })),
   ];
   if (problems.length > 0) return { kind: "refused", problems };
-  return { kind: "compared", commit, compared: comparePromises(before, now, changedSince(root, shared)) };
+
+  const files = { changed: changedSince(root, shared), present: filesIn(root) };
+  return { kind: "compared", commit, compared: comparePromises(before, now, files) };
 };

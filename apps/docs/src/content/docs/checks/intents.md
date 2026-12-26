@@ -191,7 +191,7 @@ A shopper pays the price they were shown.
 0 of 3 claims pass. Nobody has checked whether the tests match the claims.
 ```
 
-The comparison covers the test file and everything under the paths in covers. Please keep those paths wide enough to hold all of the feature's code. A narrow list makes the command quieter without making the feature any safer.
+The comparison covers the test file and everything under the paths in covers. Please keep those paths wide enough to hold all of the feature's code. A narrow list makes the command quieter without making the feature any safer. When somebody makes the list narrower later, [the compare command](#noticing-when-a-promise-changes) reports it.
 
 ## Noticing when a promise changes
 
@@ -225,11 +225,12 @@ The command fails on any of these:
 
 - **A claim changed.** It was reworded or removed, or it moved between a test and a person.
 - **A goal was reworded.** The goal says what the claims are for, so it counts like a claim.
+- **An intent covers less of the code.** Its covers list leaves out a file it held before, or files that somebody may add to the same folder later. A change to such a file would no longer make an old pass out of date.
 - **A word means something else.** A claim uses a word that `terms.yaml` explains in another way than before.
 - **Fewer tests name a claim.** One was deleted, or the claim was taken out of its title.
 - **A Vitest settings file changed.** It can leave tests out, or alter how their results are written down.
 
-New claims are listed for you to read, and they never fail the command. You can also move an intent file or a test to another folder without an error.
+New claims are listed for you to read, and they never fail the command. You can also move an intent file or a test to another folder without an error. The same goes for the code of a feature, when its covers list moves along.
 
 An error does not mean that the change is wrong. Promises do change, and the command makes sure that somebody decides it. Please do not put the claim into the title of an unrelated test to bring the number back. The error goes away, and so does the only sign that a promise lost its test.
 
@@ -277,6 +278,7 @@ Once they agree, merge while the job is still red. The next pull request is comp
 
 - **Whether a test really checks its sentence.** The command knows that a test passed, and it cannot know that the test asks the right question. The claim and the test title are printed together so that you can compare them, and the last line reminds you every time.
 - **Whether something outside the covered paths changed.** A shared helper can break a promise without being noticed. Running the tests and the command one after the other in the same job closes that gap.
+- **Whether a file left the covered paths.** When a file moves out and the covers list stays the same, the old pass goes out of date once. After the next test run, changes to that file go unnoticed. Add its new place to the list in the same change.
 - **Whether somebody edited the results.** They are a plain file. Trust the ones your build server recorded over a file from another machine.
 - **Whether a changed test still asks the same.** The comparison counts the places in your code that name a claim, comments included. A test rewritten to check less goes unnoticed, so read the changed tests yourself.
 - **Whether the comparison itself was changed.** A pull request can edit the workflow that runs it, or a file that your Vitest settings load. Read those changes with the same care.
