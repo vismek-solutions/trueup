@@ -9,6 +9,9 @@
 
 ### Fixed
 
+- `explain` lists every import that moves along with an export. It left out a module that the code awaits, and one that a type names in place. An agent then moved the code and kept a path that no longer fits.
+- The colocation check stays quiet about a value that awaits a module its only reader may not reach. It did so only for an import at the top of the file. For an awaited one it asked for a move that your boundaries refuse.
+- `explain` no longer says that a type becomes a finding once the code that uses it moves. The colocation check never reports a type, so the warning spoke against a move that is fine.
 - `trueup intents compare` names a word only when its own explanation changed, with both texts from `terms.yaml`. When an explanation stopped using another word, or started to, that other word was reported too, as if it had lost or gained its explanation. The JSON answer said the same.
 - `trueup intents compare` ends with an error when the explanation of a word changes that only a goal uses. The goal read the same and meant something else, and the command found no difference.
 - `trueup intents compare` shows the old and the new sentence of a promise that became too long. It printed the error about the length alone. The person who decides could not see that the promise also says something else now, or that others changed beside it.

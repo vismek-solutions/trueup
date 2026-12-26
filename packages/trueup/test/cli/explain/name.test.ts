@@ -239,6 +239,24 @@ describe("what the imports that follow a move would cost where it lands", () => 
     );
   });
 
+  it("names a module that is awaited or named in place by a type, which no name in the file stands for", async () => {
+    expect(await landing("src/lib/slip.ts#slipFor")).toContain(
+      lines("<follows>", "* ../store/bag.js", "* ../store/slip.js", "nothing"),
+    );
+    expect(await landing("src/lib/slip.ts#labelFor")).not.toContain("* ../store/bag.js");
+  });
+
+  it("prices nothing for a type, since the colocation check never reports one", async () => {
+    const nothing = "nothing it imports becomes a finding of its own once it lands";
+
+    expect(await landing("src/lib/slip.ts#slipFor"), "named in place").toContain(nothing);
+    expect(await landing("src/lib/slip.ts#labelFor"), "imported like a value").toContain(nothing);
+    expect(await landing("src/lib/slip.ts#tillFor"), "a class read as a type").toContain(nothing);
+    expect(await landing("src/lib/slip.ts#sealFor"), "a value that shares its name with a type").toContain(
+      "once it lands these become findings of their own: Seal\n",
+    );
+  });
+
   it("prices nothing where two zones read it, since there is no single destination to price against", async () => {
     expect(await landing("src/lib/shared.ts#shared")).toContain(
       "more than one zone reads this, so where it would land is not settled",
