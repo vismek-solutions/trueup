@@ -347,7 +347,10 @@ The command fails when it cannot tell which version to compare with, and says wh
 - **Git knows the name more than once.** A tag called `main` beside your main branch is an example. Git would take the tag, so a tag could hide a changed promise.
 - **Your branch and main have several commits in common that count as the start of your work.** This comes from branches that were merged into each other. Merge main into your branch, and one is left.
 
-On GitHub, a ruleset can require the job and name the few people who may merge without it.
+You will sometimes want to merge while the job is red, because somebody agreed to the change. Where that is possible depends on your host:
+
+- **On GitHub**, a ruleset can require the job and name the few people who may merge without it.
+- **On GitLab**, the setting named Pipelines must succeed has no such list. While it is on, nobody can merge past a red job, and that includes the person who agreed. A maintainer can switch it off for this one merge and on again right after.
 
 ### Reading the comparison from a script
 

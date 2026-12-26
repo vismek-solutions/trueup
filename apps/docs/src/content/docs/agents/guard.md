@@ -289,7 +289,7 @@ Patterns are read from the root of the project. To open the same file in every p
 
 ### Handing the rulebook over
 
-You can also open everything at once. That is the answer if the prompt is friction you do not want. Perhaps you read the rulebook diff on the merge request anyway, or you run unattended and would rather the agent kept going.
+You can also open everything at once. That is the answer if the prompt is friction you do not want. Perhaps a rule change [waits for you on the pull request](#making-a-rule-change-wait-on-github) anyway, or you run unattended and would rather the agent kept going.
 
 ```ts
 protect: { decision: "allow" }
@@ -366,6 +366,28 @@ Your own Claude Code settings, in your home folder, can switch off the hooks of 
 ```json
 "disableAllHooks": false
 ```
+
+### Making a rule change wait on GitHub
+
+The hook works in a session on the machine that has it. A changed rulebook can still arrive in a pull request, from another machine or from a shell command nobody looked at. GitHub can hold such a pull request until you approve it.
+
+First name yourself as the owner of the files that decide what is checked:
+
+```
+# .github/CODEOWNERS
+trueup.config.*            @your-name
+trueup.baseline.json       @your-name
+**/.claude/settings*.json  @your-name
+/.github/                  @your-name
+```
+
+The file alone only asks you for a review, and the pull request can be merged without it. So open the ruleset of your main branch. Let it require a pull request before merging, and in the same place a [review from code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
+
+- **Give your agent an account of its own.** GitHub lets nobody approve their own pull request. When the agent opens it under your account, you count as its author. An account without admin rights cannot change the ruleset either.
+- **Keep these lines at the end of the file.** When several lines match a file, the last one names the owner.
+- **The last line protects the file itself.** GitHub reads the version on your main branch, so a pull request cannot remove you and use that at once. The same line covers the workflows that run your checks.
+
+GitLab has [code owners](https://docs.gitlab.com/user/project/codeowners/) too, in the Premium and Ultimate plans.
 
 ### Files the analysis never reads
 
