@@ -86,11 +86,33 @@ no-declaration-is-written-twice  2 errors
 
 That is a missing zone rather than a dead end. Declare one that every copy may reach, and the next run names it.
 
+When the copies sit in two packages, the shared one usually needs a third package. Create it, and name it in the rulebooks of both:
+
+```ts
+allow: ["money"]
+```
+
+The next run then names the zone that package offers to others:
+
+```
+packages/web/src/cart.ts:1:14  declares priceOf, which is written the same way in packages/api/src/receipt.ts, and a shared copy may live in money/door
+```
+
 ### The order when the guard is installed
 
 [The write-time guard](/agents/guard/) checks each edit before it is saved, so with it the order of the steps matters. Without it, only the end state is judged.
 
-**Into a new file**, write the shared module first and replace the copies afterwards. A file that does not exist yet may hold a declaration that still stands elsewhere, because a move looks exactly like a copy until the old one is gone.
+**Into a new file**, write the shared module first and replace the copies afterwards. A file that does not exist yet may hold a declaration that still stands elsewhere, because a move looks exactly like a copy until the old one is gone. The guard lets that write through and tells the agent what comes next:
+
+```
+This new file goes through, but it holds a copy of something that stands in another file.
+
+  declares priceOf, which is written the same way in src/cart.ts
+
+Do this next:
+- If you are moving it, delete the other copy now. Until then, an edit that leaves the copy in this file is refused.
+- If you are not, keep one copy and import it.
+```
 
 **Into a file that already exists**, there is no such allowance. The guard refuses an edit that leaves a copy in it while another one stands, so the order turns around:
 

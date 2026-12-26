@@ -118,7 +118,7 @@ npx trueup guard < edit.json
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"This edit is refused by the project's architecture rules.\n\n<claim name=\"every-import-respects-its-zone-boundary\" file=\"src/api/cart.ts\" errors=\"1\">\n<findings>\n* is api and may not reach domain: priceOf from src/domain/price.ts\n</findings> …"}}
 ```
 
-An edit that may land prints nothing at all.
+An edit that may land prints nothing, unless the agent has to know something before its next one.
 
 ### Why the guard runs before and after
 
@@ -204,7 +204,7 @@ Deferring an import has one cost worth knowing. An import that does not resolve 
 Some findings wait without being named:
 
 - **A recorded finding under new words.** An edit can close part of what a check was saying, and the check then words the rest differently. When a claim retires one of its own baseline entries on that file in the same run, the finding left standing counts as the recorded one. A full run still fails until the baseline catches up.
-- **A copy in a file that does not exist yet.** A new file holding a declaration that still stands somewhere else is a move half done. The write lands, and [the duplication check](/checks/duplication/) keeps failing until the old copy is gone. A copy landing in a file that already exists is still refused.
+- **A copy in a file that does not exist yet.** A new file holding a declaration that still stands somewhere else is a move half done. The write lands, and the agent is told to delete the old copy next. [The duplication check](/checks/duplication/#the-order-when-the-guard-is-installed) keeps failing until that is done. A copy landing in a file that already exists is still refused.
 
 ### When a rulebook cannot be read
 
