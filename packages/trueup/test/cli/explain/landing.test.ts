@@ -1,5 +1,6 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LANDING, saidBy } from "../../support/explain.ts";
+import { explainIn, LANDING, saidBy } from "../../support/explain.ts";
 
 const landing = (target: string) => saidBy(LANDING, target);
 
@@ -12,6 +13,12 @@ const opened = (names: string): string => `once it lands these become findings o
 describe("what the imports that follow a move would cost where it lands", () => {
   it("names the import that would be left with one foreign reader, since that is a new finding", async () => {
     expect(await landing("src/lib/cart.ts#cartFor")).toContain(opened("sessionFor"));
+  });
+
+  it("names none of them in a project that has the colocation check switched off", async () => {
+    const { output } = await explainIn(LANDING, ["src/lib/cart.ts#cartFor"], join(LANDING, "unjudged.config.ts"));
+
+    expect(output).toContain(NOTHING);
   });
 
   it("says so when an import keeps a reader at home, so the move costs nothing there", async () => {
