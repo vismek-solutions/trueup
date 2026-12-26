@@ -22,6 +22,8 @@
 ### Fixed
 
 - A refusal of the guard names each finding that was in the file before the edit. Only an import that does not resolve was marked so. For every other finding an agent read that its own edit had broken the rule, and it looked for the cause in the wrong lines.
+- `trueup init` writes no rulebook into a folder that is not a package. A pattern such as `packages/*/*` also reaches source folders, and each of them became a member. The first check then failed, because the zones of the real packages matched no file. Now `members` lists the packages it found in place of such a pattern.
+- `trueup init` reads the packages of `pnpm-workspace.yaml` when they stand in square brackets, on one line or on several. It found none there, and set the whole workspace up as a single package without a word.
 - A promise can be written before its code. `trueup intents` ended with an error as long as a path under `covers` matched no file. Now that is an error once a test names one of the claims, so a wrong path still cannot stand behind a pass.
 - An exclamation mark in front of a pattern in a longer `covers` list is an error, and the message says what to write instead. Such a pattern looked like a way to leave a file out, and it took in every other file of the project. Each change anywhere then made the passes of that feature out of date.
 - `trueup intents` no longer stops with a stack trace when a file stands where a folder used to be and the change is not staged yet. It reads the files of that folder as gone.

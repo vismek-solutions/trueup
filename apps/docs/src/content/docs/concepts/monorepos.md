@@ -110,6 +110,8 @@ export default defineConfig({
 });
 ```
 
+It does the same when a pattern with one star also reaches a folder without a package.json file. Your package manager passes over such a folder, and a member needs a rulebook.
+
 A package you add later needs an entry of its own in that list. When your packages all sit side by side, please shorten the list to one pattern with a single star. It covers the new ones as well.
 
 One package may also lie inside another. Name both of them, and each file belongs to the innermost package that holds it:

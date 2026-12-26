@@ -144,7 +144,7 @@ describe("what it writes, to the character", () => {
     expect(configAt(directory, "packages", "big", CONFIG)).not.toContain("allow:");
   });
 
-  it("grants a package with no manifest nothing, rather than reading through it", () => {
+  it("grants a package with an empty manifest nothing, rather than reading through it", () => {
     const directory = staged("init-crowded");
     initIn(directory);
 

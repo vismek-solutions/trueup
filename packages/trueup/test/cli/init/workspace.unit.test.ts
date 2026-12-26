@@ -45,6 +45,23 @@ describe("reading a pnpm workspace", () => {
     expect(workspaceGlobsIn(yaml(body))).toEqual(["packages/*", "apps/*", "tools/*", "docs#old"]);
   });
 
+  it("reads a list in square brackets, on one line or on several", () => {
+    const long = [
+      "packages: # what we build",
+      "  [",
+      "    packages/*, # it's everything",
+      "    'apps/[ab]*',",
+      '    "tools/{cli,web}", docs#old',
+      "  ]",
+      "catalog: [react]",
+      "",
+    ].join("\n");
+
+    expect(workspaceGlobsIn(yaml('packages: ["packages/*", "!packages/old"]\n'))).toEqual(["packages/*", "!packages/old"]);
+    expect(workspaceGlobsIn(yaml(long))).toEqual(["packages/*", "apps/[ab]*", "tools/{cli,web}", "docs#old"]);
+    expect(workspaceGlobsIn(yaml("packages: []\ncatalog: [react]\n"))).toEqual([]);
+  });
+
   it("treats a line of spaces as blank, since an editor leaves those behind", () => {
     const body = 'packages:\n  - "packages/*"\n   \n  - "apps/*"\n';
 
@@ -98,10 +115,17 @@ describe("turning a workspace glob into members", () => {
     expect(members(["**"])).toEqual(PACKAGES);
   });
 
+  it("names the packages found where a glob also reaches a folder that is none, as pnpm counts them", () => {
+    expect(members(["packages/*"])).toEqual(["packages/lib"]);
+    expect(members(["apps/*", "packages/*", "packages/*/*"])).toEqual(["apps/*", "packages/lib", "packages/web/app"]);
+    expect(members(["packages/*", "!packages/web"])).toEqual(["packages/*", "!packages/web"]);
+  });
+
   it("keeps every other glob, and names no package twice or one that is left out", () => {
-    expect(members(["packages/*", "apps/*"])).toEqual(["packages/*", "apps/*"]);
-    expect(members(["packages/*", "packages/**", "**/app/**", "!**/demo/**"])).toEqual([
-      "packages/*",
+    expect(members(["tools", "apps/*", "docs/*"])).toEqual(["tools", "apps/*", "docs/*"]);
+    expect(members(["apps/*", "packages/**", "**/app/**", "!**/demo/**"])).toEqual([
+      "apps/*",
+      "packages/lib",
       "packages/web/app",
       "!**/demo/**",
     ]);
