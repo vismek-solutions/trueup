@@ -59,12 +59,19 @@ const reachedBy = (directory: string, known: ReadonlyMap<string, string>): reado
   return [...reached].sort();
 };
 
+const outermostWithout = (members: readonly string[], file: string, from = 0): string => {
+  const end = file.indexOf("/", from);
+  const folder = end === -1 ? file : file.slice(0, end);
+  const holdsMember = members.some((member) => member.startsWith(`${folder}/`));
+  return holdsMember ? outermostWithout(members, file, end + 1) : folder;
+};
+
 const uncoveredIn = (cwd: string, directories: readonly string[]): readonly string[] => {
   const inside = directories.map((directory) => `${toPosix(relative(cwd, directory))}/`);
   const loose = new Set(
     sourceFilesIn(cwd)
       .filter((file) => !inside.some((prefix) => file.startsWith(prefix)))
-      .map((file) => (file.includes("/") ? file.slice(0, file.indexOf("/")) : file)),
+      .map((file) => outermostWithout(inside, file)),
   );
 
   return [...loose].sort();

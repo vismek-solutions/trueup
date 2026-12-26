@@ -91,6 +91,37 @@ After that, the workspace file is never read again. The members list is not deri
 
 So please leave include out. The whole repository is then analysed, and a package no member claims fails as unclassified instead of going quietly unchecked. Narrowing include is how you *stop* seeing something.
 
+## Leaving a package out
+
+An exclamation mark in front of a pattern leaves the folders it names out of the members. pnpm reads its workspace file the same way, so init copies such a line as it is:
+
+```ts
+// trueup.config.ts
+export default defineConfig({
+  members: ["packages/*", "!packages/old"],
+});
+```
+
+The old package then needs no rulebook, and init writes none into it. Its code is still part of your project, so init names it in the block you met above:
+
+```
+no zone   packages/old
+          source no member claims; give it zones in the root config, or it fails as
+          unclassified and your linters never see it
+```
+
+One zone in the root config is enough to settle that:
+
+```ts
+// trueup.config.ts
+export default defineConfig({
+  members: ["packages/*", "!packages/old"],
+  zones: [{ name: "old", patterns: ["packages/old/**"] }],
+});
+```
+
+Please use the mark this way only under members. A zone reads it differently, and has [its own way to leave files out](/concepts/zones/#leaving-files-out-of-a-zone).
+
 ## Adding a package later
 
 A new package is written in this order, because the root config is the only place that says which packages exist.

@@ -6,6 +6,7 @@
 
 - `protect` takes exceptions under `except`, so you can open single files to an agent. The only way used to be the decision allow, which opens the rulebooks and the baseline as well. Each report names the files you opened, and so does the context an agent reads at the start of a session.
 - A rule you write yourself can ask `project.reaches()` for everything a file touches. It holds the imports, the re-exports and the imports that only run a file, and `form` says which of the three an entry is. `project.imports()` answers as before.
+- `members` leaves out the packages that a pattern with an exclamation mark in front names, as pnpm does in its workspace file. `trueup init` copied such a line, and then wrote a rulebook into the package it should have left out and into the folder above it. The next check stopped on folders you had never listed. Now `init` writes no rulebook there, and names the package as code that still needs a zone.
 
 ### Changed
 

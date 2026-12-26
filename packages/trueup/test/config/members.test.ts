@@ -72,10 +72,28 @@ describe("finding the directories a members pattern names", () => {
 
   it("takes one directory per pattern match, from wherever in the tree they sit", () => {
     expect(under(["packages/*", "apps/*"])).toEqual(["apps/docs", "packages/lib", "packages/ui"]);
+    expect(under(["**/lib"])).toEqual(["packages/lib"]);
   });
 
   it("looks no deeper than the patterns reach, so a directory inside a member is never one", () => {
     expect(under(["packages/**"])).toEqual(["packages", "packages/lib", "packages/ui"]);
+    expect(under(["packages/**", "!packages/lib/src/domain"]), "an exclusion adds no depth").toEqual([
+      "packages",
+      "packages/lib",
+      "packages/ui",
+    ]);
+  });
+
+  it("leaves out what a pattern with an exclamation mark names, wherever it stands in the list", () => {
+    expect(under(["packages/*", "!packages/ui"])).toEqual(["packages/lib"]);
+    expect(under(["!packages/ui", "packages/*"])).toEqual(["packages/lib"]);
+    expect(under(["packages/*/", "!packages/ui/"])).toEqual(["packages/lib"]);
+    expect(under(["packages/*", "apps/*", "!**/ui/**", "!apps/*"])).toEqual(["packages/lib"]);
+    expect(under(["!packages/ui"]), "nothing is named to leave it out of").toEqual([]);
+  });
+
+  it("reads an exclamation mark in front of a group as part of the pattern", () => {
+    expect(under(["!(apps)/*"])).toEqual(["packages/lib", "packages/ui"]);
   });
 });
 
