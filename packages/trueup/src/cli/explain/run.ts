@@ -60,7 +60,8 @@ const nameLinesFor = async (opened: Opened, path: string, name: string): Promise
     runners: [],
   });
 
-  const about = nameIn(project, path, name);
+  const { zones, boundaries, isolate, colocation } = config;
+  const about = nameIn({ project, path, name, zones, boundaries, isolate, colocation });
   const readers = new Set(about.readers.files);
   const against = report.claims.flatMap((claim) =>
     claim.findings.flatMap((finding) => {

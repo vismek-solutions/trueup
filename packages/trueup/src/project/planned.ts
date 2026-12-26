@@ -1,6 +1,9 @@
+import { basename, join } from "node:path";
+import { sharedDirectory } from "../paths/shared.ts";
 import type { BindingKind } from "../ports/module-record.ts";
 import { edgesMatching } from "./build.ts";
 import type { Project, ResolvedImport } from "./model.ts";
+import type { PlannedMove } from "./name.ts";
 
 export interface PlannedImport {
   readonly file: string;
@@ -65,5 +68,36 @@ export function withPlannedFiles(project: Project, planned: readonly PlannedFile
     },
     imports: (query) => [...project.imports(query), ...edgesMatching(edges, query)],
     reaches: (query) => [...project.reaches(query), ...edgesMatching(edges, query)],
+  };
+}
+
+const landingFor = (project: Project, { file, leaving, to }: PlannedMove): string => {
+  const readers = project
+    .imports({ fromZone: to })
+    .filter(({ declaredIn, symbol }) => declaredIn === file && symbol !== null && leaving.includes(symbol));
+
+  // No file name can hold this character.
+  return join(project.root, sharedDirectory(readers.map(({ from }) => project.relative(from))), `\0${basename(file)}`);
+};
+
+export function withPlannedMove(project: Project, move: PlannedMove): Project {
+  const { file, leaving, staying, to } = move;
+  const landed = landingFor(project, move);
+  const taken = new Set(project.importsWithin(file, leaving));
+  const kept = new Set(project.importsWithin(file, staying));
+
+  const afterwards = (edge: ResolvedImport): readonly ResolvedImport[] => {
+    if (!taken.has(edge)) return [edge];
+    const moved = { ...edge, from: landed, fromZone: to };
+    return kept.has(edge) ? [edge, moved] : [moved];
+  };
+  const imports = project.imports().flatMap(afterwards);
+  const reaches = project.reaches().flatMap(afterwards);
+
+  return {
+    ...project,
+    zoneOf: (path) => (path === landed ? to : project.zoneOf(path)),
+    imports: (query) => edgesMatching(imports, query),
+    reaches: (query) => edgesMatching(reaches, query),
   };
 }

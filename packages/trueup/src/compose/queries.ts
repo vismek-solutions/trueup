@@ -17,13 +17,21 @@ import { distributionsIn, type Distribution } from "../text/calibration.ts";
 import type { TextSettings } from "../text/claims.ts";
 import { assignZones } from "../zones/assign.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
-import { directoryClaims, plannedJudge } from "./check.ts";
+import { directoryClaims, moveJudge, plannedJudge } from "./check.ts";
 
 export const ungovernedIn = (project: Project, boundaries: readonly BoundaryRule[]): Ungoverned =>
   ungovernedFlows(project, boundaries);
 
-export const nameIn = (project: Project, file: string, name: string): NameReport =>
-  aboutName(project, file, name);
+export interface NameInput extends Rulebook {
+  readonly project: Project;
+  readonly path: string;
+  readonly name: string;
+  readonly isolate?: readonly IsolationRule[] | undefined;
+  readonly colocation?: boolean | undefined;
+}
+
+export const nameIn = ({ project, path, name, ...rules }: NameInput): NameReport =>
+  aboutName(project, { file: path, name, reportedAfter: moveJudge({ ...rules, root: project.root }) });
 
 export const siblingsIn = (input: SiblingsInput): readonly SiblingPlacement[] => siblingsFor(input);
 

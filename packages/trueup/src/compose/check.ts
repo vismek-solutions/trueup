@@ -25,7 +25,9 @@ import { seamClaim, seamZoneReferences } from "../claims/seam.ts";
 import { zoneReferencesExistClaim } from "../claims/zone-references.ts";
 import type { Settings } from "../config/model.ts";
 import type { ParseSources } from "../ports/module-record.ts";
-import { withPlannedFiles } from "../project/planned.ts";
+import type { Project } from "../project/model.ts";
+import type { ReportedAfter } from "../project/name.ts";
+import { withPlannedFiles, withPlannedMove } from "../project/planned.ts";
 import { withoutDuplicates, type Report } from "../report/model.ts";
 import { textClaims } from "../text/claims.ts";
 import type { ZoneDefinition, ZoneRole } from "../zones/model.ts";
@@ -73,6 +75,22 @@ export const plannedJudge = (options: CheckOptions): JudgePlanned => {
     const context = { project: withPlannedFiles(project, planned) };
     const findings = claims.flatMap((claim) => claim.check(context).findings);
     return new Map(findings.map(({ file, message }) => [file, message]));
+  };
+};
+
+export const moveJudge = (options: CheckOptions): ReportedAfter => {
+  if (options.colocation !== true) return () => [];
+
+  const claims = placementClaims(options);
+  const reportedIn = (project: Project): ReadonlyMap<string, string> => {
+    const findings = claims.flatMap((claim) => claim.check({ project }).findings);
+    return new Map(findings.flatMap(({ file, symbols = [] }) => symbols.map((name) => [`${file}\0${name}`, name])));
+  };
+
+  return (project, move) => {
+    const before = reportedIn(project);
+    const after = reportedIn(withPlannedMove(project, move));
+    return [...after].flatMap(([key, name]) => (before.has(key) ? [] : [name]));
   };
 };
 

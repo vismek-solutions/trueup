@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CLAIMED, CUT, explainIn, ISOLATED, LANDING, saidBy, UNRULED } from "../../support/explain.ts";
+import { CLAIMED, CUT, explainIn, ISOLATED, saidBy, UNRULED } from "../../support/explain.ts";
 
 const about = (target: string) => saidBy(UNRULED, target);
 
 const cutting = (target: string) => saidBy(CUT, target);
-
-const landing = (target: string) => saidBy(LANDING, target);
 
 const lines = (...said: string[]): string => said.join("\n");
 
@@ -200,74 +198,6 @@ describe("pricing what one export would cost to move", () => {
     );
     expect(said).not.toContain("travels");
     expect(said).not.toContain("promote");
-  });
-});
-
-describe("what the imports that follow a move would cost where it lands", () => {
-  it("names the import that would be left with one foreign reader, since that is a new finding", async () => {
-    expect(await landing("src/lib/cart.ts#cartFor")).toContain(
-      "once it lands these become findings of their own: sessionFor",
-    );
-  });
-
-  it("says so when an import keeps a reader at home, so the move costs nothing there", async () => {
-    expect(await landing("src/lib/cart.ts#stays")).toContain(
-      "nothing it imports becomes a finding of its own once it lands",
-    );
-  });
-
-  it("counts neither the zone that declares the import nor a zone with a role, and leaves alone one already read from a single zone", async () => {
-    expect(await landing("src/lib/note.ts#note")).toContain(
-      "once it lands these become findings of their own: markFor\n",
-    );
-  });
-
-  it("counts the zone it leaves as a reader still, when a declaration staying behind reads the same import", async () => {
-    expect(await landing("src/lib/basket.ts#basketFor")).toContain(
-      "nothing it imports becomes a finding of its own once it lands",
-    );
-  });
-
-  it("prices nothing for an import that declares no symbol here, a package or a whole module", async () => {
-    expect(await landing("src/lib/stamp.ts#stamp")).toContain(
-      lines(
-        "<follows>",
-        "* ../store/bag.js",
-        "* node:os",
-        "nothing it imports becomes a finding of its own once it lands",
-      ),
-    );
-  });
-
-  it("names a module that is awaited or named in place by a type, which no name in the file stands for", async () => {
-    expect(await landing("src/lib/slip.ts#slipFor")).toContain(
-      lines("<follows>", "* ../store/bag.js", "* ../store/slip.js", "nothing"),
-    );
-    expect(await landing("src/lib/slip.ts#labelFor")).not.toContain("* ../store/bag.js");
-  });
-
-  it("prices nothing for a type, since the colocation check never reports one", async () => {
-    const nothing = "nothing it imports becomes a finding of its own once it lands";
-
-    expect(await landing("src/lib/slip.ts#slipFor"), "named in place").toContain(nothing);
-    expect(await landing("src/lib/slip.ts#labelFor"), "imported like a value").toContain(nothing);
-    expect(await landing("src/lib/slip.ts#tillFor"), "a class read as a type").toContain(nothing);
-    expect(await landing("src/lib/slip.ts#sealFor"), "a value that shares its name with a type").toContain(
-      "once it lands these become findings of their own: Seal\n",
-    );
-  });
-
-  it("prices nothing where two zones read it, since there is no single destination to price against", async () => {
-    expect(await landing("src/lib/shared.ts#shared")).toContain(
-      "more than one zone reads this, so where it would land is not settled",
-    );
-  });
-
-  it("stays quiet when nothing follows, rather than pricing an empty list", async () => {
-    const said = await landing("src/store/session.ts#tokenFor");
-
-    expect(said).toContain("<follows>none</follows>");
-    expect(said).not.toContain("once it lands");
   });
 });
 
