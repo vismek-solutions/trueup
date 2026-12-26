@@ -55,7 +55,7 @@ Only the zones are required. Everything under them is optional, and a config wit
 | `members` | `string[]` | none | Globs naming [monorepo members](/concepts/monorepos/). Each reaches [as many folders down as it has parts](/concepts/monorepos/#packages-at-any-depth). An exclamation mark in front [leaves a package out](/concepts/monorepos/#leaving-a-package-out). |
 | `include` | `string[]` | the whole project | Directories to scan. Narrowing this removes files from every check. |
 | `extensions` | `string[]` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` | Replaces that list rather than adding to it. |
-| `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. |
+| `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. An exclamation mark in front of a pattern is refused beside other patterns. |
 | `externals` | `string[]` | none | [Specifiers your build tool supplies](/concepts/boundaries/#imports-your-build-tool-supplies). |
 | `ignoreDirectories` | `string[]` | `.git node_modules dist build out coverage .next .turbo .trueup-cache` | Directory basenames never walked into. Replaces the list. The package exports the defaults as `IGNORED_DIRECTORIES`, so `[...IGNORED_DIRECTORIES, "generated"]` adds one name and keeps the rest. A git worktree inside the project is passed over whatever its name, and a submodule is read. |
 | `protect` | `string[]` or `{ paths?, except?, decision? }` | every rulebook, the baseline and the hook settings | [Extra paths an agent may not edit](/agents/guard/#the-rulebook-goes-through-you), and [the files opened to it](/agents/guard/#opening-single-files). |
@@ -127,6 +127,8 @@ An exception written as an object is shared the same way, and its allow list say
 
 The wiring list names the files allowed to sit in the parent directory rather than inside one of the groups. Leave it out and that question is never asked. [What it reports](/checks/isolation/#files-that-sit-beside-the-group).
 
+In all three lists, an exclamation mark in front of a pattern is refused beside other patterns. [How to leave one name out](/checks/isolation/#leaving-one-name-out-of-a-list).
+
 ## Text
 
 The text settings name the markdown to read and the rules to hold it to.
@@ -171,7 +173,7 @@ A review budget is the largest change you believe a person can actually read.
 { additions: number, deletions: number, severity?, nearing?, base?, except? }
 ```
 
-The two required numbers are the most added lines and the most removed lines a single change may carry. Going over prints a warning unless severity is set to error. [What the other options do](/checks/#how-big-a-change-can-be-reviewed).
+The two required numbers are the most added lines and the most removed lines a single change may carry. Going over prints a warning unless severity is set to error. An exclamation mark in front of a pattern under except is refused beside other patterns. [What the other options do](/checks/#how-big-a-change-can-be-reviewed).
 
 ## Members
 

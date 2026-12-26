@@ -129,6 +129,8 @@ Name those files and the run reads them as text:
 assets: ["**/*.css"]
 ```
 
+An exclamation mark in front of a pattern is refused beside other patterns, because it would add every file outside that folder. [How to leave a folder out](/checks/prose/#leaving-a-folder-out).
+
 They stay apart from the code. Nothing parses them, they carry no imports, they are absent from the list of files, and they owe no zone. A stylesheet never fails the check that every file belongs to one. A rule asks for them together:
 
 ```ts

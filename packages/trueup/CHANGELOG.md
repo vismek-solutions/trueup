@@ -14,6 +14,7 @@
 - A rulebook in a folder that the root does not name under `members` gets its own message. It was reported as a file in no zone, with the advice to move it under one. The report, the guard and `explain` now say to name the folder in the root rulebook first. A baseline that holds the old message for such a file has to be recorded again.
 - A pattern under `protect` with an exclamation mark in front stops the check, and the message says what to write instead. The mark turns a pattern around, so such a line protected every file it did not name, and nothing said so. If your rulebook has one, move the pattern to `except` without the mark when you update. Until then the rulebook counts as unread, and no file is protected.
 - The same mark stops the check in a zone and under `text`, when the pattern stands beside others. In a zone it looked like a way to leave a folder out, and it put every other file of the project into that zone. A file in no zone then counted as covered, and the report said ok. Under `text.files` and `text.strings` it read files you never listed. The message says how to leave a folder out instead.
+- The lists of an `isolate` rule, the `except` list of the review budget and `assets` are held to the same. With the mark in the `except` list of an `isolate` rule, every directory counted as shared. One could then reach another, and the report said ok. The mark in the budget's list took every other file out of the count, so no change was too large. This also stops the check in the rulebook of a package.
 
 ### Fixed
 
