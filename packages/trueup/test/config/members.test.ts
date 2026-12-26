@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runGuard } from "../../src/cli/guard/run.ts";
@@ -5,7 +6,7 @@ import { loadConfig, resolveInclude } from "../../src/config/load.ts";
 import { memberDirectories } from "../../src/config/member-folders.ts";
 import { check, type Overlay } from "../../src/main.ts";
 import type { Report } from "../../src/report/model.ts";
-import { fixtureAt } from "../support/fixtures.ts";
+import { fixtureAt, nowhere } from "../support/fixtures.ts";
 import { claimIn, messagesIn, reportForConfig } from "../support/report.ts";
 
 const ROOT = fixtureAt("federated");
@@ -144,6 +145,23 @@ describe("a member that lies inside another one", () => {
       ["lib", 1],
       ["red", 8],
     ]);
+  });
+
+  it("gets no directory limit while no rulebook sets one, so the check stays off", async () => {
+    const members = ["lib", "lib/red"];
+
+    await nowhere(async (project) => {
+      mkdirSync(join(project, "lib/red"), { recursive: true });
+      writeFileSync(join(project, "trueup.config.ts"), `export default ${JSON.stringify({ members })};\n`);
+      for (const member of members) {
+        writeFileSync(
+          join(project, member, "trueup.config.ts"),
+          'export default { zones: [{ name: "app", patterns: ["**"] }] };\n',
+        );
+      }
+
+      expect((await loadConfig(join(project, "trueup.config.ts"))).config.directoryLimits).toEqual([]);
+    });
   });
 });
 
