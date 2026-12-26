@@ -148,8 +148,8 @@ Show each one to the person who decides about the feature, and merge only when t
     expect(compare().exit).toBe(0);
   });
 
-  it("[kept-promises/word-changed] is an error when a word in a claim is explained in another way", () => {
-    const subject = 'error  the word "price"\n       this word in a claim means something else';
+  it("[kept-promises/word-changed] is an error when a word in a claim or a goal is explained in another way", () => {
+    const subject = 'error  the word "price"\n       this word means something else';
     const was = "       was: What one item costs.";
 
     changing(TERMS, "What one item costs", "The first number");
@@ -161,8 +161,27 @@ Show each one to the person who decides about the feature, and merge only when t
     project.write(TERMS, `${EXPLAINED}total: Any number.\n`);
     isError('error  the word "total"', "       was: not explained\n       now: Any number.");
 
+    project.write(TERMS, `${EXPLAINED}shopper: Anybody.\n`);
+    isError('error  the word "shopper"', "       was: not explained\n       now: Anybody.");
+
     changing(TERMS, "Money given back", "Something else");
     expect(compare().exit).toBe(0);
+  });
+
+  it("[kept-promises/word-changed] names a word for its own explanation, not for a word that uses it", () => {
+    project.write(TERMS, `${EXPLAINED}total: What is left after a refund.\n`);
+    isError('the word "total"', "Differences from", ": 1.");
+    commit();
+
+    project.write(TERMS, `${EXPLAINED}total: Any number.\n`);
+    isError("was: What is left after a refund.\n       now: Any number.", ": 1.");
+
+    changing(TERMS, "Money given back", "Something else");
+    isError(
+      "was: What is left after a refund.\n       now: not explained",
+      "was: Money given back.\n       now: Something else.",
+      ": 2.",
+    );
   });
 
   it("[kept-promises/fewer-tests] is an error when a claim loses one of its tests, and not when a test moves", () => {
