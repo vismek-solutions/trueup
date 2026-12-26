@@ -209,6 +209,16 @@ protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
 
 Patterns are read from the root of the project. To open the same file in every package as well, start the pattern with two stars, as in `**/.claude/settings.json`.
 
+An exclamation mark in front of a pattern makes no exception here, although .gitignore reads it that way. It turns the pattern around, so the pattern stands for every other file. Both lists refuse it, and the message says what to write instead:
+
+```
+the rulebook was found but could not be read, so nothing was checked
+  /home/you/shop/trueup.config.ts lists `!CLAUDE.md` in protect.except. The exclamation mark turns a pattern around, so it would open every other file to an agent. Name the files an agent may edit, without the mark.
+  Until it loads, every rule it declares is off, and no run will say so.
+```
+
+Correct the line right away, because [no file is protected](#when-a-rulebook-cannot-be-read) until the rulebook loads again.
+
 ## Handing the rulebook over
 
 You can also open everything at once. That is the answer if the prompt is friction you do not want. Perhaps you read the rulebook diff on the merge request anyway, or you run unattended and would rather the agent kept going.

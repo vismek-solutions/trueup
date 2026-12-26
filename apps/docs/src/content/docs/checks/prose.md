@@ -102,6 +102,24 @@ every-text-pattern-matches-a-file           1 error
 
 The fix here is to add docs to include, or to leave include out so the whole project is read. Please do not delete the pattern while the pages are still there. The error goes away, and the pages stay unread.
 
+## Leaving a folder out
+
+Some pages are not ready for these rules, a folder of drafts for example. Two patterns together read everything in docs but that folder:
+
+```ts
+text: { files: ["docs/*.md", "docs/!(drafts)/**/*.md"], marks: ["—"] },
+```
+
+The first one reads the pages that sit directly in docs. The second reads every folder below it except drafts, because the exclamation mark stands in front of a group in round brackets.
+
+Please keep the mark away from the front of a whole pattern. There it stands for every other file in the project, so your list would grow instead of shrinking. Beside other patterns the check refuses it, under files and under strings:
+
+```
+the rulebook was found but could not be read, so nothing was checked
+  /home/you/shop/trueup.config.ts lists `!docs/drafts/**` in text.files. The exclamation mark turns a pattern around, so it would read every other file. To leave a folder out, put the mark in front of a group, as in `docs/!(drafts)/**/*.md`.
+  Until it loads, every rule it declares is off, and no run will say so.
+```
+
 ## The comments in your code
 
 An agent writes comments as well as pages, and nobody reads a comment until something has already gone wrong. One key puts the claims you switched on over the comments in the code this tool already parses:

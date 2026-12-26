@@ -48,7 +48,7 @@ const MEMBER: Record<keyof MemberConfig, true> = {
 
 export type ConfigKind = "root" | "member";
 
-const named = (values: readonly string[]): string => `\`${values.join("`, `")}\``;
+export const named = (values: readonly string[]): string => `\`${values.join("`, `")}\``;
 
 const accepted = (kind: ConfigKind): Record<string, true> => (kind === "root" ? ROOT : MEMBER);
 

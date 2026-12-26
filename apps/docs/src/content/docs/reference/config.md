@@ -77,7 +77,7 @@ A zone is a name you give to a group of files, chosen by where the files sit.
 { name: string, patterns: string[], role?: "wiring" | "tests" | "api", shared?: boolean }
 ```
 
-A file belongs to the first zone whose patterns match it, in the order you declared them. [What each role changes](/concepts/zones/#roles).
+A file belongs to the first zone whose patterns match it, in the order you declared them. [What each role changes](/concepts/zones/#roles). A pattern with an exclamation mark in front is refused beside other patterns. [How to leave files out](/concepts/zones/#leaving-files-out-of-a-zone).
 
 A shared zone is one written to serve the layer above it, and saying so changes what counts as a second customer in [the colocation check](/checks/placement/#a-layer-that-serves-one-layer).
 
@@ -137,7 +137,7 @@ The text settings name the markdown to read and the rules to hold it to.
 
 Only files is required, and on its own it holds your writing to nothing. Every other key but comments turns on one claim, so a key you leave out is a check that never runs. [What each one reports](/checks/prose/).
 
-A pattern under files or strings that matches no file is an error, because the rules would pass without reading anything. [How to fix one](/checks/prose/#a-pattern-that-matches-nothing).
+A pattern under files or strings that matches no file is an error, because the rules would pass without reading anything. [How to fix one](/checks/prose/#a-pattern-that-matches-nothing). An exclamation mark in front of a pattern is refused here as it is in a zone. [How to leave a folder out](/checks/prose/#leaving-a-folder-out).
 
 Setting comments to true widens what those claims read, rather than adding one of its own:
 
@@ -206,7 +206,7 @@ protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
 
 The root config, every member config, the baseline and the hook settings are covered with no configuration at all. The baseline is the recorded list of problems you have agreed to live with for now. The hook settings are the files in .claude that [start the guard](/agents/guard/#setting-up-the-hook).
 
-A file under `except` is open to agents in every mode, also one of those that need no configuration. Every run prints a notice line naming the exceptions. [When to make one](/agents/guard/#opening-single-files).
+A file under `except` is open to agents in every mode, also one of those that need no configuration. Every run prints a notice line naming the exceptions. An exclamation mark in front of a pattern is refused, in both lists. [When to make an exception](/agents/guard/#opening-single-files).
 
 The decision is ask, deny or allow. It defaults to a permission prompt, and is turned into a refusal automatically wherever no person would see that prompt.
 
