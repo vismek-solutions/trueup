@@ -44,16 +44,16 @@ const guidanceFor = (verdict: Verdict, written: boolean): string => {
   return verdict === "deny" ? DENY_GUIDANCE : ASK_GUIDANCE;
 };
 
-export const pathsIn = (protect: Protection | undefined): readonly string[] => {
-  if (protect === undefined) return [];
-  if (Array.isArray(protect)) return protect;
-  return (protect as ProtectionRule).paths ?? [];
+const ruleIn = (protect: Protection | undefined): ProtectionRule => {
+  if (protect === undefined) return {};
+  return Array.isArray(protect) ? { paths: protect } : (protect as ProtectionRule);
 };
 
-const verdictIn = (protect: Protection | undefined): Verdict => {
-  if (protect === undefined || Array.isArray(protect)) return "ask";
-  return (protect as ProtectionRule).decision ?? "ask";
-};
+export const pathsIn = (protect: Protection | undefined): readonly string[] => ruleIn(protect).paths ?? [];
+
+export const exceptionsIn = (protect: Protection | undefined): readonly string[] => ruleIn(protect).except ?? [];
+
+const verdictIn = (protect: Protection | undefined): Verdict => ruleIn(protect).decision ?? "ask";
 
 export const rulebookGuarded = (protect: Protection | undefined): boolean => verdictIn(protect) !== "allow";
 
@@ -64,12 +64,16 @@ export const listedIn = (root: string, patterns: readonly string[]): ((path: str
   return (path) => matches(toPosix(relative(root, path)));
 };
 
-const covered = ({ root, path, always, protect }: ProtectionInput): boolean =>
-  always.some((held) => sameIgnoringCase(held, path)) || listedIn(root, pathsIn(protect))(path);
+export const openIn = (root: string, protect: Protection | undefined): ((path: string) => boolean) =>
+  rulebookGuarded(protect) ? listedIn(root, exceptionsIn(protect)) : () => true;
+
+const covered = ({ root, path, always, protect }: ProtectionInput): boolean => {
+  if (openIn(root, protect)(path)) return false;
+  return always.some((held) => sameIgnoringCase(held, path)) || listedIn(root, pathsIn(protect))(path);
+};
 
 const settled = (protect: Protection | undefined, mode: string | null): Verdict => {
-  const wanted = verdictIn(protect);
-  if (wanted === "allow" || wanted === "deny") return wanted;
+  if (verdictIn(protect) === "deny") return "deny";
   return mode !== null && ASKS_NOBODY.has(mode) ? "deny" : "ask";
 };
 
@@ -77,7 +81,6 @@ export function protectionOf(input: ProtectionInput): Decision {
   if (!covered(input)) return ALLOW;
 
   const verdict = settled(input.protect, input.mode);
-  if (verdict === "allow") return ALLOW;
   const where = toPosix(relative(input.root, input.path)) || input.path;
 
   return { verdict, reasons: [`${CLAIM}  ${where}\n${nested(guidanceFor(verdict, input.written))}`] };

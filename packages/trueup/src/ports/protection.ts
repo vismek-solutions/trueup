@@ -2,6 +2,8 @@ import type { Verdict } from "./proposal.ts";
 
 export interface ProtectionRule {
   readonly paths?: readonly string[] | undefined;
+  /** Files an agent may edit, whichever other part of the setting holds them. */
+  readonly except?: readonly string[] | undefined;
   readonly decision?: Verdict | undefined;
 }
 

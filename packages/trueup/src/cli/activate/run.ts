@@ -2,6 +2,7 @@ import { relative } from "node:path";
 import { gitChanges } from "../../adapters/git/changes.ts";
 import { changeSizeIn } from "../../main.ts";
 import type { ResolvedConfig } from "../../config/model.ts";
+import { openIn } from "../../guard/protected.ts";
 import { toPosix } from "../../paths/posix.ts";
 import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { adviceLines } from "../agent-instructions.ts";
@@ -70,7 +71,7 @@ export async function runActivate(input: CommandInput): Promise<number> {
   const opened = await openedIn(input);
   if (typeof opened === "number") return opened;
 
-  const { config, root, project } = opened;
+  const { config, root, project, rulebooks } = opened;
   const homeless = project.files.filter((file) => project.zoneOf(file) === null);
 
   for (const line of [
@@ -96,7 +97,7 @@ export async function runActivate(input: CommandInput): Promise<number> {
       "directories matched by one pattern are siblings, and a sibling may not reach another",
     ),
     ...section("directory-limits", limitLines(config, root)),
-    ...section("settings", settingLines(config, project.files.length)),
+    ...section("settings", settingLines({ config, read: project.files.length, unguarded: rulebooks.some(openIn(root, config.protect)) })),
     ...standingIn(config, root),
     "",
     ...tagged("advice", adviceLines(config.command ?? DEFAULT_COMMAND)),

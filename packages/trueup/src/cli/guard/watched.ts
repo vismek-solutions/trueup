@@ -3,10 +3,11 @@ import picomatch from "picomatch";
 import { baselinePathIn } from "../../adapters/baseline-file.ts";
 import { hookSettingsIn } from "../../adapters/commands/hook-settings.ts";
 import { hookStatesAt, statesAt, type Watched, type WatchedRoot } from "../../adapters/commands/ledger.ts";
+import { within } from "../../adapters/git/worktrees.ts";
 import { filesUnder } from "../../adapters/node-files.ts";
 import { upwardsFrom } from "../../config/load.ts";
 import { memberDirectories, rulebookPathsIn } from "../../config/member-folders.ts";
-import { listedIn, pathsIn, rulebookGuarded } from "../../guard/protected.ts";
+import { exceptionsIn, listedIn, pathsIn, rulebookGuarded } from "../../guard/protected.ts";
 import type { FileStates } from "../../ports/protection.ts";
 import { rootsFrom, type Start } from "./asked.ts";
 
@@ -32,6 +33,7 @@ export const watchedFrom = async (start: Start): Promise<Watched> => {
     root,
     members: rules?.members ?? [],
     protect: pathsIn(rules?.protect),
+    except: exceptionsIn(rules?.protect),
   }));
 
   return {
@@ -56,15 +58,21 @@ const listedAt = (root: string, pattern: string): readonly string[] => {
   );
 };
 
-// notes an older version left behind name no settings
-export const statesOf = ({ roots, folders, settings = [] }: Watched): FileStates => ({
-  ...hookStatesAt(settings),
-  ...statesAt([
+// notes an older version left behind name no settings and no exceptions
+const heldIn = (roots: readonly WatchedRoot[]): ((path: string) => boolean) => {
+  const holders = roots.map(({ root, except = [] }) => ({ root, opens: listedIn(root, except) }));
+  return (path) => holders.find(({ root }) => within(root, path))?.opens(path) !== true;
+};
+
+export const statesOf = ({ roots, folders, settings = [] }: Watched): FileStates => {
+  const isHeld = heldIn(roots);
+  const files = [
     ...folders.flatMap(rulebookPathsIn),
     ...roots.flatMap((watched) => [
       baselinePathIn(watched.root),
       ...foldersOf(watched).flatMap(rulebookPathsIn),
       ...watched.protect.flatMap((pattern) => listedAt(watched.root, pattern)),
     ]),
-  ]),
-});
+  ];
+  return { ...hookStatesAt(settings.filter(isHeld)), ...statesAt(files.filter(isHeld)) };
+};
