@@ -44,6 +44,8 @@ Cursor runs the hooks in this file too. Its own documentation now calls it Grok 
 }
 ```
 
+Claude Code reads this file again within seconds, so the guard starts in the same session that adds it. If an agent sets up your project, have it finish the rulebook first and add these entries last. In a [mode that asks you nothing](#when-nobody-is-there-to-answer), the guard would refuse the agent's next correction to its own rulebook.
+
 The agent gets the refusal as its tool result, carrying the same explanation the report prints. It corrects course inside the same turn. Nothing lands on disk, and nothing has to travel through you first.
 
 A refusal ends with what the file may reach, not only with what it may not.
