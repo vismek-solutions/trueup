@@ -5,5 +5,6 @@ export default defineConfig({
   isolate: [
     { siblings: "src/routes/*", except: ["_*", "-db"] },
     { siblings: "src/features/*", except: [{ shared: "-core", allow: [] }, "-db"] },
+    { siblings: "src/jobs/*" },
   ],
 });

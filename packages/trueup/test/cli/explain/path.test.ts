@@ -64,8 +64,9 @@ describe("explaining a path a rule keeps apart from its siblings", () => {
     );
   });
 
-  it("stays silent about siblings for a path no isolation rule reaches", async () => {
+  it("stays silent about siblings for a path no isolation rule reaches, or one that has none yet", async () => {
     expect(await isolated("libs/kit/src/button.ts")).not.toContain("siblings");
+    expect(await saidBy(fixtureAt("shared-only"), "src/jobs/nightly/run.ts")).not.toContain("siblings");
   });
 });
 

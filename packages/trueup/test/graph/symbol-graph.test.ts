@@ -40,12 +40,14 @@ describe("re-export chains", () => {
   });
 
   it("names the files that use a symbol, and leaves out the barrel that only passes it on", () => {
-    const target = { path: join(FIXTURES, "barrel/alpha.ts"), name: "one" };
+    const consumers = (file: string, name: string) =>
+      consumersOf(graph, { path: join(FIXTURES, "barrel", file), name }).map(
+        (edge) => `${basename(edge.from)} ${edge.imported}`,
+      );
 
-    expect(consumersOf(graph, target).map((edge) => `${basename(edge.from)} ${edge.imported}`)).toEqual([
-      "consumer.ts one",
-      "consumer.ts uno",
-    ]);
+    expect(consumers("alpha.ts", "one")).toEqual(["consumer.ts one", "consumer.ts uno"]);
+    expect(consumers("beta.ts", "one"), "the same name in another file").toEqual([]);
+    expect(consumers("index.ts", "default"), "a name the file does not export").toEqual([]);
   });
 
   it("resolves a type-only binding and records it as a type edge", () => {

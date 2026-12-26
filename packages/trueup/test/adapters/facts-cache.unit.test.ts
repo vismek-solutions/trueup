@@ -1,8 +1,18 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CACHE_DIRECTORY, cachedParse } from "../../src/adapters/parse/facts-cache.ts";
 import { parseEach } from "../../src/adapters/parse/oxc-parse.ts";
@@ -15,6 +25,8 @@ const SOURCE = [
   "interface Greeting { readonly text: string }",
   "",
 ].join("\n");
+
+const PARSING = fileURLToPath(new URL("../../src/adapters/parse", import.meta.url));
 
 const rootWith = (): string => realpathSync(mkdtempSync(join(tmpdir(), "trueup-facts-")));
 
@@ -60,13 +72,30 @@ describe("parsing through the store", () => {
     expect(cachedParse(root)(new Map([[path, SOURCE]])).get(path)).toEqual(freshly(path, SOURCE));
   });
 
-  it("is read by code of its own directory alone, the only code whose change empties the store", () => {
-    const parsing = fileURLToPath(new URL("../../src/adapters/parse", import.meta.url));
-    const reached = analyze({ roots: [join(parsing, "../..")] })
-      .edges.filter(({ from, kind, specifier }) => dirname(from) === parsing && kind === "value" && specifier.startsWith("."))
-      .map(({ via }) => via)
-      .filter((via) => dirname(via) !== parsing);
+  it("trusts no store once any file of the parser changes, and trusts it while none does", async () => {
+    const root = rootWith();
+    const copied = join(root, "src/adapters/parse");
+    cpSync(join(PARSING, "../.."), join(root, "src"), { recursive: true });
+    symlinkSync(join(PARSING, "../../../node_modules"), join(root, "node_modules"));
+    const parser = (await import(pathToFileURL(join(copied, "facts-cache.ts")).href)) as { cachedParse: typeof cachedParse };
+    const writtenBy = (): string => {
+      parser.cachedParse(root)(new Map([[join(root, "a.ts"), SOURCE]]));
+      return readFileSync(join(root, CACHE_DIRECTORY, "facts.json"), "utf8");
+    };
 
-    expect([...new Set(reached)].map((path) => relative(parsing, path))).toEqual(["../../ports/module-record.ts"]);
+    const first = writtenBy();
+    expect(writtenBy()).toBe(first);
+
+    appendFileSync(join(copied, "comments.ts"), "// changed\n");
+    expect(writtenBy()).not.toBe(first);
+  });
+
+  it("is read by code of its own directory alone, the only code whose change empties the store", () => {
+    const reached = analyze({ roots: [join(PARSING, "../..")] })
+      .edges.filter(({ from, kind, specifier }) => dirname(from) === PARSING && kind === "value" && specifier.startsWith("."))
+      .map(({ via }) => via)
+      .filter((via) => dirname(via) !== PARSING);
+
+    expect([...new Set(reached)].map((path) => relative(PARSING, path))).toEqual(["../../ports/module-record.ts"]);
   });
 });
