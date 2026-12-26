@@ -132,30 +132,7 @@ const checkingFor = ({ rules: { root, config }, roots, ignoreFiles, parsingIn }:
 
   return async (overlay: ReadonlyMap<string, string>): Promise<Report> =>
     withCommand(
-      await check({
-        root,
-        roots,
-        zones: config.zones,
-        boundaries: config.boundaries,
-        seams: config.seams,
-        maxFilesPerDirectory: config.maxFilesPerDirectory,
-        duplication: config.duplication,
-        reviewable: config.reviewable,
-        changes: config.changes,
-        isolate: config.isolate,
-        colocation: config.colocation,
-        readerships: config.readerships,
-        testInternals: config.testInternals,
-        text: config.text,
-        rules: config.rules,
-        extensions: config.extensions,
-        externals: config.externals,
-        ignoreDirectories: config.ignoreDirectories,
-        assets: config.assets,
-        ignoreFiles,
-        overlay,
-        parseSources,
-      }),
+      await check({ ...config, root, roots, ignoreFiles, overlay, parseSources, runners: [] }),
       config.command ?? DEFAULT_COMMAND,
     );
 };

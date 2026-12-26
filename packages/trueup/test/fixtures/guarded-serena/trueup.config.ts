@@ -7,4 +7,5 @@ export default defineConfig({
     { name: "domain", patterns: ["src/domain/**"] },
   ],
   boundaries: [{ from: "engine", allow: [] }],
+  runners: [{ name: "a-linter", run: async () => ({ kind: "failed", reason: "an edit started it" }) }],
 });

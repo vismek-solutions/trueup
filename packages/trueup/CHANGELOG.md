@@ -5,6 +5,7 @@
 ### Fixed
 
 - `trueup intents compare` no longer ends with an error when a project adds its first claims and changes its Vitest settings in the same change. That is the usual first step, because the settings name the test reporter, so a new project began with a red build. Changed settings can only hurt a claim that was there before. As soon as there is one, they are reported as before.
+- The guard works with every setting of your packages. When it refused an import past the door of another package, it left out the line that names the door, which the full check prints. After an edit over many files it counted a folder against the limit of the root, also when the package sets its own.
 
 ## 0.17.0
 

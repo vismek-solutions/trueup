@@ -317,6 +317,18 @@ describe("a project whose sources sit under more than one root", () => {
   });
 });
 
+describe("a write that reaches past the door of a package", () => {
+  it("is refused with the name of the door", async () => {
+    const root = fixtureAt("federated");
+    const past = 'import { thing } from "../../../packages/lib/src/domain/thing.ts";\n\nexport const added = thing;\n';
+    const { output } = await guardFor(root)(writing(join(root, "apps/docs/src/added.ts"), past));
+
+    expect(JSON.parse(output).hookSpecificOutput.permissionDecisionReason).toContain(
+      "every other package reaches it through lib/api and nowhere else",
+    );
+  });
+});
+
 describe("guarding a file that was already broken", () => {
   const mending = () => join(PROJECT, "src/engine/mending.ts");
   const STOOD = "already there before this edit: ";
