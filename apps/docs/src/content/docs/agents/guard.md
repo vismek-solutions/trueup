@@ -132,7 +132,7 @@ Some files are covered with no configuration at all, because each of them can ma
 - **The baseline.** An edit there can record the violation as already known.
 - **The hook settings of Claude Code**, at the root and in each package. An edit there can switch the guard itself off. The files are .claude/settings.json and .claude/settings.local.json, because one line in the second file stops every hook in the first.
 
-The settings files hold more than hooks. An agent that wants to add a permission or change the model there asks you too.
+The settings files hold more than hooks. An agent that wants to add a permission or change the model there asks you too. If that happens often, you can [open single files](#opening-single-files) to it.
 
 They are covered before they exist, too. The first rulebook of a new package comes to you the way a change to an old one does. So does one written in place of a rulebook that was deleted or renamed.
 
@@ -181,9 +181,35 @@ A decision on its own hardens the files that are always covered, without naming 
 protect: { decision: process.env.CI === undefined ? "ask" : "deny" }
 ```
 
+## Opening single files
+
+A file the guard holds may be everyday work for your agent. If yours keeps its own permissions up to date, for example, you would approve the same kind of edit again and again. Name such a file as an exception.
+
+```ts
+protect: { except: [".claude/settings.json", ".claude/settings.local.json"] }
+```
+
+An agent may then edit these two files in every permission mode, and a shell command that changes them causes no message. Everything else stays held as before.
+
+Be aware of what this pair gives up. The hooks that start the guard stand in those files, so an agent that may edit them can also switch the guard off. That is why every report names what you opened:
+
+```
+coverage  2 files · 0 edges · 0 symbol · 0 namespace · 0 external · 0 builtin · 0 unresolved
+zones     all 2 · 0 unclassified
+notice    protect makes an exception: an agent may edit .claude/settings.json, .claude/settings.local.json
+```
+
+An exception wins over the list of paths, so it can also free one part of a folder you hold.
+
+```ts
+protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
+```
+
+Patterns are read from the root of the project. To open the same file in every package as well, start the pattern with two stars, as in `**/.claude/settings.json`.
+
 ## Handing the rulebook over
 
-The opposite is available too. It is the answer if the prompt is friction you do not want. Perhaps you read the rulebook diff on the merge request anyway, or you run unattended and would rather the agent kept going.
+You can also open everything at once. That is the answer if the prompt is friction you do not want. Perhaps you read the rulebook diff on the merge request anyway, or you run unattended and would rather the agent kept going.
 
 ```ts
 protect: { decision: "allow" }
@@ -236,7 +262,7 @@ These changes reach you later or not at all:
 - **A program the command leaves running behind it.** A change it makes later may go unnoticed.
 - **A command that switches the hooks off and then goes on for some seconds.** Claude Code reads its settings again in the meantime, so the guard is not started a second time and nothing is compared.
 - **A file in another git worktree.** Only the project your session is in is compared.
-- **A project with the decision allow.** An agent may change its rulebook freely, so there is nothing to tell.
+- **A file you opened to agents.** With an exception, or with the decision allow, an agent may change it freely, so there is nothing to tell.
 
 This has been tried in Claude Code. Cursor describes the same hooks for its shell tool, but nobody has tried them there, and only the agent would get the message.
 

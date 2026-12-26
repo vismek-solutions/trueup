@@ -2,7 +2,8 @@ import { relative } from "node:path";
 import { baselinePathIn, writeBaseline } from "../adapters/baseline-file.ts";
 import { check } from "../main.ts";
 import { resolveInclude } from "../config/load.ts";
-import { rulebookGuarded } from "../guard/protected.ts";
+import { exceptionsIn, rulebookGuarded } from "../guard/protected.ts";
+import type { Protection } from "../ports/protection.ts";
 import { acceptanceOf, applyBaseline, baselineOf } from "../ratchet/apply.ts";
 import { DEFAULT_COMMAND, withCommand } from "../report/invocation.ts";
 import { type ClaimResult, countOf, type Report } from "../report/model.ts";
@@ -87,6 +88,13 @@ const presenterFor = ({ argv, rulebook, command, only }: Asked): Present => {
 
 const UNGUARDED = "the rulebook is unguarded: an agent may edit this config, the baseline and the hook settings";
 
+const openedToAgents = (protect: Protection | undefined): string[] => {
+  if (!rulebookGuarded(protect)) return [UNGUARDED];
+
+  const opened = exceptionsIn(protect);
+  return opened.length === 0 ? [] : [`protect makes an exception: an agent may edit ${opened.join(", ")}`];
+};
+
 const unmatchedDeferrals = (deferred: readonly string[] | undefined, report: Report): string[] => {
   const ran = new Set(report.claims.map((claim) => claim.claim));
   return (deferred ?? [])
@@ -166,7 +174,7 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
 
   const baselinePath = baselinePathIn(root);
   const notices = [
-    ...(rulebookGuarded(config.protect) ? [] : [UNGUARDED]),
+    ...openedToAgents(config.protect),
     ...unmatchedDeferrals(config.deferAtWrite, report),
   ];
   const noticed = notices.length === 0 ? report : { ...report, notices };

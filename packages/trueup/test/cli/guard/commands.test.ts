@@ -13,6 +13,9 @@ const ROOT_RULEBOOK = `export default {
 };
 `;
 
+const sparing = (except: readonly string[]): string =>
+  ROOT_RULEBOOK.replace(/protect: (.*),/, `protect: { paths: $1, except: ${JSON.stringify(except)} },`);
+
 const PACKAGE_RULEBOOK = 'export default { zones: [{ name: "engine", patterns: ["src/**"] }] };\n';
 
 const HOOKED = '{ "hooks": { "PreToolUse": [{ "matcher": "Bash", "hooks": [] }] } }';
@@ -220,6 +223,37 @@ describe("a shell command that leaves the protected files as they were", () => {
 
     expect(await afterRunning("rm CLAUDE.md; echo '//' >> trueup.config.ts")).toEqual(SILENT);
   });
+
+  it("[shell-changes/quiet] causes none about a file the project makes an exception for", async () => {
+    const except = ["packages/app/**", ".claude/settings.json", ".claude/rules/drafts/**"];
+    put("trueup.config.ts", sparing(except));
+    put(".claude/settings.json", HOOKED);
+
+    expect(
+      await afterRunning(
+        "rm packages/app/trueup.config.ts .claude/settings.json; mkdir .claude/rules/drafts; echo x > .claude/rules/drafts/new.md",
+      ),
+    ).toEqual(SILENT);
+    expect(linesOf(await afterRunning("rm packages/lib/trueup.config.ts .claude/rules/style.md"))).toEqual([
+      "removed .claude/rules/style.md",
+      "removed packages/lib/trueup.config.ts",
+    ]);
+  });
+});
+
+describe("a project inside another one", () => {
+  it("[shell-changes/user-told] is not opened by an exception of the outer one", async () => {
+    put("trueup.config.ts", sparing(["tools/**"]));
+    put("tools/trueup.config.ts", "export default {};\n");
+    const inner = inProject("tools");
+    const session = guardFor(inner, inner);
+
+    await session(payloadOf("PreToolUse"));
+    running("rm tools/trueup.config.ts");
+    const { output } = await session(payloadOf("PostToolUse"));
+
+    expect(linesOf(JSON.parse(output))).toEqual(["removed trueup.config.ts"]);
+  });
 });
 
 describe("a command the guard did not see the end of", () => {
@@ -252,6 +286,7 @@ describe("a command the guard did not see the end of", () => {
     const { watched, states, unseen } = JSON.parse(textOf(join(HOME, "tmp", name)));
     const { settings, ...older } = watched;
     for (const path of settings) delete states[path];
+    older.roots = [{ root: PROJECT, members: ["packages/*"], protect: ["CLAUDE.md", ".claude/rules/**"] }];
     wrote(HOME, join("tmp", name), JSON.stringify({ watched: older, states, unseen }));
     running("rm CLAUDE.md");
 

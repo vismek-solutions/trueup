@@ -120,7 +120,7 @@ const REVIEW: Shape = {
 
 const PROTECT: Shape = {
   named: "the protect setting",
-  keys: { paths: true, decision: true } satisfies Record<keyof ProtectionRule, true>,
+  keys: { paths: true, except: true, decision: true } satisfies Record<keyof ProtectionRule, true>,
 };
 
 const MEMBER_SETTINGS: Readonly<Record<string, Shape>> = { zones: ZONE, boundaries: BOUNDARY, seams: SEAM, isolate: ISOLATION };

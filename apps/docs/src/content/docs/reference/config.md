@@ -58,7 +58,7 @@ Only the zones are required. Everything under them is optional, and a config wit
 | `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. |
 | `externals` | `string[]` | none | [Specifiers your build tool supplies](/concepts/boundaries/#imports-your-build-tool-supplies). |
 | `ignoreDirectories` | `string[]` | `.git node_modules dist build out coverage .next .turbo .trueup-cache` | Directory basenames never walked into. Replaces the list. The package exports the defaults as `IGNORED_DIRECTORIES`, so `[...IGNORED_DIRECTORIES, "generated"]` adds one name and keeps the rest. A git worktree inside the project is passed over whatever its name, and a submodule is read. |
-| `protect` | `string[]` or `{ paths?, decision? }` | every rulebook, the baseline and the hook settings, always | [Extra paths an agent may not edit](/agents/guard/#the-rulebook-goes-through-you). |
+| `protect` | `string[]` or `{ paths?, except?, decision? }` | every rulebook, the baseline and the hook settings | [Extra paths an agent may not edit](/agents/guard/#the-rulebook-goes-through-you), and [the files opened to it](/agents/guard/#opening-single-files). |
 | `deferAtWrite` | `string[]` | none | [Claims the guard lets through at write time](/agents/guard/#claims-that-can-wait-for-the-full-check). The full check still reports them. |
 | `maxFilesPerDirectory` | `number` | off | [Directory size limit](/checks/placement/#directory-size). |
 | `duplication` | `number` | off | [Shortest declaration worth reporting](/checks/duplication/), in characters. |
@@ -201,9 +201,12 @@ Protection names paths an agent may not edit, an agent being a coding assistant 
 ```ts
 protect: ["CLAUDE.md"]
 protect: { paths: ["CLAUDE.md"], decision: "deny" }
+protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
 ```
 
 The root config, every member config, the baseline and the hook settings are covered with no configuration at all. The baseline is the recorded list of problems you have agreed to live with for now. The hook settings are the files in .claude that [start the guard](/agents/guard/#setting-up-the-hook).
+
+A file under `except` is open to agents in every mode, also one of those that need no configuration. Every run prints a notice line naming the exceptions. [When to make one](/agents/guard/#opening-single-files).
 
 The decision is ask, deny or allow. It defaults to a permission prompt, and is turned into a refusal automatically wherever no person would see that prompt.
 

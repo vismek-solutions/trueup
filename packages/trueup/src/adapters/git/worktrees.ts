@@ -19,7 +19,7 @@ const realPathOf = (path: string): string => {
   }
 };
 
-const within = (directory: string, path: string): boolean =>
+export const within = (directory: string, path: string): boolean =>
   path === directory || path.startsWith(`${directory}${sep}`);
 
 const worktreesOf = (root: string): string[] => {

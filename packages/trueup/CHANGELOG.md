@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- `protect` takes exceptions under `except`, so you can open single files to an agent. The only way used to be the decision allow, which opens the rulebooks and the baseline as well. Each report names the files you opened, and so does the context an agent reads at the start of a session.
+
 ### Changed
 
-- The guard protects the hook settings of Claude Code without being told, at the root and in each package. An agent could remove the guard's own entry from .claude/settings.json, or stop every hook with one line in .claude/settings.local.json, unless `protect` named the files. After the update an agent asks you before it edits either file. In a mode that asks nobody, the edit is refused.
+- The guard protects the hook settings of Claude Code without being told, at the root and in each package. An agent could remove the guard's own entry from .claude/settings.json, or stop every hook with one line in .claude/settings.local.json, unless `protect` named the files. After the update an agent asks you before it edits either file. In a mode that asks nobody, the edit is refused. Name the files under `except` to keep them open.
 
 ## 0.15.0
 

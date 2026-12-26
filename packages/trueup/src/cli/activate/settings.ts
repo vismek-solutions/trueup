@@ -1,5 +1,5 @@
 import type { ResolvedConfig } from "../../config/model.ts";
-import { pathsIn, rulebookGuarded } from "../../guard/protected.ts";
+import { exceptionsIn, pathsIn } from "../../guard/protected.ts";
 import { plural } from "../render.ts";
 import { items, tagged } from "../tags.ts";
 
@@ -52,7 +52,13 @@ const proseSaid = (text: Prose | undefined): Body | undefined => {
   return held.length === 0 ? undefined : [...tagged("reads", items(read)), ...tagged("holds", items(held))];
 };
 
-export const settingLines = (config: ResolvedConfig, read: number): readonly string[] => {
+export interface InForce {
+  readonly config: ResolvedConfig;
+  readonly read: number;
+  readonly unguarded: boolean;
+}
+
+export const settingLines = ({ config, read, unguarded }: InForce): readonly string[] => {
   const values: readonly (readonly [string, Body | undefined])[] = [
     ["files-read", String(read)],
     ["members", itemsOf(config.members)],
@@ -72,11 +78,12 @@ export const settingLines = (config: ResolvedConfig, read: number): readonly str
     ["prose", proseSaid(config.text)],
     [
       "rulebook",
-      rulebookGuarded(config.protect)
-        ? "guarded, so an edit to it is ruled on"
-        : "unguarded, so an agent may edit it and switch off any check it fails",
+      unguarded
+        ? "unguarded, so an agent may edit it and switch off any check it fails"
+        : "guarded, so an edit to it is ruled on",
     ],
     ["also-protected", itemsOf(pathsIn(config.protect))],
+    ["open-to-agents", itemsOf(exceptionsIn(config.protect))],
     ["deferred-at-write", itemsOf(config.deferAtWrite)],
     ["also-runs", itemsOf(config.runners?.map((runner) => runner.name))],
     ["custom-rules", itemsOf(config.rules.map((rule) => rule.name))],

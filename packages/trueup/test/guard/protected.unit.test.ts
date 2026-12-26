@@ -60,6 +60,21 @@ describe("deciding whether a file is the agent's to change", () => {
     }
   });
 
+  it("opens the files the project makes an exception for in every mode, and no other", () => {
+    const except = ["trueup.config.ts", "docs/drafts/**"];
+
+    for (const mode of ["default", "acceptEdits"]) {
+      for (const decision of ["ask", "deny"] as const) {
+        const spared: Protection = { paths: ["docs/**"], except, decision };
+
+        expect(decide("trueup.config.ts", spared, mode).verdict, "held without being listed").toBe("allow");
+        expect(decide("docs/drafts/one.md", spared, mode).verdict, "listed under paths").toBe("allow");
+        expect(decide("docs/plan.md", spared, mode).verdict).not.toBe("allow");
+        expect(decide(".trueup-baseline.json", spared, mode).verdict).not.toBe("allow");
+      }
+    }
+  });
+
   it("says nothing when it allows, since a hook that speaks on every write is noise", () => {
     expect(decide("trueup.config.ts", { decision: "allow" }).reasons).toEqual([]);
   });
