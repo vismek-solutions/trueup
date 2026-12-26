@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { extname, join } from "node:path";
 import type {
@@ -9,12 +9,11 @@ import type {
   SourceFacts,
 } from "../../ports/module-record.ts";
 import type { Span } from "../../ports/span.ts";
-import { commentsOf } from "../text/comments.ts";
+import { commentsOf } from "./comments.ts";
 import { parseEach } from "./oxc-parse.ts";
 
 export const CACHE_DIRECTORY = ".trueup-cache";
 const STORE = "facts.json";
-const READERS = ["./oxc-parse", "./facts-cache", "../text/comments"];
 
 interface Entry {
   readonly hash: string;
@@ -34,8 +33,8 @@ const parserIdentity = (): string => {
   const hash = createHash("sha1");
   const { version } = createRequire(import.meta.url)("oxc-parser/package.json") as { version: string };
   hash.update(version);
-  for (const reader of READERS) {
-    hash.update(readFileSync(new URL(`${reader}${extname(import.meta.filename)}`, import.meta.url)));
+  for (const name of readdirSync(import.meta.dirname).sort()) {
+    if (extname(name) === extname(import.meta.filename)) hash.update(readFileSync(join(import.meta.dirname, name)));
   }
 
   return hash.digest("base64");

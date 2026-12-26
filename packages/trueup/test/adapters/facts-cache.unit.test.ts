@@ -1,10 +1,12 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CACHE_DIRECTORY, cachedParse } from "../../src/adapters/parse/facts-cache.ts";
 import { parseEach } from "../../src/adapters/parse/oxc-parse.ts";
+import { analyze } from "../../src/main.ts";
 
 const SOURCE = [
   "// the greeting a player sees",
@@ -56,5 +58,15 @@ describe("parsing through the store", () => {
     );
 
     expect(cachedParse(root)(new Map([[path, SOURCE]])).get(path)).toEqual(freshly(path, SOURCE));
+  });
+
+  it("is read by code of its own directory alone, the only code whose change empties the store", () => {
+    const parsing = fileURLToPath(new URL("../../src/adapters/parse", import.meta.url));
+    const reached = analyze({ roots: [join(parsing, "../..")] })
+      .edges.filter(({ from, kind, specifier }) => dirname(from) === parsing && kind === "value" && specifier.startsWith("."))
+      .map(({ via }) => via)
+      .filter((via) => dirname(via) !== parsing);
+
+    expect([...new Set(reached)].map((path) => relative(parsing, path))).toEqual(["../../ports/module-record.ts"]);
   });
 });

@@ -6,7 +6,7 @@ import type {
   ParseSource,
   ParseSources,
 } from "../../ports/module-record.ts";
-import { commentsOf } from "../text/comments.ts";
+import { commentsOf } from "./comments.ts";
 import { recordOf } from "./oxc-record.ts";
 
 interface AstNode {
