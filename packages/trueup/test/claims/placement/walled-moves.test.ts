@@ -68,12 +68,15 @@ describe("a shared zone that only one file reads so far", () => {
   const QUERY = `src/data/orders.ts declares ordersOf, ${misplaced}`;
   const CLIENT = "src/client/run.ts declares run, used only by src/data/orders.ts";
 
-  const reported = async (walls: readonly BoundaryRule[], more: { shared?: boolean; search?: string } = {}) => {
-    const { shared = true, search } = more;
+  const reported = async (
+    walls: readonly BoundaryRule[],
+    more: { shared?: boolean; files?: Readonly<Record<string, string>> } = {},
+  ) => {
+    const { shared = true, files = {} } = more;
     const report = await check({
       root: ROOT,
       colocation: true,
-      overlay: search === undefined ? undefined : new Map([[join(ROOT, "src/data/search.ts"), search]]),
+      overlay: new Map(Object.entries(files).map(([path, text]) => [join(ROOT, path), text])),
       boundaries: walls,
       zones: [
         { name: "spec", patterns: ["src/spec/**"], role: "tests" },
@@ -99,12 +102,24 @@ describe("a shared zone that only one file reads so far", () => {
     expect(await reported([WALL], { shared: false })).toEqual([CLIENT]);
   });
 
-  it("is judged value by value once a second file reads anything from it", async () => {
-    const search = `import { escaped } from "../client/run.ts";\nexport const searched = (text: string) => escaped(text);\n`;
+  it("is judged value by value once a second file reads a value from it", async () => {
+    const files = {
+      "src/data/search.ts": `import { escaped } from "../client/run.ts";\nexport const searched = (text: string) => escaped(text);\n`,
+    };
 
-    expect(await reported([WALL], { search })).toEqual([
+    expect(await reported([WALL], { files })).toEqual([
       CLIENT,
       "src/client/run.ts declares escaped, used only by src/data/search.ts",
     ]);
+  });
+
+  it("keeps its values while a second file reads only a type built from one of them", async () => {
+    const files = {
+      "src/client/run.ts": `export const run = (sql: string): string[] => [sql];\nexport const limit = { rows: 20 };\nexport type Limit = typeof limit;\n`,
+      "src/data/orders.ts": `import { limit, run } from "../client/run.ts";\nexport const ordersOf = (user: string) => run(user).slice(0, limit.rows);\n`,
+      "src/data/search.ts": `import type { Limit } from "../client/run.ts";\nexport const searched = (text: string, { rows }: Limit) => text.slice(0, rows);\n`,
+    };
+
+    expect(await reported([WALL], { files })).toEqual([]);
   });
 });

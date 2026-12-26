@@ -13,6 +13,7 @@ export interface SymbolReach {
   readonly symbol: string;
   readonly zones: Set<string>;
   readonly files: Set<string>;
+  readonly valueReaders: Set<string>;
   readonly through: Map<string, Set<string>>;
 }
 
@@ -45,11 +46,13 @@ const gather = (imports: readonly ResolvedImport[], keepSameZone: boolean): Symb
         symbol: edge.symbol,
         zones: new Set([edge.fromZone]),
         files: new Set([edge.from]),
+        valueReaders: new Set([edge.from]),
         through: new Map([[edge.symbol, new Set([edge.from])]]),
       });
     } else {
       found.zones.add(edge.fromZone);
       found.files.add(edge.from);
+      found.valueReaders.add(edge.from);
       alsoRead(found, edge.symbol, edge.from);
     }
   }

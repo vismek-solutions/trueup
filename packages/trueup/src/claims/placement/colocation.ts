@@ -20,20 +20,28 @@ interface Counting {
 interface Counted {
   readonly reach: SymbolReach;
   readonly units: ReadonlySet<string>;
+  readonly valueUnits: ReadonlySet<string>;
 }
 
 const countedIn = (project: Project, { roles, unitOf }: Counting): readonly Counted[] =>
-  acrossZones(project).map((reach) => {
-    const files = [...reach.files].filter((file) => !roles.has(project.zoneOf(file) ?? ""));
-    return { reach, units: new Set(files.map((file) => unitOf(reach.declaredIn, file))) };
-  });
+  acrossZones(project)
+    .map((reach) => {
+      const unitsOf = (files: ReadonlySet<string>): ReadonlySet<string> =>
+        new Set(
+          [...files]
+            .filter((file) => !roles.has(project.zoneOf(file) ?? ""))
+            .map((file) => unitOf(reach.declaredIn, file)),
+        );
+      return { reach, units: unitsOf(reach.files), valueUnits: unitsOf(reach.valueReaders) };
+    })
+    .filter(({ valueUnits }) => valueUnits.size > 0);
 
 const zonesReadByOne = (counted: readonly Counted[]): ReadonlySet<string> => {
   const readers = new Map<string, Set<string>>();
 
-  for (const { reach, units } of counted) {
+  for (const { reach, valueUnits } of counted) {
     const known = readers.get(reach.declaredZone) ?? new Set<string>();
-    for (const unit of units) known.add(unit);
+    for (const unit of valueUnits) known.add(unit);
     readers.set(reach.declaredZone, known);
   }
 

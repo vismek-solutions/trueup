@@ -81,7 +81,9 @@ export type Currency = z.infer<typeof currencySchema>;
 
 The server parses its input with currencySchema, and the web only ever names Currency. Counting that type import is what keeps the check from calling the server the schema's only customer and asking you to move a file the web depends on. Currency cannot be declared anywhere currencySchema is not, so the web pins the schema where it sits.
 
-This is worth a moment, because it looks like the same evidence being trusted in one place and not the other. What makes a type edge unsafe is that it undercounts, and a count that is too low is what produces a wrong finding here. Evidence that adds a reader can only ever silence one.
+This is worth a moment, because it looks like the same evidence being trusted in one place and not the other. What makes a type edge unsafe is that it undercounts, and a count that is too low is what produces a wrong finding here. So a reader known only through a type can silence a finding and never raise one.
+
+Say your composition root is the only file that imports currencySchema, and the web names Currency. The root has a role and does not count, which leaves the web as the only reader. Nothing is reported, because the web never imports the value itself.
 
 A reader counted that way never writes the name, so the number can look wrong to anyone who searches for it. When the count holds one, the finding lists what each reader imports:
 
@@ -228,7 +230,7 @@ What to know before you rely on it:
 - **Everything that moves along counts.** The check follows the imports of the value, and those of the private code it uses in its own file.
 - **A driver from npm has no zone.** A query that imports the driver directly is still reported. Put the driver behind a client file of your own.
 - **The client zone has to be shared.** The check then counts the files that use the client. Without the mark it counts zones, and the data zone is the only one that ever uses it.
-- **The first query needs nothing extra.** While a single file reads the client zone, the check reports nothing in that zone. One reader says too little about where the client belongs, and your boundary already says it.
+- **The first query needs nothing extra.** While a single file imports values from the client zone, the check reports nothing in that zone. One reader says too little about where the client belongs, and your boundary already says it. A file that takes only a type from the zone is not a second reader.
 - **Table definitions fit better in the data zone.** From the second query file on, each value in the client zone is judged by itself again. A table that only one query file uses would then be reported.
 - **Rules between packages do not count.** Neither does any other boundary [anchored on the imported module](/concepts/boundaries/#two-options-on-a-boundary).
 

@@ -205,6 +205,10 @@ describe("a value a foreign zone reads only through the type built from it", () 
     expect((await messagesFor(CLAIM)).join()).not.toContain("shapeTheWebNames");
   });
 
+  it("never makes that zone the only consumer of a value that only a zone with a role imports", async () => {
+    expect((await messagesFor(CLAIM)).join()).not.toContain("forTheApi");
+  });
+
   it("still reports a sibling that type does not name, so the count reaches only what it is built from", async () => {
     expect(await messagesFor(CLAIM)).toContain(
       "declares shapeOnlyServerUses, used only by src/server/handler.ts",

@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- Importing a type no longer makes the colocation check report the value that the type is built from. It did when only a zone with a role imported that value, such as the wiring that opens a database. The report then named the reader of the type as the only consumer, and asked you to move code that was in the right place. A baseline that holds such a finding has to be recorded again.
 - A re-export and an import that only runs a file are judged like any other import. A file could pass on names from a forbidden zone, or run a file there, and every boundary and isolate rule said ok. The check for zones in a cycle, the import checks and `explain --ungoverned` missed them too. A project that holds such a line fails its check after the update. The number of edges in the first line of a report goes up as well.
 - Two more ways to name a module are read. One is a type that names its module right where it is used. The other is an import that gives a name to a `require` call. Neither made an edge, so a file could reach a forbidden zone that way and every rule said ok. The checks that ask who uses a name count both as a use.
 - A runner with `write` on no longer ends the check in a stack trace when its tool names a path that cannot be read. Biome does that for a path in `paths` that does not exist. The report now shows what the tool said, as it does with `write` off.
