@@ -198,23 +198,4 @@ What trueup learns from a file is kept between runs, so a file is parsed again o
 
 ## Working on trueup itself
 
-```
-packages/trueup    the checker, the CLI, and the write-time guard
-packages/intents   the intents command and its Vitest reporter
-apps/docs          the documentation site
-trueup.config.ts   what this repo asserts about itself
-```
-
-trueup checks its own shape, so the first thing to run on a clone is the tool:
-
-```sh
-pnpm install
-pnpm run check
-```
-
-The guides are readable from the repo the same way they are from the package:
-
-```sh
-pnpm run docs
-pnpm run docs concepts/zones
-```
+Bug reports, fixes and clearer guides are welcome. [CONTRIBUTING](https://github.com/vismek-solutions/trueup/blob/main/CONTRIBUTING.md) takes you from a fresh clone to a pull request, and says what an agent has to know.
