@@ -19,6 +19,9 @@ export const stringOf = (value: unknown): string | null => (typeof value === "st
 
 export const numberOf = (value: unknown): number | null => (typeof value === "number" ? value : null);
 
+export const explainedBy = (program: readonly string[], rule: string): string =>
+  `Run \`${[...program, "explain", rule].join(" ")}\` to read about the rule.`;
+
 export const absoluteIn = (root: string, path: string | null): string | null => {
   if (path === null) return null;
   return isAbsolute(path) ? path : join(root, path);

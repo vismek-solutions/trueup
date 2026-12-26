@@ -7,6 +7,10 @@ export interface RunnerFinding {
   readonly start: number | null;
   readonly severity: Severity;
   readonly group?: string | undefined;
+  /** What the tool says to do about this one finding. */
+  readonly hint?: string | undefined;
+  /** How to read what the tool says about the rule behind it. */
+  readonly explained?: string | undefined;
 }
 
 export type RunnerOutcome =

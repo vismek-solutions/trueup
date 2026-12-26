@@ -41,10 +41,17 @@ oxlint/eslint/no-unused-vars                2 warnings
     src/api/money.ts:1:7  Variable 'CURRENCY' is declared but never used. Unused variables should start with a '_'.
     src/api/money.ts:4:9  Variable 'rate' is declared but never used. Unused variables should start with a '_'.
     ────────
-    Reported by oxlint, not by these rules. Consult oxlint for what it means.
+    Reported by oxlint, not by these rules.
+
+    Do this:
+    - Consider removing this declaration.
+    - Read about the rule at https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-unused-vars.html
+
 
 12 claims · 0 errors · 2 warnings
 ```
+
+The steps under a finding come from the tool that reported it. oxlint sends a hint and a page for the rule. For biome and fallow you get the command that explains the rule. eslint's report holds neither, so there the line tells you to consult eslint.
 
 Each tool runs with your project root as its working directory, and keeps its own severities. A rule you set to warn stays a warning here.
 

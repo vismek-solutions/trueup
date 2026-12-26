@@ -1,12 +1,13 @@
 import type { RunnerFinding } from "../ports/runner.ts";
 import type { Severity } from "../ports/severity.ts";
 import type { OffsetOf } from "./source-offset.ts";
-import { absoluteIn, numberOf, stringOf } from "./tool-output.ts";
+import { absoluteIn, explainedBy, numberOf, stringOf } from "./tool-output.ts";
 
 export interface FindingInput {
   readonly root: string;
   readonly offsetOf: OffsetOf;
   readonly severity: Severity | undefined;
+  readonly command: readonly string[];
 }
 
 interface RawInstance {
@@ -51,6 +52,7 @@ const cloneFindings = (group: RawGroup, input: FindingInput): readonly RunnerFin
         start: input.offsetOf(path, line, numberOf(instance.start_col) ?? 0),
         severity: input.severity ?? "error",
         group: fingerprint,
+        explained: explainedBy(input.command, "code-duplication"),
       },
     ];
   });

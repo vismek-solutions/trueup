@@ -11,6 +11,7 @@
 - The advice for an export only tests use says where a test helper goes when your tests stand beside the code. `trueup init` gives the tests zone patterns for test files alone, so a helper you added later had no place in it.
 - `trueup docs` prints what the compact reading of the guide shows, and lists the closed sections under it by name. Each name prints its section. A page came out whole, so an agent read thousands of words to find one answer. The name of a claim now prints the section that explains it, and a word from the text lists the sections that hold it.
 - `trueup intents` refuses a name of more than 100 characters in an intent file, and a goal or a promise of more than 1,000. There was no limit, and a promise should stay one readable sentence. If your project has a longer one, shorten it when you update, because the command ends with an error until then. `trueup intents compare` still shows the long sentence beside the new one, so the person who decides can read both.
+- A finding of oxlint, biome or fallow says what to do next. oxlint's own hint and the page of the rule stand under it, and for the other two the command that explains the rule. The report only named the tool before, so you had to look up the rule yourself. A finding of eslint still names the tool alone, because eslint's report holds neither.
 
 ### Fixed
 

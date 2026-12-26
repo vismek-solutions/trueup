@@ -2,7 +2,7 @@ import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import type { Severity } from "../ports/severity.ts";
 import { clonesIn, type FindingInput } from "./fallow-clones.ts";
 import { createOffsetReader } from "./source-offset.ts";
-import { absoluteIn, numberOf, objectOf, stringOf } from "./tool-output.ts";
+import { absoluteIn, explainedBy, numberOf, objectOf, stringOf } from "./tool-output.ts";
 import { jsonRunner, readToolJson } from "./tool-process.ts";
 
 const FALLOW_CHECK_SCHEMAS: ReadonlySet<unknown> = new Set([9, 10, 11, 12, 13]);
@@ -164,8 +164,9 @@ const readPayload = (report: Record<string, unknown>): Payload => {
 const findingOf = (
   category: string,
   raw: RawFinding,
-  { root, offsetOf, severity }: FindingInput,
+  { root, offsetOf, severity, command }: FindingInput,
 ): RunnerFinding => {
+  const rule = FALLOW_CATEGORY_RULES[category];
   const [site = {}, ...elsewhere] = sitesOf(raw);
   const path = absoluteIn(root, stringOf(site.path));
   const line = numberOf(site.line);
@@ -177,6 +178,7 @@ const findingOf = (
     file: path,
     start: path === null || line === null ? null : offsetOf(path, line, column),
     severity: severity ?? severityOf(raw.effective_severity),
+    ...(rule === undefined ? {} : { explained: explainedBy(command, rule) }),
   };
 };
 
@@ -225,7 +227,7 @@ export function fallowRunner(options: FallowRunnerOptions = {}): Runner {
         };
       }
 
-      const input: FindingInput = { root, offsetOf: createOffsetReader(root), severity };
+      const input: FindingInput = { root, offsetOf: createOffsetReader(root), severity, command };
       const found: RunnerFinding[] = [];
       for (const category of categories) {
         const entries = findingsIn(payload.check, category, input);

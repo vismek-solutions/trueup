@@ -79,7 +79,11 @@ const diagnostic = (code, message, extra) => ({
 emit({
   diagnostics: [
     diagnostic("eslint(max-params)", "Arrow function has too many parameters (5). Maximum allowed is 3."),
-    diagnostic("typescript(no-explicit-any)", "Unexpected any.", { severity: "warning" }),
+    diagnostic("typescript(no-explicit-any)", "Unexpected any.", {
+      severity: "warning",
+      help: "Name the type,\n  or use unknown.",
+      url: "https://oxc.rs/docs/guide/usage/linter/rules/typescript/no-explicit-any.html",
+    }),
     diagnostic("oxc/bad-shape", "A code with no scope parentheses."),
   ],
   number_of_files: 2,
