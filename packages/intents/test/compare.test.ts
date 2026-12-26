@@ -74,6 +74,20 @@ Differences from ${project.git("rev-parse", "--short=7", "HEAD")}: 1.
 Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.`);
   });
 
+  it("[kept-promises/both-shown] prints a sentence that was too long before, once it is shorter", () => {
+    const long = "The prices are added up, one after the other. ".repeat(22).trim();
+    changing(INTENT, "The prices are added up.", long);
+    isError(`error  ${INTENT}\n       claim "clean": "says" has 1011 characters`);
+
+    commit();
+    project.write(INTENT, PROMISES);
+    isError(`error  [sample/clean]
+       this claim says something else
+       was: ${long}
+       now: The prices are added up.
+`);
+  });
+
   it("[kept-promises/removed] is an error when a claim, its intent or its whole file is gone", () => {
     const gone = "       this claim is gone\n       was: The total is easy to find.\n\n";
 

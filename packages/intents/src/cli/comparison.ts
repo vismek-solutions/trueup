@@ -24,6 +24,7 @@ export const compareWith = (cwd: string, since: string): Comparison => {
   const now = promisesIn(textsIn(root, holdsPromises));
   const problems = [
     ...problemsIn(now),
+    ...now.overlong,
     ...problemsIn(before).map((problem) => ({ ...problem, file: `${commit}:${problem.file}` })),
   ];
   if (problems.length > 0) return { kind: "refused", problems };
