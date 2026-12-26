@@ -3,7 +3,7 @@ title: Boundaries
 description: A boundary says which zones a zone may reach, anchored on the file where a name is really written.
 claims:
   - every-import-respects-its-zone-boundary
-  - no-zones-form-a-cycle
+  - no-zones-form-a-cycle#zones-that-depend-on-each-other
 ---
 
 A boundary is a note saying which [zones](/concepts/zones/) a zone is allowed to reach.

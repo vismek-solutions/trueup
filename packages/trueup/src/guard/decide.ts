@@ -88,5 +88,5 @@ export function decideOnProposal({
   });
   if (reasons.length > 0) return { verdict: "deny", reasons };
 
-  return allowanceTelling(judged.filter(isMoving).flatMap((claim) => errorsAt(claim, path)));
+  return allowanceTelling(judged.flatMap((claim) => errorsAt(claim, path)));
 }

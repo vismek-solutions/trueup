@@ -5,7 +5,15 @@ import { runDocs } from "../../../src/cli/docs/run.ts";
 
 const GUIDES = fileURLToPath(new URL("../../../../../apps/docs/src/content/docs", import.meta.url));
 
-const claimsDeclared = (): readonly string[] => allPages(GUIDES).flatMap((page) => page.claims);
+const claimsDeclared = (): readonly string[] =>
+  allPages(GUIDES).flatMap((page) => page.claims.map((claim) => claim.name));
+
+const LINK = /\]\((\/[^)\s]+|#[^)\s]+)\)/g;
+
+const linksIn = ({ key, sections }: ReturnType<typeof allPages>[number]): readonly string[] =>
+  sections
+    .flatMap(({ text }) => [...text.matchAll(LINK)].map(([, link = ""]) => link))
+    .map((link) => (link.startsWith("#") ? `${key}${link}` : link));
 
 const capture = (argv: readonly string[]): { code: number; output: string } => {
   let output = "";
@@ -38,20 +46,37 @@ describe("the docs command", () => {
     expect(unprinted.map((page) => page.key)).toEqual([]);
   });
 
-  it("prints the page that explains a claim, rather than every page that mentions it", () => {
+  it("prints the section that explains a claim, and names the page and its closed sections", () => {
     const { code, output } = capture(["no-file-serves-two-readerships"]);
 
     expect(code).toBe(0);
-    expect(output).toContain("# Placement");
-    expect(output).not.toContain("checks/index");
+    expect(output).toMatch(/^# Placement\n\n## One file answering to two audiences\n/);
+    expect(output).not.toContain("## Directory size");
+    expect(output).toMatch(
+      /\n\nThere is more on this page. trueup docs <topic> prints each of these:\n\n( {2}checks\/placement#\S+\n)+ {2}checks\/placement\n$/,
+    );
   });
 
-  it("lists the candidates when a term appears on more than one page", () => {
+  it("names only the page after a section that has nothing closed", () => {
+    expect(capture(["fallow#running-both"]).output).toMatch(
+      /upward\.\n\nThere is more[^\n]+\n\n {2}integrations\/fallow\n$/,
+    );
+  });
+
+  it("lists the sections when a term appears in more than one", () => {
     const { code, output } = capture(["tsconfig"]);
 
     expect(code).toBe(0);
-    expect(output).toContain("concepts/boundaries");
-    expect(output).toContain("start/getting-started");
+    expect(output).toMatch(/^tsconfig appears in \d+ places, so name one of them:\n\n/);
+    expect(output).toContain("  concepts/boundaries#imports-your-build-tool-supplies\n");
+    expect(output).toContain("  start/getting-started#if-you-use-path-aliases-or-import-stylesheets\n");
+  });
+
+  it("prints one place for every link a guide holds, since a reader copies them", () => {
+    const links = allPages(GUIDES).flatMap(linksIn);
+
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.filter((link) => !capture([link]).output.startsWith("# "))).toEqual([]);
   });
 
   it("falls back to the list when nothing covers the term", () => {
@@ -70,10 +95,12 @@ describe("the docs command", () => {
     expect(twice).toEqual([]);
   });
 
-  it("prints a page for every claim a guide says it explains", () => {
-    const unresolved = claimsDeclared().filter((claim) => !capture([claim]).output.startsWith("# "));
+  it("finds the section every claim names", () => {
+    const lost = allPages(GUIDES).flatMap(({ claims, sections }) =>
+      claims.filter(({ anchor }) => !sections.some((section) => section.anchor === anchor)),
+    );
 
-    expect(unresolved).toEqual([]);
+    expect(lost).toEqual([]);
   });
 
   it("refuses a second argument rather than ignoring it", () => {

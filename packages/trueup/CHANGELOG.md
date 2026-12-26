@@ -9,6 +9,7 @@
 - What an agent reads at the start of a session says that your linters run in the full check only. It listed them without a word about that, so an agent took an edit that went through for one your linter had seen.
 - `explain` lists your custom rules under `custom-rules`, the name they have at the start of a session. They stood under `also-runs`, which holds your linters there.
 - The advice for an export only tests use says where a test helper goes when your tests stand beside the code. `trueup init` gives the tests zone patterns for test files alone, so a helper you added later had no place in it.
+- `trueup docs` prints what the compact reading of the guide shows, and lists the closed sections under it by name. Each name prints its section. A page came out whole, so an agent read thousands of words to find one answer. The name of a claim now prints the section that explains it, and a word from the text lists the sections that hold it.
 
 ### Fixed
 

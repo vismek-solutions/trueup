@@ -2,8 +2,8 @@
 title: Monorepos
 description: The root config names your packages, and each package names its own zones and what it may reach.
 claims:
-  - every-api-zone-is-exported
-  - every-grant-has-a-dependency
+  - every-api-zone-is-exported#the-door-is-written-down-twice
+  - every-grant-has-a-dependency#a-grant-with-no-dependency
 ---
 
 In a monorepo the root config only names your packages. Each package then names its own [zones](/concepts/zones/) and what it may reach, in a file beside its own code.

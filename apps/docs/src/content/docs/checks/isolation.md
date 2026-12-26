@@ -3,7 +3,7 @@ title: Sibling directories
 description: One rule keeps a row of look-alike directories from reaching into each other.
 claims:
   - no-sibling-directory-reaches-another
-  - no-file-sits-loose-beside-a-group
+  - no-file-sits-loose-beside-a-group#files-that-sit-beside-the-group
 ---
 
 Picture a directory for each route in your app: src/routes/catalog, src/routes/checkout, src/routes/account. None of them should know about any other.

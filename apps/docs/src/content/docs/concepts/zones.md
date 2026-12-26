@@ -2,9 +2,9 @@
 title: Zones
 description: A zone is a name you give to a group of files, and every other rule is written in those names.
 claims:
-  - every-file-belongs-to-a-zone
-  - every-zone-has-a-file
-  - every-zone-pattern-matches-a-file
+  - every-file-belongs-to-a-zone#every-file-must-land-somewhere
+  - every-zone-has-a-file#every-file-must-land-somewhere
+  - every-zone-pattern-matches-a-file#every-file-must-land-somewhere
 ---
 
 A zone is a name you give to a group of files. You choose the files by where they sit, and you choose the name yourself. Every other rule on this site is written in those names.

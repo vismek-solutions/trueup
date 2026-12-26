@@ -40,8 +40,11 @@ const landing = async (path: string, content: string): Promise<void> => {
 };
 
 describe("a declaration on its way from one file to another", () => {
-  it("lets the new file through and tells the agent alone which copy has to go next", async () => {
-    const { output } = await proposing("src/shared.ts", COPIED);
+  it("lets the new file through and tells the agent alone which copies have to go next", async () => {
+    const both = `${COPIED}export const longest = (parts: readonly string[]): number => Math.max(...parts.map(({ length }) => length));\n`;
+    writeFileSync(join(PROJECT, "src/one.ts"), both);
+
+    const { output } = await proposing("src/shared.ts", both);
 
     expect(JSON.parse(output)).toEqual({
       hookSpecificOutput: {
@@ -49,6 +52,7 @@ describe("a declaration on its way from one file to another", () => {
         additionalContext: [
           "This new file goes through, but it holds a copy of something that stands in another file.",
           "",
+          "  declares longest, which is written the same way in src/one.ts",
           "  declares label, which is written the same way in src/one.ts",
           "",
           "Do this next:",

@@ -2,12 +2,12 @@
 title: What it checks
 description: The full list of what trueup looks for, and what you set up to turn each one on.
 claims:
-  - the-analysis-reached-files
-  - every-import-resolves
-  - every-imported-name-is-exported
-  - every-imported-name-is-unambiguous
+  - the-analysis-reached-files#why-a-half-blind-run-is-an-error
+  - every-import-resolves#when-an-import-does-not-resolve
+  - every-imported-name-is-exported#imports-are-checked-by-name
+  - every-imported-name-is-unambiguous#imports-are-checked-by-name
   - every-rule-names-a-declared-zone
-  - no-change-outgrows-its-review
+  - no-change-outgrows-its-review#how-big-a-change-can-be-reviewed
 ---
 
 Everything trueup checks is written as a claim. A claim is one sentence the tool believes about your project, and every run either proves it or disproves it.
@@ -75,7 +75,7 @@ Nine claims are always on, and they need nothing from you but zones. The rest wa
 
 ## When a claim fails
 
-The report says under each claim what to do about its findings. For more, follow the link on the claim's name in the table, or print that page in your terminal:
+The report says under each claim what to do about its findings. For more, follow the link on the claim's name in the table, or print what the guide says about it in your terminal:
 
 ```sh
 npx trueup docs no-declaration-is-written-twice
