@@ -21,6 +21,7 @@
 
 ### Fixed
 
+- A refusal of the guard names each finding that was in the file before the edit. Only an import that does not resolve was marked so. For every other finding an agent read that its own edit had broken the rule, and it looked for the cause in the wrong lines.
 - A promise can be written before its code. `trueup intents` ended with an error as long as a path under `covers` matched no file. Now that is an error once a test names one of the claims, so a wrong path still cannot stand behind a pass.
 - An exclamation mark in front of a pattern in a longer `covers` list is an error, and the message says what to write instead. Such a pattern looked like a way to leave a file out, and it took in every other file of the project. Each change anywhere then made the passes of that feature out of date.
 - `trueup intents` no longer stops with a stack trace when a file stands where a folder used to be and the change is not staged yet. It reads the files of that folder as gone.

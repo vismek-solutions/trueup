@@ -65,7 +65,7 @@ To move the declaration into a new file:
 1. Create the shared module. A file that does not exist yet is allowed to hold declarations that still stand elsewhere, because a move looks exactly like a copy until the old one is gone.
 2. In each file that held a copy, replace the declaration with an import of the new module.
 
-A file that already exists takes a different order. It gets no such allowance, so it is refused for as long as a copy stands anywhere else:
+A file that already exists takes a different order. It gets no such allowance, so the guard refuses an edit that leaves a copy in it while another one stands:
 
 1. Delete the declaration from every file that held a copy, leaving any use of it in place.
 2. Add the declaration to the file you chose.

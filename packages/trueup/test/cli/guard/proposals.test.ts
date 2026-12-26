@@ -319,32 +319,33 @@ describe("a project whose sources sit under more than one root", () => {
 
 describe("guarding a file that was already broken", () => {
   const mending = () => join(PROJECT, "src/engine/mending.ts");
+  const STOOD = "already there before this edit: ";
+  const BROKEN = `import { a } from "./gone.js";\n${REACHES_DOMAIN}\nexport const first = a;\n`;
 
-  const startingFrom = (text: string) => {
-    writeFileSync(join(PROJECT, "src/engine/helper.ts"), "export const helper = 1;\n", "utf8");
-    writeFileSync(mending(), text, "utf8");
-  };
-
-  const refusalOf = async (text: string): Promise<string> => {
-    const { output } = await guard(writing(mending(), text));
+  const refusalOf = async (before: string, after: string): Promise<string> => {
+    writeFileSync(mending(), before, "utf8");
+    const { output } = await guard(writing(mending(), after));
     return JSON.parse(output).hookSpecificOutput.permissionDecisionReason;
   };
 
-  it("says an import was unresolved before the edit, so half a repair does not read as the cause", async () => {
-    startingFrom(
-      'import { a } from "./gone.js";\nimport { b } from "./missing.js";\n\nexport const both = [a, b];\n',
-    );
+  it("tells the findings that stood before the edit from the one the edit brings in", async () => {
+    const reason = await refusalOf(BROKEN, `import { typo } from "./typo.js";\n${BROKEN}\nexport const second = typo;\n`);
 
-    const reason = await refusalOf(
-      'import { a } from "./gone.js";\nimport { helper } from "./helper.js";\n\nexport const both = [a, helper];\n',
-    );
+    expect(reason).toContain(`${STOOD}imports ./gone.js, which does not resolve`);
+    expect(reason).toContain(`${STOOD}is engine and may not reach domain`);
+    expect(reason).toContain("imports ./typo.js, which does not resolve");
+    expect(reason).not.toContain(`${STOOD}imports ./typo.js`);
+  });
 
-    expect(reason).toContain("./gone.js, which does not resolve");
-    expect(reason).toContain("already unresolved before this edit");
+  it("judges an edit of a file that could not be read as code before", async () => {
+    const reason = await refusalOf("export const = ;\n", 'export { b } from "./missing.js";\n');
+
+    expect(reason).toContain("./missing.js, which does not resolve");
+    expect(reason).not.toContain(STOOD);
   });
 
   it("says nothing about a prior state once the write has landed, there being no edit to compare", async () => {
-    startingFrom('import { a } from "./gone.js";\n\nexport const both = [a];\n');
+    writeFileSync(mending(), BROKEN, "utf8");
 
     const { output } = await guard({
       hook_event_name: "PostToolUse",
@@ -354,18 +355,7 @@ describe("guarding a file that was already broken", () => {
     const said: string = JSON.parse(output).hookSpecificOutput.additionalContext;
 
     expect(said).toContain("./gone.js, which does not resolve");
-    expect(said).not.toContain("already unresolved before this edit");
-  });
-
-  it("says nothing of the sort about one the edit itself brought in", async () => {
-    startingFrom('import { helper } from "./helper.js";\n\nexport const both = helper;\n');
-
-    const reason = await refusalOf(
-      'import { helper } from "./helper.js";\nimport { typo } from "./typo.js";\n\nexport const both = [helper, typo];\n',
-    );
-
-    expect(reason).toContain("./typo.js, which does not resolve");
-    expect(reason).not.toContain("already unresolved before this edit");
+    expect(said).not.toContain(STOOD);
   });
 });
 

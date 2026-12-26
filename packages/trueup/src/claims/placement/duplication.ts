@@ -9,7 +9,7 @@ Do this:
 - Keep one copy where every caller may reach it, and delete the rest.
 - Copies in different zones: the finding names the zones that may hold the one you keep. If it says none may, declare one.
 - Moving into a new file: write it first, then delete the copies.
-- Moving into an existing file: delete the copies, add it there, then import it. Adding it is refused until the copies are gone.
+- Moving into an existing file: delete the copies, add it there, then import it. An edit made while a second copy stands can be refused.
 
 Not the fix: rewording one copy until it stops matching. Renaming does not close this either, because the name is not compared.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acceptanceOf, applyBaseline, baselineOf } from "../../src/ratchet/apply.ts";
+import { acceptanceOf, applyBaseline, baselineOf, markingWhatStood } from "../../src/ratchet/apply.ts";
 import type { Report } from "../../src/report/model.ts";
 import { error, reportOf } from "../support/sample-report.ts";
 
@@ -54,5 +54,14 @@ describe("two findings wording the same thing in one file", () => {
 
     expect(accepted.added).toHaveLength(1);
     expect(accepted.retired).toEqual([]);
+  });
+
+  it("marks only as many as stood before an edit", () => {
+    const marked = markingWhatStood({ report: sentences(2), before: sentences(1), root: ROOT }, "before: ");
+
+    expect(marked.claims[0]?.findings.map((finding) => finding.message)).toEqual([
+      `before: ${SAME_WORDS}`,
+      SAME_WORDS,
+    ]);
   });
 });

@@ -88,6 +88,17 @@ npx trueup guard < add-price-to-cart.json
 {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"This edit is refused by the project's architecture rules.\n\nevery-import-respects-its-zone-boundary  src/api/cart.ts\n  is api and may not reach domain: priceOf from src/domain/price.ts …"}}
 ```
 
+The guard judges the whole file as it would be after the edit. A finding that was in the file before blocks the edit too, and the refusal says that it is not new:
+
+```
+<claim name="no-declaration-is-written-twice" file="src/api/cart.ts" errors="1">
+<findings>
+* already there before this edit: declares withTax, which is written the same way in src/domain/tax.ts, and a shared copy may live in api
+</findings>
+```
+
+Fix such a finding in the same edit or in one before it.
+
 Anything already in your baseline does not block either. A baseline is the recorded list of problems you have agreed to live with for now. Run the same command on an edit that leaves a recorded finding where it was, and it prints nothing at all.
 
 A recorded finding that comes back under different words does not block either, and that matters for a fix landing in stages. The edit closes part of what a check was saying, the check then says something different about the same file, and the new wording is in no baseline. Refusing it would make the improving edit the one edit you cannot make.
