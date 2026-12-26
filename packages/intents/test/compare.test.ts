@@ -182,7 +182,7 @@ Show each one to the person who decides about the feature, and merge only when t
     expect(compare().exit).toBe(0);
   });
 
-  it("[kept-promises/settings-changed] is an error when a Vitest settings file is changed, added or removed", () => {
+  it("[kept-promises/settings-changed] is an error when a Vitest settings file changes, unless there was no claim yet", () => {
     const isReported = (file: string): void => isError(`error  ${file}\n       the Vitest settings are not the same\n\n`);
 
     for (const file of ["vitest.config.ts", "vite.config.mts", "apps/shop/vitest.unit.config.js"]) {
@@ -191,6 +191,12 @@ Show each one to the person who decides about the feature, and merge only when t
     }
     project.remove("vitest.config.ts");
     isReported("vitest.config.ts");
+
+    project.remove(INTENT);
+    commit();
+    project.write(INTENT, PROMISES);
+    project.write("vitest.config.ts", "export default {};\n");
+    expect(compare()).toMatchObject({ exit: 0, said: expect.not.stringContaining("Vitest settings") });
   });
 
   it("[kept-promises/added] lists new claims and new intents, and does not call them an error", () => {
