@@ -16,6 +16,8 @@ const runWith = (duplication?: number): Promise<Report> =>
     ...(duplication === undefined ? {} : { duplication }),
   });
 
+const guidanceIn = ({ claims }: Report): string => claims.find(({ claim }) => claim === CLAIM)?.guidance ?? "";
+
 describe("finding the same declaration written twice", () => {
   it("says nothing until a size is set", async () => {
     expect((await runWith()).claims.find((claim) => claim.claim === CLAIM)).toBeUndefined();
@@ -95,7 +97,29 @@ describe("finding the same declaration written twice", () => {
   });
 
   it("tells the reader to keep one and delete the rest", async () => {
-    const claim = (await runWith(40)).claims.find((entry) => entry.claim === CLAIM);
-    expect(claim?.guidance).toContain("Keep one");
+    const guidance = guidanceIn(await runWith(40));
+
+    expect(guidance).toContain("Do this:\n- Keep one copy where every caller may reach it, and delete the rest.");
+  });
+
+  it("tells a test to write its expected value out rather than import what it checks", async () => {
+    const copy = 'const fingerprint = (key: string) => createHash("sha256").update(key).digest("hex");\n';
+    const across = async (...files: string[]): Promise<string> =>
+      guidanceIn(
+        await check({
+          root: ROOT,
+          zones: [
+            { name: "app", patterns: ["src/**"] },
+            { name: "tests", patterns: ["test/**"], role: "tests" },
+          ],
+          duplication: 40,
+          overlay: new Map(files.map((file) => [`${ROOT}/${file}`, copy])),
+        }),
+      );
+
+    expect(await across("src/keys.ts", "test/keys.test.ts")).toContain(
+      "Do this:\n- A copy in a test and one in the code: never import it to work out an expected value,",
+    );
+    expect(await across("test/keys.test.ts", "test/door.test.ts")).not.toContain("A copy in a test");
   });
 });

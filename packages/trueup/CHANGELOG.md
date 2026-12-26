@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- The advice for a declaration written twice no longer sends a test to import the code it checks. A test can work out its expected value with a copy of that code. The advice was to keep one copy and import it, and then the test compared the code with itself. Now it says to write the finished value out in the test. The guard says the same when a new file holds such a copy.
 - An import that leads to a file of your project is checked, even when a pattern under `externals` matches it. A wide pattern such as `@*` also matches a path alias of your own. The files behind that alias were left out of every rule, and the report said ok. A project with such a pattern can see new findings after the update.
 
 ## 0.16.0

@@ -3,9 +3,12 @@ import type { Finding } from "../../report/model.ts";
 import { sharedHomes, type BoundaryRule } from "../boundary.ts";
 import type { Claim } from "../model.ts";
 
-const GUIDANCE = `The same declaration is written in more than one file.
+const COPY_IN_A_TEST = `
+- A copy in a test and one in the code: never import it to work out an expected value, because the test would compare the code with itself. Write the finished value out in the test instead, and delete that copy. A copy that only prepares the test may be imported.`;
 
-Do this:
+const guidanceFor = (betweenTestAndCode: boolean): string => `The same declaration is written in more than one file.
+
+Do this:${betweenTestAndCode ? COPY_IN_A_TEST : ""}
 - Keep one copy where every caller may reach it, and delete the rest.
 - Copies in different zones: the finding names the zones that may hold the one you keep. If it says none may, declare one.
 - Copies in two packages where none may: keep the copy in a third package, and name it under \`allow\` in both.
@@ -108,16 +111,27 @@ export interface DuplicationInput {
   readonly boundaries: readonly BoundaryRule[];
 }
 
+const isBetweenTestAndCode = (project: Project, copies: readonly Copy[]): boolean => {
+  const inTests = copies.filter(({ file }) => {
+    const zone = project.zoneOf(file);
+    return zone !== null && project.roleOf(zone) === "tests";
+  });
+
+  return inTests.length > 0 && inTests.length < copies.length;
+};
+
 export function duplicationClaim({ minSize, boundaries }: DuplicationInput): Claim {
   return {
     name: "no-declaration-is-written-twice",
-    check: ({ project }) => ({
-      findings: [...copiesIn(project, minSize)]
-        .sort(([left], [right]) => (left < right ? -1 : 1))
-        .flatMap(([body, copies]) =>
+    check: ({ project }) => {
+      const written = [...copiesIn(project, minSize)].sort(([left], [right]) => (left < right ? -1 : 1));
+
+      return {
+        findings: written.flatMap(([body, copies]) =>
           findingsFor(copies, { project, rules: boundaries, group: body }),
         ),
-      guidance: GUIDANCE,
-    }),
+        guidance: guidanceFor(written.some(([, copies]) => isBetweenTestAndCode(project, copies))),
+      };
+    },
   };
 }

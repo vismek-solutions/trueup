@@ -66,6 +66,14 @@ Keep one copy where every caller may reach it, and delete the rest:
 1. Write the declaration in the shared module and export it.
 2. In each file that held a copy, replace the declaration with an import of that module.
 
+A test that works out its expected value the way the code does is the exception. With an import it would compare the code with itself, and pass whatever the code returns. Write the finished value out in the test instead, and delete the copy:
+
+```ts
+expect(digestOf("a")).toBe("ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb");
+```
+
+A copy that only prepares the test may be imported like any other. The report prints this advice when one copy is in a zone with the `tests` role and another is not.
+
 When the copies sit in more than one [zone](/concepts/zones/), the finding names the zones that may hold the one you keep. When it says that none may, declare a zone every copy may reach. Name it for what it holds, and let it reach nothing itself. A general util zone soon collects everything.
 
 :::caution
@@ -112,6 +120,7 @@ This new file goes through, but it holds a copy of something that stands in anot
 Do this next:
 - If you are moving it, delete the other copy now. Until then, an edit that leaves the copy in this file is refused.
 - If you are not, keep one copy and import it.
+- If a test works out an expected value with it, write that value out in the test instead. Importing it would compare the code with itself.
 ```
 
 **Into a file that already exists**, there is no such allowance. The guard refuses an edit that leaves a copy in it while another one stands, so the order turns around:
