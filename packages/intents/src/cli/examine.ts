@@ -51,7 +51,7 @@ const namedByATest = ({ claims }: JudgedIntent): boolean =>
 export const examine = (cwd: string, resultsPath: string | undefined): Examined => {
   const root = repositoryRoot(cwd);
   const sources = sourcesIn(root);
-  const { intents, terms, namedIn, unexplained, ...written } = promisesIn(textsIn(root, holdsPromises));
+  const { intents, terms, namedIn, unexplained, overlong, ...written } = promisesIn(textsIn(root, holdsPromises));
   const read = readResults(resultsPath === undefined ? undefined : textAt(resultsPath));
   const evidence = {
     results: read.kind === "usable" ? read.results : undefined,
@@ -68,7 +68,7 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
   const invalid = [...absent(sources), ...written.invalid, ...misplaced];
 
   return {
-    invalid: [...invalid, ...unexplained],
+    invalid: [...invalid, ...unexplained, ...overlong],
     untrusted: doubted(read, { intents, invalid }, relative(root, resultsPath ?? root)),
     intents: judged,
     terms,

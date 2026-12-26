@@ -55,6 +55,8 @@ A test can prove most promises. A few need a person to look and decide, such as 
 
 Every claim must name its kind of check, and a key the file cannot hold is an error. So is a covered path that matches no file, as soon as a test names one of the claims. Until then the code may still be missing.
 
+The name of an intent or a claim can have 100 characters, and a goal or a promise 1,000. A sentence longer than that often holds two promises, so split it. Background belongs under `about`, which has no limit.
+
 ### Leaving a file out of the covered paths
 
 Put an exclamation mark in front of round brackets:

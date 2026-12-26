@@ -92,6 +92,26 @@ describe("reading an intent file", () => {
     );
   });
 
+  it("refuses a name over 100 characters and a sentence over 1000, where an emoji counts as one", () => {
+    const withLengths = (name: number, sentence: number): string => `intent: ${"i".repeat(name)}
+goal: "  ${"😀".repeat(sentence)}  "
+covers: ["src/**"]
+claims:
+  - id: ${"c".repeat(name)}
+    says: "  ${"s".repeat(sentence)}  "
+    check: test
+`;
+
+    project.write(".intents/longest.yaml", withLengths(100, 1000));
+    expect(project.ask("show", "i".repeat(100)).exit).toBe(0);
+    expect(refusalsOf(withLengths(101, 1001), ".intents/longest.yaml")).toEqual([
+      '"intent" has 101 characters, and it can have 100 at most',
+      '"goal" has 1001 characters, and it can have 1000 at most',
+      `claim "${"c".repeat(101)}": "id" has 101 characters, and it can have 100 at most`,
+      `claim "${"c".repeat(101)}": "says" has 1001 characters, and it can have 1000 at most`,
+    ]);
+  });
+
   it("takes a promise written before its code, until a test names it", () => {
     const planned = VALID.replace("sample", "refunds").replace("src/**", "src/refunds/**");
     const untested = "  - { id: later, says: The shopper hears of the refund., check: test }\n";

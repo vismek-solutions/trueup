@@ -1,4 +1,5 @@
 import type { Texts } from "../adapters/repository.ts";
+import { overlongIn } from "../intent/lengths.ts";
 import type { Intent, Problem } from "../intent/model.ts";
 import { parseIntent } from "../intent/parse.ts";
 import { MISNAMED_TERMS, MISNAMED_TERMS_FILE, parseTerms, TERMS_FILE } from "../intent/terms.ts";
@@ -8,6 +9,7 @@ import { mentionsIn } from "../status/tags.ts";
 export interface WrittenPromises extends Promises {
   readonly invalid: readonly Problem[];
   readonly unexplained: readonly Problem[];
+  readonly overlong: readonly Problem[];
 }
 
 const INTENT_FILE = /^\.intents\/.*\.ya?ml$/;
@@ -48,5 +50,6 @@ export const promisesIn = (texts: Texts): WrittenPromises => {
     namedIn: mentionedIn(texts),
     invalid: [...invalid, ...repeatedIds(intents)],
     unexplained: texts.has(MISNAMED_TERMS_FILE) ? [...problems, MISNAMED_TERMS] : problems,
+    overlong: intents.flatMap(overlongIn),
   };
 };
