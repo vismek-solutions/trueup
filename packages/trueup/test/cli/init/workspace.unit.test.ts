@@ -83,7 +83,7 @@ describe("reading a pnpm workspace", () => {
 });
 
 describe("turning a workspace glob into members", () => {
-  const PACKAGES = ["apps/site", "packages/lib", "packages/web/app", "packages/web/app/test/sample", "tools"];
+  const PACKAGES = ["apps/site", "packages/lib", "packages/web/app", "packages/web/app/demo/sample", "tools"];
 
   const members = (globs: readonly string[]): readonly string[] => {
     const root = withFiles({ "package.json": "{}" });
@@ -93,17 +93,17 @@ describe("turning a workspace glob into members", () => {
   };
 
   it("names the packages found where a glob reaches every depth, since a member pattern stops at its own", () => {
-    expect(members(["packages/**"])).toEqual(["packages/lib", "packages/web/app", "packages/web/app/test/sample"]);
+    expect(members(["packages/**"])).toEqual(["packages/lib", "packages/web/app", "packages/web/app/demo/sample"]);
     expect(members(["packages/**/"])).toEqual(members(["packages/**"]));
     expect(members(["**"])).toEqual(PACKAGES);
   });
 
   it("keeps every other glob, and names no package twice or one that is left out", () => {
     expect(members(["packages/*", "apps/*"])).toEqual(["packages/*", "apps/*"]);
-    expect(members(["packages/*", "packages/**", "**/app/**", "!**/test/**"])).toEqual([
+    expect(members(["packages/*", "packages/**", "**/app/**", "!**/demo/**"])).toEqual([
       "packages/*",
       "packages/web/app",
-      "!**/test/**",
+      "!**/demo/**",
     ]);
   });
 });

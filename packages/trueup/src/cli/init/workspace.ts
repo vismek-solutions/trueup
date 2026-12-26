@@ -52,17 +52,9 @@ const packageFoldersIn = (root: string): readonly string[] =>
 const reachesEveryDepth = (glob: string): boolean => !isExclusion(glob) && glob.includes("**");
 
 export const membersFrom = (root: string, globs: readonly string[]): readonly string[] => {
-  const kept = globs.filter((glob) => !reachesEveryDepth(glob));
-  if (kept.length === globs.length) return globs;
-
   const listed = foldersNamedBy(globs);
-  const covered = foldersNamedBy(kept);
+  const covered = foldersNamedBy(globs.filter((glob) => !reachesEveryDepth(glob)));
   const found = packageFoldersIn(root).filter((folder) => listed.matches(folder) && !covered.matches(folder));
 
-  const foundBy = (glob: string): readonly string[] => {
-    const { matches } = foldersNamedBy([glob]);
-    return found.filter((folder) => matches(folder));
-  };
-
-  return [...new Set(globs.flatMap((glob) => (reachesEveryDepth(glob) ? foundBy(glob) : [glob])))];
+  return [...new Set(globs.flatMap((glob) => (reachesEveryDepth(glob) ? found : [glob])))];
 };
