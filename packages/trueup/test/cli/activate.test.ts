@@ -107,6 +107,7 @@ describe("the block an agent reads at the start of a session", () => {
         "* .trueup-baseline.json",
         "</also-protected>",
         "<also-runs>",
+        "only the full check runs these, so an edit they object to is not refused",
         "* a-delegated-tool",
         "* another-delegated-tool",
         "</also-runs>",

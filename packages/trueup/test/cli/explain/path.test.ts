@@ -120,9 +120,9 @@ describe("explaining a path before writing it", () => {
         "</may-not-repeat>",
         "</answer>",
         "",
-        "<also-runs>",
+        "<custom-rules>",
         "* a-named-custom-rule",
-        "</also-runs>",
+        "</custom-rules>",
         "",
       ),
     );
@@ -238,9 +238,9 @@ describe("explaining a path before writing it", () => {
         "</no-zone>",
         "</answer>",
         "",
-        "<also-runs>",
+        "<custom-rules>",
         "* a-named-custom-rule",
-        "</also-runs>",
+        "</custom-rules>",
         "",
       ),
     );
@@ -313,7 +313,7 @@ describe("a project that configured no rules of its own", () => {
     const output = await saidBy(fixtureAt("project"), "src/engine/x.ts");
 
     expect(output).toContain("<zone>engine</zone>");
-    expect(output).not.toContain("also-runs");
+    expect(output).not.toContain("custom-rules");
   });
 });
 
@@ -321,14 +321,14 @@ describe("a rule a member defines", () => {
   const FEDERATED = fixtureAt("federated-extras");
 
   it("is named only beside a path inside that member, since it cannot see the rest", async () => {
-    expect(await saidBy(FEDERATED, "packages/core/src/engine/run.ts")).not.toContain("also-runs");
+    expect(await saidBy(FEDERATED, "packages/core/src/engine/run.ts")).not.toContain("custom-rules");
     expect(await saidBy(FEDERATED, "packages/core/src/engine/run.ts", "packages/ui/src/view/chip.ts")).toContain(
       lines(
-        "<also-runs>",
+        "<custom-rules>",
         "* ui/one-declaration-per-file",
         "* ui/sees-only-its-own-package",
         "* ui/reports-what-the-scope-lets-it-see",
-        "</also-runs>",
+        "</custom-rules>",
       ),
     );
   });

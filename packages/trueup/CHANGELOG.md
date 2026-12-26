@@ -6,6 +6,9 @@
 
 - The guard tells an agent when a new file holds a copy of a declaration that stands in another file. It let such a file through without a word, because a move looks like a copy until the old one is gone. The agent learned of the copy from the full check, or from a refusal when it edited the new file again. Now it reads which copy to delete next. You see no notice, and with the check listed under `deferAtWrite` the agent gets none either.
 - The advice for a declaration written twice covers two packages. It said to declare a zone that every copy may reach, and no zone inside either package can be that. Now it says to keep the copy in a third package, and to name that package under `allow` in both.
+- What an agent reads at the start of a session says that your linters run in the full check only. It listed them without a word about that, so an agent took an edit that went through for one your linter had seen.
+- `explain` lists your custom rules under `custom-rules`, the name they have at the start of a session. They stood under `also-runs`, which holds your linters there.
+- The advice for an export only tests use says where a test helper goes when your tests stand beside the code. `trueup init` gives the tests zone patterns for test files alone, so a helper you added later had no place in it.
 
 ### Fixed
 

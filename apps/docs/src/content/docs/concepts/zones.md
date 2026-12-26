@@ -105,9 +105,9 @@ npx trueup explain src/engine/newThing.ts src/engine/otherThing.ts src/shared/fo
 </may-reach>
 </answer>
 
-<also-runs>
+<custom-rules>
 * a-named-custom-rule
-</also-runs>
+</custom-rules>
 ```
 
 - **The two lists of words** appear only when a [seam rule](/checks/seams/) covers the file. They hold what the file may not name and may not repeat.

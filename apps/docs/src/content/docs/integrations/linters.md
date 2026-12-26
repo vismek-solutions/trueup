@@ -106,6 +106,12 @@ With no command given, the runner fetches fallow 3.57.0 through npx, the version
 fallowRunner({ command: ["node_modules/.bin/fallow"] })
 ```
 
+**To get warnings only.** A rule set to warn in fallow's own config comes back as a warning. The runner can say so for everything fallow finds, and then none of it fails the run:
+
+```ts
+fallowRunner({ severity: "warning" })
+```
+
 ### Copy-paste, from fallow
 
 fallow also has a clone detector. It finds near-miss copies, the same shape written out again in different words, which [the duplication check](/checks/duplication/) cannot see. It is off unless you ask for it:

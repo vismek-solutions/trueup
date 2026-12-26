@@ -226,7 +226,13 @@ no-export-exists-only-for-a-test          3 errors
     src/access/gate.ts   exports resourceAccess, which only tests use
 ```
 
-Test the behaviour through the code that production calls, and make the export private again. A helper that exists to serve tests, such as a fixture, belongs in the tests zone.
+Test the behaviour through the code that production calls, and make the export private again.
+
+A helper that exists to serve tests belongs in the tests zone. When your tests stand beside the code, that zone usually matches test files only. Give it one more pattern, and name your helpers to match:
+
+```ts
+{ name: "spec", patterns: ["**/*.test.*", "**/*.fixture.*"], role: "tests" }
+```
 
 Please do not add a caller in production code so that the export has one. The finding goes away, and the codebase is worse than before.
 
