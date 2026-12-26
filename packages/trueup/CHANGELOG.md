@@ -21,6 +21,7 @@
 
 ### Fixed
 
+- An entry of `include` that is no folder is refused by name, and the message says what an entry looks like. A typing mistake there, or a pattern such as `src/**`, ended the check with a stack trace. The guard then let every edit through without a word. Now it says that no edit is checked, and your protected files stay protected.
 - A refusal of the guard names each finding that was in the file before the edit. Only an import that does not resolve was marked so. For every other finding an agent read that its own edit had broken the rule, and it looked for the cause in the wrong lines.
 - A default import from a TypeScript file that assigns its export is no longer reported as missing. Such a file writes an equals sign after its export keyword, as older packages do. TypeScript accepts the import, so the project had an error it could not fix.
 - The `maxFilesPerDirectory` of a package stops at a package that lies inside it. An inner package without a number of its own was held to the one of the outer package. Now the number in the root rulebook holds there, or none when the root sets none.

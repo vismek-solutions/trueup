@@ -331,6 +331,7 @@ describe("a project with no packages", () => {
   it("loads beside a folder nobody may open, since there is no package to look for", async () => {
     const project = mkdtempSync(join(tmpdir(), "trueup-locked-"));
     const locked = join(project, "locked");
+    mkdirSync(join(project, "src"));
     writeFileSync(
       join(project, "trueup.config.ts"),
       'export default { include: ["src"], zones: [{ name: "app", patterns: ["src/**"] }] };\n',
@@ -353,5 +354,16 @@ describe("the roots a rulebook says to read", () => {
 
   it("keeps an absolute entry as it stands, and hangs a relative one off the project", () => {
     expect(resolveInclude("/p", ["/elsewhere", "src"])).toEqual(["/elsewhere", join("/p", "src")]);
+  });
+
+  it("refuses every entry that is no folder, a pattern and a file among them", async () => {
+    const zones = [{ name: "app", patterns: ["**"] }];
+    const include = ["packages", "src/**", "trueup.config.ts", tmpdir()];
+
+    expect(await refusalOf({ include, zones }, { packages: {} })).toBe(
+      "the rulebook lists `src/**`, `trueup.config.ts` in include, but no such folder exists." +
+        " Write each folder from the root down and without a pattern, as in `packages/app`.",
+    );
+    expect(await refusalOf({ include: ["packages", tmpdir()], zones }, { packages: {} })).toBe("");
   });
 });
