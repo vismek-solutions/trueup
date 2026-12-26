@@ -5,6 +5,7 @@ Bug reports, fixes and clearer guides are welcome, from people and from the agen
 ## Before you write code
 
 - **You found a bug.** [Open an issue](https://github.com/vismek-solutions/trueup/issues) with a small rulebook, the files that show the problem, and the output you got. Please rebuild the case with made up names, so that no private code ends up in public. If you already have the fix, send the pull request directly.
+- **You found a way around the guard, or another security problem.** Please [report it privately](https://github.com/vismek-solutions/trueup/security/advisories/new) and not in an issue, so that it can be fixed before everybody reads about it.
 - **You want a new check, setting or command.** Open an issue first and describe what went wrong in your project without it. A check that is wrong now and then gets switched off, so it helps to talk about the odd cases before you build it.
 - **A guide confused you.** Tell us where you stopped reading. That is a bug too.
 
