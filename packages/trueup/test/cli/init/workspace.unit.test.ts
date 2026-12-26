@@ -32,6 +32,19 @@ describe("reading a pnpm workspace", () => {
     expect(workspaceGlobsIn(yaml(body))).toEqual(["packages/*", "apps/*"]);
   });
 
+  it("drops a comment behind the key or an entry, and keeps a number sign that belongs to the name", () => {
+    const body = [
+      "packages: # what we build",
+      `  - "packages/*" # it's everything`,
+      "  - 'apps/*'  # \"the apps\"",
+      "  - tools/* # by hand",
+      "  - docs#old",
+      "",
+    ].join("\n");
+
+    expect(workspaceGlobsIn(yaml(body))).toEqual(["packages/*", "apps/*", "tools/*", "docs#old"]);
+  });
+
   it("treats a line of spaces as blank, since an editor leaves those behind", () => {
     const body = 'packages:\n  - "packages/*"\n   \n  - "apps/*"\n';
 

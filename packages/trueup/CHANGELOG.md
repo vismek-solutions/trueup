@@ -24,6 +24,7 @@
 - An agent can write the first rulebook of a new package when `protect` leaves rulebooks open to it. The guard refused that file as one in no zone, although a pattern under `members` covered its folder. `explain` said the same about it.
 - `explain` names a shared sibling directory before it holds a file. In a new project it left out the ones that `except` allows, so an agent believed it could not use them.
 - `trueup init` finds the packages at every depth when the workspace file names them with two stars, as in `packages/**`. It used to write a rulebook into the folder packages itself and into each folder directly below it, and missed the packages further down. Now `members` lists the packages it found.
+- `trueup init` reads past a comment behind an entry of `pnpm-workspace.yaml`, or behind its packages key. It took the comment as part of the pattern, found no package, and set the whole workspace up as a single package without a word.
 
 ## 0.15.0
 

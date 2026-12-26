@@ -7,13 +7,15 @@ import { toPosix } from "../../paths/posix.ts";
 
 const WORKSPACE_FILES = ["pnpm-workspace.yaml", "pnpm-workspace.yml"];
 
-const SEQUENCE = /^\s*-\s*(.+?)\s*$/;
+const PACKAGES_KEY = /^packages:\s*(?:\s#.*)?$/;
+
+const SEQUENCE = /^\s*-\s*(".*?"|'.*?'|.+?)\s*(?:\s#.*)?$/;
 
 const unquoted = (value: string): string => value.replace(/^["']|["']$/g, "");
 
 const packagesIn = (text: string): readonly string[] => {
   const lines = text.split("\n");
-  const start = lines.findIndex((line) => /^packages:\s*$/.test(line));
+  const start = lines.findIndex((line) => PACKAGES_KEY.test(line));
   if (start === -1) return [];
 
   const globs: string[] = [];
