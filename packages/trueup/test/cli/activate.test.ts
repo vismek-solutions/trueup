@@ -277,6 +277,24 @@ describe("the block an agent reads at the start of a session", () => {
     expect(await capture(fixtureAt("grouped-zones"))).toContain(
       ['<package path="lib">', "* lib/read, 1 file, read/**", "* lib/write, 1 file, write/**", "</package>"].join("\n"),
     );
+    expect(await capture(fixtureAt("same-names"))).toContain(
+      [
+        '<package path="packages/admin/app">',
+        "* admin-app/pages, 1 file, pages/**",
+        "* admin-app/domain, 1 file, domain/**",
+        "</package>",
+        '<package path="packages/web/app">',
+        "* app/pages, 1 file, pages/**",
+        "* app/domain, 1 file, domain/**",
+        "</package>",
+      ].join("\n"),
+    );
+  });
+
+  it("keeps the whole path of zones whose folder has another name than their group", async () => {
+    expect(await capture(fixtureAt("grouped-zones"))).toContain(
+      ["</package>", "* tools/lint, 1 file, scripts/lint/**", "* tools/pack, 1 file, scripts/pack/**"].join("\n"),
+    );
   });
 
   it("says a whole package once, rather than every zone in it", async () => {

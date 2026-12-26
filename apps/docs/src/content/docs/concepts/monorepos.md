@@ -112,6 +112,54 @@ export default defineConfig({
 
 A package you add later needs an entry of its own in that list. When your packages all sit side by side, please shorten the list to one pattern with a single star. It covers the new ones as well.
 
+One package may also lie inside another. Name both of them, and each file belongs to the innermost package that holds it:
+
+```ts
+// trueup.config.ts
+export default defineConfig({
+  members: ["packages/lib", "packages/lib/plugins/red"],
+});
+```
+
+The zones of lib then leave the files of red alone, even with a pattern as wide as two stars. A rule you write yourself in the rulebook of lib does not see them either.
+
+## Two packages with one folder name
+
+A member is named after its own folder. So packages/admin/app and packages/web/app would both be called app, and a rule naming app could mean either one. The root config tells them apart:
+
+```ts
+// trueup.config.ts
+export default defineConfig({
+  members: ["packages/*/app"],
+  memberNames: {
+    "packages/admin/app": "admin-app",
+    "packages/web/app": "web-app",
+  },
+});
+```
+
+From then on you write the new name wherever you would write the folder name. That means the allow list of another package, and every rule in the root config. Reports use it too.
+
+The init command writes these names for you and says which ones it chose:
+
+```
+renamed   packages/admin/app as admin-app · packages/web/app as web-app
+          each shares its folder name with another package, so `memberNames` in the
+          root config tells them apart
+```
+
+They are part of the draft, so pick better ones if you like. A new name also has to go into each allow list and each root rule that used the old one.
+
+You may meet this later as well, when a new package takes a folder name that is already in use. The check then stops until one of the two has another name:
+
+```
+the rulebook was found but could not be read, so nothing was checked
+  app is claimed more than once, by the member packages/admin/app and the member packages/web/app. Give a member another name under `memberNames` in the root configuration.
+  Until it loads, every rule it declares is off, and no run will say so.
+```
+
+A package cannot choose its own name. The root config may forbid a package something by name, and a package that renamed itself would slip out of that rule.
+
 ## Leaving a package out
 
 An exclamation mark in front of a pattern leaves the folders it names out of the members. pnpm reads its workspace file the same way, so init copies such a line as it is:
@@ -318,7 +366,7 @@ export default defineMember({
 });
 ```
 
-A member's rule sees a project narrowed to that member: its own files, and its own zone names unqualified. It is written exactly as it would be if the package stood alone. It never names the package it lives in, and that matters. A member's name comes from its directory, so a rule that spelled out web/view would quietly match nothing the day the folder moved.
+A member's rule sees a project narrowed to that member: its own files, and its own zone names unqualified. It is written exactly as it would be if the package stood alone. It never names the package it lives in, and that matters. A member's name comes from its folder or from the root config, so a rule that spelled out web/view would quietly match nothing the day either one changed.
 
 The finding is qualified on the way out, so two packages can hold a rule of the same name.
 

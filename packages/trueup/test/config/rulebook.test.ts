@@ -111,24 +111,23 @@ describe("a rulebook this tool cannot make sense of", () => {
 
   it("refuses a name that is both a member and a zone, since a rule could mean either", async () => {
     expect(await refusalFor("name-clash")).toBe(
-      "one is claimed twice, by two zones, two members, or one of each",
+      "one is claimed more than once, by the member packages/one and a zone." +
+        " Give a member another name under `memberNames` in the root configuration.",
     );
   });
 
   it("refuses two zones sharing a name, in a rulebook with no members to compare them against", async () => {
-    expect(await refusalFor("zone-clash")).toBe(
-      "twice is claimed twice, by two zones, two members, or one of each",
-    );
+    expect(await refusalFor("zone-clash")).toBe("twice is claimed more than once, by 2 zones.");
   });
 });
 
-const refusalOf = async (config: object, ofPackage: object | null = null): Promise<string> => {
+const refusalOf = async (config: object, packages: Readonly<Record<string, object>> = {}): Promise<string> => {
   const project = mkdtempSync(join(tmpdir(), "trueup-negated-"));
   const rulebook = join(project, "trueup.config.ts");
   writeFileSync(rulebook, `export default ${JSON.stringify(config)};\n`);
-  if (ofPackage !== null) {
-    mkdirSync(join(project, "packages/lib"), { recursive: true });
-    writeFileSync(join(project, "packages/lib/trueup.config.ts"), `export default ${JSON.stringify(ofPackage)};\n`);
+  for (const [folder, ofPackage] of Object.entries(packages)) {
+    mkdirSync(join(project, folder), { recursive: true });
+    writeFileSync(join(project, folder, "trueup.config.ts"), `export default ${JSON.stringify(ofPackage)};\n`);
   }
 
   try {
@@ -172,6 +171,39 @@ describe("a protect pattern that starts with an exclamation mark", () => {
 
   it("leaves alone a mark that belongs to a group or to the name of a file", async () => {
     expect(await refusalOfProtect({ paths: ["!(README).md", "\\!note.md"], except: ["docs/!draft.md"] })).toBe("");
+  });
+});
+
+describe("packages that share a folder name", () => {
+  const app = { zones: [{ name: "app", patterns: ["**"] }] };
+  const packages = {
+    "packages/admin/api": app,
+    "packages/admin/app": app,
+    "packages/web/api": app,
+    "packages/web/app": app,
+  };
+  const refusalNaming = async (memberNames: Record<string, string>): Promise<readonly string[]> =>
+    (await refusalOf({ members: ["packages/*/*"], memberNames }, packages)).split("\n");
+
+  it("are refused with the folders behind every shared name, and with the setting that tells them apart", async () => {
+    const remedy = "Give a member another name under `memberNames` in the root configuration.";
+
+    expect(await refusalNaming({})).toEqual([
+      `api is claimed more than once, by the member packages/admin/api and the member packages/web/api. ${remedy}`,
+      `app is claimed more than once, by the member packages/admin/app and the member packages/web/app. ${remedy}`,
+    ]);
+    expect(await refusalNaming({ "packages/web/api": "web-api", "packages/web/app": "site" })).toEqual([""]);
+  });
+
+  it("are refused for each name that belongs to no member, is empty or holds a slash", async () => {
+    const names = { "web/app": "site", "packages/admin/api": "", "packages/admin/app": "admin/app" };
+
+    expect(await refusalNaming(names)).toEqual([
+      "`memberNames` gives a name to web/app, which is not a member." +
+        " Write the folder from the root down, as in `packages/admin/app`.",
+      '`memberNames` gives packages/admin/api the name "". A name has at least one character and no slash.',
+      '`memberNames` gives packages/admin/app the name "admin/app". A name has at least one character and no slash.',
+    ]);
   });
 });
 
@@ -233,7 +265,8 @@ describe("a pattern with an exclamation mark in a list of exceptions or of files
 
   it("is refused in the rulebook of a package, which is named as the one to correct", async () => {
     const isolate = [{ siblings: "src/routes/*", except: ["_*", "!_private"], wiring: ["**/index.ts", "!old.ts"] }];
-    const [except, wiring] = (await refusalOf({ members: ["packages/*"] }, { zones, isolate })).split("\n");
+    const said = await refusalOf({ members: ["packages/*"] }, { "packages/lib": { zones, isolate } });
+    const [except, wiring] = said.split("\n");
 
     expect(except).toContain(
       "packages/lib/trueup.config.ts lists `!_private` in the except list of the isolate rule for `src/routes/*`.",

@@ -49,11 +49,12 @@ const sharedPath = (patterns: readonly string[]): string => {
   return taken.join("/");
 };
 
-const directoryOf = (run: Run): string => {
+const directoryOf = (run: Run, names: ResolvedConfig["memberNames"] = {}): string => {
   if (run.zones.length < 2 || run.group === null) return "";
 
   const path = sharedPath(run.zones.flatMap((zone) => zone.patterns));
-  return path === run.group || path.endsWith(`/${run.group}`) ? path : "";
+  const name = names[path] ?? path.slice(path.lastIndexOf("/") + 1);
+  return name === run.group ? path : "";
 };
 
 const rowsFor = (run: Run, directory: string, project: Zoned): readonly string[] =>
@@ -69,7 +70,7 @@ const rowsFor = (run: Run, directory: string, project: Zoned): readonly string[]
 
 export const zoneLines = (config: ResolvedConfig, project: Zoned): readonly string[] =>
   runsOf(config.zones).flatMap((run) => {
-    const directory = directoryOf(run);
+    const directory = directoryOf(run, config.memberNames);
     const rows = rowsFor(run, directory, project);
     return directory === "" ? rows : tagged("package", rows, { path: directory });
   });

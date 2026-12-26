@@ -5,7 +5,8 @@ export default defineConfig({
     { name: "app/pages", patterns: ["app/pages/**"] },
     { name: "lib/read", patterns: ["lib/read/**"] },
     { name: "lib/write", patterns: ["lib/write/**"] },
-    { name: "tools/build", patterns: ["tools/**"] },
+    { name: "tools/lint", patterns: ["scripts/lint/**"] },
+    { name: "tools/pack", patterns: ["scripts/pack/**"] },
   ],
   boundaries: [{ from: "app/pages", allow: ["lib/read", "lib/write"] }],
 });

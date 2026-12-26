@@ -6,7 +6,8 @@ import { toPosix } from "../../paths/posix.ts";
 import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { EXIT_BAD_USAGE, type CommandInput } from "../command.ts";
 import { refusedArguments } from "../preamble.ts";
-import { renderMember, renderRoot, runnerName, runnersFor } from "./render.ts";
+import { memberNamer } from "./names.ts";
+import { type Renamed, renderMember, renderRoot, runnerName, runnersFor } from "./render.ts";
 import { membersFrom, workspaceGlobsIn } from "./workspace.ts";
 import { sourceFilesIn, topDirectoriesIn, zonesFor, type ZoneLine } from "./zones.ts";
 
@@ -21,6 +22,7 @@ const NEXT = [
 ];
 
 interface Member {
+  readonly name: string;
   readonly path: string;
   readonly directory: string;
   readonly files: readonly string[];
@@ -34,21 +36,20 @@ const put = (path: string, source: string): void => {
   writeFileSync(path, source, "utf8");
 };
 
-const membersByPackage = (directories: readonly string[]): ReadonlyMap<string, string> =>
+type Naming = (directory: string) => string;
+
+const membersByPackage = (directories: readonly string[], nameOf: Naming): ReadonlyMap<string, string> =>
   new Map(
     directories.flatMap((directory) => {
       const manifest = manifestIn(directory);
-      return manifest === null || manifest.name === null
-        ? []
-        : [[manifest.name, basename(directory)] as const];
+      return manifest === null || manifest.name === null ? [] : [[manifest.name, nameOf(directory)] as const];
     }),
   );
 
-const reachedBy = (directory: string, known: ReadonlyMap<string, string>): readonly string[] => {
+const reachedBy = (directory: string, own: string, known: ReadonlyMap<string, string>): readonly string[] => {
   const manifest = manifestIn(directory);
   if (manifest === null) return [];
 
-  const own = basename(directory);
   const reached = new Set(
     manifest.dependencies.flatMap((dependency) => {
       const member = known.get(dependency);
@@ -66,25 +67,39 @@ const outermostWithout = (members: readonly string[], file: string, from = 0): s
   return holdsMember ? outermostWithout(members, file, end + 1) : folder;
 };
 
+const folderOf = (place: string, directory: string): string => toPosix(relative(place, directory));
+
+const foldersFrom = (place: string, directories: readonly string[]): readonly string[] =>
+  directories.map((directory) => `${folderOf(place, directory)}/`);
+
+const ownFilesIn = (place: string, packages: readonly string[]): readonly string[] => {
+  const folders = foldersFrom(place, packages);
+  return sourceFilesIn(place).filter((file) => !folders.some((folder) => file.startsWith(folder)));
+};
+
 const uncoveredIn = (cwd: string, directories: readonly string[]): readonly string[] => {
-  const inside = directories.map((directory) => `${toPosix(relative(cwd, directory))}/`);
-  const loose = new Set(
-    sourceFilesIn(cwd)
-      .filter((file) => !inside.some((prefix) => file.startsWith(prefix)))
-      .map((file) => outermostWithout(inside, file)),
-  );
+  const folders = foldersFrom(cwd, directories);
+  const loose = new Set(ownFilesIn(cwd, directories).map((file) => outermostWithout(folders, file)));
 
   return [...loose].sort();
 };
 
 interface Caveats {
   readonly cwd: string;
+  readonly renamed: readonly Renamed[];
   readonly uncovered: readonly string[];
   readonly bare: readonly Member[];
   readonly crowded: readonly Member[];
 }
 
-const caveats = ({ cwd, uncovered, bare, crowded }: Caveats, write: (line: string) => void): void => {
+const caveats = ({ cwd, renamed, uncovered, bare, crowded }: Caveats, write: (line: string) => void): void => {
+  if (renamed.length > 0) {
+    write("");
+    write(`renamed   ${named(renamed.map(({ folder, name }) => `${folder} as ${name}`))}`);
+    write("          each shares its folder name with another package, so `memberNames` in the");
+    write("          root config tells them apart");
+  }
+
   if (uncovered.length > 0) {
     write("");
     write(`no zone   ${named(uncovered)}`);
@@ -100,7 +115,7 @@ const caveats = ({ cwd, uncovered, bare, crowded }: Caveats, write: (line: strin
 
   for (const member of crowded) {
     write("");
-    write(`crowded   ${basename(member.directory)} got ${member.zones.length} zones, one per folder`);
+    write(`crowded   ${member.name} got ${member.zones.length} zones, one per folder`);
     write("          consider merging any two you would never write a rule between");
   }
 };
@@ -117,19 +132,27 @@ export function runInit({ cwd, argv, write }: CommandInput): number {
   const globs = membersFrom(cwd, workspaceGlobsIn(cwd));
   const directories = globs.length === 0 ? [] : memberDirectories(cwd, globs);
   const federated = directories.length > 0;
-  const known = membersByPackage(directories);
+
+  const nameIn = memberNamer(directories.map((directory) => folderOf(cwd, directory)));
+  const nameOf: Naming = (directory) => nameIn(folderOf(cwd, directory));
+  const known = membersByPackage(directories, nameOf);
+  const renamed = directories
+    .filter((directory) => nameOf(directory) !== basename(directory))
+    .map((directory) => ({ folder: folderOf(cwd, directory), name: nameOf(directory) }));
 
   const kept = directories.filter((directory) => configIn(directory) !== null);
   const members: readonly Member[] = directories
     .filter((directory) => configIn(directory) === null)
     .map((directory) => {
-      const files = sourceFilesIn(directory);
+      const files = ownFilesIn(directory, directories);
+      const name = nameOf(directory);
       return {
+        name,
         directory,
         files,
         path: join(directory, CONFIG_NAME),
         zones: zonesFor(directory, files),
-        allow: reachedBy(directory, known),
+        allow: reachedBy(directory, name, known),
       };
     });
 
@@ -138,7 +161,7 @@ export function runInit({ cwd, argv, write }: CommandInput): number {
   const runners = runnersFor(manifestIn(cwd)?.dependencies ?? [], scoped);
   const uncovered = federated ? uncoveredIn(cwd, directories) : [];
 
-  put(join(cwd, CONFIG_NAME), renderRoot({ members: federated ? globs : [], zones, runners }));
+  put(join(cwd, CONFIG_NAME), renderRoot({ members: federated ? globs : [], renamed, zones, runners }));
   for (const member of members) put(member.path, renderMember(member.zones, member.allow));
 
   write(`wrote ${CONFIG_NAME}`);
@@ -154,6 +177,7 @@ export function runInit({ cwd, argv, write }: CommandInput): number {
   caveats(
     {
       cwd,
+      renamed,
       uncovered,
       bare: members.filter((member) => member.files.length === 0),
       crowded: members.filter((member) => member.zones.length > MANY_ZONES),

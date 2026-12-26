@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import type { BoundaryRule } from "../claims/boundary.ts";
 import type { IsolationRule } from "../claims/isolation/siblings.ts";
 import type { ApiSurface } from "../claims/members/api-surface.ts";
@@ -10,7 +10,7 @@ import type { ZoneDefinition } from "../zones/model.ts";
 import { exportedFilesIn } from "./exports.ts";
 import { manifestIn, type Manifest } from "./manifest.ts";
 import type { MemberConfig, ScopedRule } from "./model.ts";
-import { inside, scopedTo } from "./scoped.ts";
+import { scopedTo } from "./scoped.ts";
 
 export interface Member {
   readonly name: string;
@@ -21,12 +21,17 @@ export interface Member {
 
 const qualified = (member: Member, zone: string): string => `${member.name}/${zone}`;
 
-export const zonesOf = (member: Member): readonly ZoneDefinition[] =>
+const zonesOf = (member: Member): readonly ZoneDefinition[] =>
   member.config.zones.map((zone) => ({
     ...zone,
     name: qualified(member, zone.name),
     patterns: zone.patterns.map((pattern) => `${member.directory}/${pattern}`),
   }));
+
+const depthOf = (member: Member): number => member.directory.split("/").length;
+
+export const zonesInnermostFirst = (members: readonly Member[]): readonly ZoneDefinition[] =>
+  [...members].sort((left, right) => depthOf(right) - depthOf(left)).flatMap(zonesOf);
 
 export const boundariesOf = (members: readonly Member[]): readonly BoundaryRule[] =>
   members.flatMap((member) =>
@@ -116,15 +121,29 @@ export const seamsOf = (members: readonly Member[]): readonly SeamRule[] =>
     })),
   );
 
+const inside = (directory: string, path: string): boolean => {
+  const step = relative(directory, path);
+  return !step.startsWith("..") && !isAbsolute(step);
+};
+
+const holdsFor = (member: Member, members: readonly Member[], root: string): ((path: string) => boolean) => {
+  const inner = members
+    .filter((other) => other.directory.startsWith(`${member.directory}/`))
+    .map((other) => join(root, other.directory));
+
+  return (path) =>
+    inside(join(root, member.directory), path) && !inner.some((directory) => inside(directory, path));
+};
+
 export const rulesOf = (members: readonly Member[], root: string): readonly ScopedRule[] =>
   members.flatMap((member) => {
-    const scope = { directory: join(root, member.directory), prefix: `${member.name}/` };
+    const holds = holdsFor(member, members, root);
 
     return (member.config.rules ?? []).map((rule) => ({
       ...rule,
       name: qualified(member, rule.name),
-      check: (project: Project) => rule.check(scopedTo(project, scope)),
-      covers: (path: string) => inside(scope.directory, path),
+      check: (project: Project) => rule.check(scopedTo(project, { holds, prefix: `${member.name}/` })),
+      covers: holds,
     }));
   });
 

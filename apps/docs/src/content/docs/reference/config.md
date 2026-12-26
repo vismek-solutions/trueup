@@ -53,6 +53,7 @@ Only the zones are required. Everything under them is optional, and a config wit
 | `rules` | `Rule[]` | none | [Rules you write yourself](/checks/custom-rules/). |
 | `runners` | `Runner[]` | none | [Delegated tools](/integrations/linters/). |
 | `members` | `string[]` | none | Globs naming [monorepo members](/concepts/monorepos/). Each reaches [as many folders down as it has parts](/concepts/monorepos/#packages-at-any-depth). An exclamation mark in front [leaves a package out](/concepts/monorepos/#leaving-a-package-out). |
+| `memberNames` | `Record<string, string>` | the name of each member's folder | Another name for a member, keyed by its folder as written from the root down. Needed when [two packages have one folder name](/concepts/monorepos/#two-packages-with-one-folder-name). |
 | `include` | `string[]` | the whole project | Directories to scan. Narrowing this removes files from every check. |
 | `extensions` | `string[]` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` | Replaces that list rather than adding to it. |
 | `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. An exclamation mark in front of a pattern is refused beside other patterns. |

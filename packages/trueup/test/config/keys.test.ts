@@ -30,7 +30,7 @@ describe("a configuration key nothing reads", () => {
         " `allow` belongs in the member configuration." +
         " A root configuration accepts `assets`, `boundaries`, `changes`, `colocation`, `command`, `deferAtWrite`, `duplication`," +
         " `extensions`, `externals`, `ignoreDirectories`, `include`, `isolate`, `maxFilesPerDirectory`," +
-        " `members`, `protect`, `readerships`, `reviewable`, `rules`, `runners`, `seams`," +
+        " `memberNames`, `members`, `protect`, `readerships`, `reviewable`, `rules`, `runners`, `seams`," +
         " `testInternals`, `text`, `zones`." +
         " A key it does not read is ignored, so the run makes one fewer claim than you configured" +
         " and nothing says so.",
