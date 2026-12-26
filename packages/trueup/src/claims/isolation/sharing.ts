@@ -24,15 +24,21 @@ const reachOf = (exception: SiblingException): Reach | null =>
 
 export interface Sharing {
   readonly shares: Matches;
+  readonly patternsWithout: (groups: readonly string[]) => readonly string[];
   readonly withheld: (from: string, to: string) => readonly string[] | null;
 }
 
 export const sharingOf = (exceptions: readonly SiblingException[] | undefined): Sharing => {
   const listed = exceptions ?? [];
-  const entries = listed.map((exception) => ({ matches: matching([patternOf(exception)]), reach: reachOf(exception) }));
+  const entries = listed.map((exception) => {
+    const pattern = patternOf(exception);
+    return { pattern, matches: matching([pattern]), reach: reachOf(exception) };
+  });
 
   return {
     shares: matching(listed.map(patternOf)),
+    patternsWithout: (groups) =>
+      entries.filter(({ matches }) => !groups.some((group) => matches(group))).map(({ pattern }) => pattern),
     withheld: (from, to) => {
       const reach = entries.find(({ matches }) => matches(from))?.reach ?? null;
       return reach === null || reach.permits(to) ? null : reach.allow;

@@ -120,6 +120,8 @@ npx trueup explain src/routes/account/orders/history.ts
 
 The zone answer and the siblings answer are separate questions, and both bind. Every route here sits in the same zone, so the zone on its own would have said this file may reach anything it can see.
 
+A shared directory is listed before it holds a file, under the name you gave it in the except list. In a new project that is how you see which ones the rule allows.
+
 A file beside the group gets one line instead, and which line depends on whether the wiring list covers it.
 
 ```

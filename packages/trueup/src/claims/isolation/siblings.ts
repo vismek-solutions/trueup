@@ -167,7 +167,7 @@ export interface SiblingPlacement {
 const insideGroup = (rule: IsolationRule, names: readonly string[], group: string): SiblingPlacement => {
   const sharing = sharingOf(rule.except);
   const others = names.filter((name) => name !== group);
-  const shared = others.filter((name) => sharing.shares(name));
+  const shared = [...others.filter((name) => sharing.shares(name)), ...sharing.patternsWithout(names)].sort();
 
   return {
     siblings: rule.siblings,
@@ -196,7 +196,8 @@ export const siblingsFor = ({ rules, root, project, path }: SiblingsInput): read
 
   return rules.flatMap((rule) => {
     const { groupOf, names } = groupsFor(rule, root, project);
-    if (names.length < 2) return [];
+    const planned = sharingOf(rule.except).patternsWithout(names);
+    if (names.length + planned.length < 2) return [];
 
     const group = groupOf(path);
     if (group !== null) return [insideGroup(rule, names, group)];

@@ -40,17 +40,27 @@ describe("explaining a path a rule keeps apart from its siblings", () => {
     );
   });
 
-  it("says none is kept apart when every other part is shared, and lists the shared parts", async () => {
+  it("says none is kept apart when every other part is shared, and lists the shared parts, also one with no file yet", async () => {
     expect(await saidBy(fixtureAt("shared-only"), "src/routes/a/page.ts")).toContain(
       lines(
         '<siblings group="src/routes/*" part="a">',
         "<kept-apart-from>none</kept-apart-from>",
         "<may-reach-shared>",
+        "* -db",
         "* _state",
         "* _ui",
         "</may-reach-shared>",
         "</siblings>",
       ),
+    );
+  });
+
+  it("lists the shared parts for the first file of a group, and holds back the ones their order holds back", async () => {
+    expect(await saidBy(fixtureAt("shared-only"), "src/features/health/health.ts")).toContain(
+      lines("<may-reach-shared>", "* -core", "* -db", "</may-reach-shared>"),
+    );
+    expect(await saidBy(fixtureAt("shared-only"), "src/features/-core/clock.ts")).toContain(
+      lines("<may-not-reach-shared>", "* -db", "</may-not-reach-shared>"),
     );
   });
 
