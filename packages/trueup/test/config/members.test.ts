@@ -131,17 +131,17 @@ describe("a member that lies inside another one", () => {
 });
 
 describe("two members with the same folder name", () => {
-  it("are told apart by the names the root gives them, in every zone and in what each may reach", async () => {
+  it("are told apart once the root names one of them, in every zone and in what each may reach", async () => {
     const report = await reportForConfig(join(fixtureAt("same-names"), "trueup.config.ts"));
 
     expect(Object.keys(report.coverage.filesByZone)).toEqual([
       "admin-app/pages",
       "admin-app/domain",
-      "web-app/pages",
-      "web-app/domain",
+      "app/pages",
+      "app/domain",
     ]);
     expect(messagesIn(report, BOUNDARY)).toEqual([
-      "is admin-app/pages and may not reach web-app/domain: cart from packages/web/app/domain/cart.ts",
+      "is admin-app/pages and may not reach app/domain: cart from packages/web/app/domain/cart.ts",
     ]);
   });
 });

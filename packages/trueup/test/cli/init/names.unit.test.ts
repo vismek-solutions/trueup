@@ -16,11 +16,19 @@ describe("naming the packages of a workspace", () => {
       "blue-web-app",
       "blue-admin-app",
     ]);
+    expect(namesFor("x/red/web/app", "x/blue/web/app")).toEqual(["red-web-app", "blue-web-app"]);
+    expect(namesFor("a/app", "b/c/app", "x/c/app")).toEqual(["a-app", "b-c-app", "x-c-app"]);
     expect(namesFor("app", "packages/app")).toEqual(["app", "packages-app"]);
   });
 
   it("never gives a name that another package already has", () => {
-    expect(namesFor("web/app", "red/app", "x/red-app")).toEqual(["web-app", "red-app", "red-app"]);
+    expect(namesFor("web/app", "red/app", "x/red-app")).toEqual(["web-app", "red-app-2", "red-app"]);
+    expect(namesFor("red-web/app", "red/web/app", "x/web-app", "x/red-web-app-2")).toEqual([
+      "red-web-app",
+      "red-web-app-3",
+      "web-app",
+      "red-web-app-2",
+    ]);
     expect(namesFor("packages/web/app", "packages/admin/app", "libs/web-app")).toEqual([
       "packages-web-app",
       "packages-admin-app",

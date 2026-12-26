@@ -145,6 +145,7 @@ describe("starting a workspace", () => {
     expect(said).toContain(
       [
         "",
+        "",
         "renamed   packages/admin/app as admin-app · packages/web/app as web-app",
         "          each shares its folder name with another package, so `memberNames` in the",
         "          root config tells them apart",
