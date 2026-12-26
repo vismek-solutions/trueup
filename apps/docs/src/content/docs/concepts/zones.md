@@ -30,6 +30,27 @@ A file belongs to the first zone whose pattern matches it, so the order you writ
 
 In the list above, the file src/domain/user.test.ts lands in spec rather than domain, because spec is written first.
 
+## Leaving files out of a zone
+
+Part of a folder may need rules of its own, such as old code you are replacing step by step. Give that part a zone, and put it above the zone that holds the rest:
+
+```ts
+zones: [
+  { name: "old-domain", patterns: ["src/domain/old/**"] },
+  { name: "domain", patterns: ["src/domain/**"] },
+]
+```
+
+An exclamation mark in front of a pattern looks like a shorter way, since .gitignore uses it to make an exception. Here it turns the pattern around, so the pattern stands for every file outside that folder, and all of them would join the zone. The check refuses it beside other patterns, and the message says what to do:
+
+```
+the rulebook was found but could not be read, so nothing was checked
+  /home/you/shop/trueup.config.ts lists `!src/domain/old/**` in the zone `domain`. The exclamation mark turns a pattern around, so it would put every other file into this zone. To leave files out, name them in a zone above this one.
+  Until it loads, every rule it declares is off, and no run will say so.
+```
+
+As the only pattern of a zone it means what it says, so the check accepts it. In the rulebook of a workspace package the mark counts as part of the file name. The check then reports the pattern as one that matches no file.
+
 ## Every file must land somewhere
 
 A file in no zone is an error. Nothing has classified it, so no rule can govern it.

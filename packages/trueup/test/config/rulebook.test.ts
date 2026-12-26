@@ -122,10 +122,9 @@ describe("a rulebook this tool cannot make sense of", () => {
   });
 });
 
-const refusalOfProtect = async (protect: unknown): Promise<string> => {
-  const project = mkdtempSync(join(tmpdir(), "trueup-protect-"));
+const refusalOf = async (config: object): Promise<string> => {
+  const project = mkdtempSync(join(tmpdir(), "trueup-negated-"));
   const rulebook = join(project, "trueup.config.ts");
-  const config = { zones: [{ name: "app", patterns: ["src/**"] }], protect };
   writeFileSync(rulebook, `export default ${JSON.stringify(config)};\n`);
 
   try {
@@ -138,6 +137,9 @@ const refusalOfProtect = async (protect: unknown): Promise<string> => {
   }
 };
 
+const refusalOfProtect = async (protect: unknown): Promise<string> =>
+  refusalOf({ zones: [{ name: "app", patterns: ["src/**"] }], protect });
+
 describe("a protect pattern that starts with an exclamation mark", () => {
   it("is refused in the list of held files, with the way to open a file instead", async () => {
     const said =
@@ -147,13 +149,14 @@ describe("a protect pattern that starts with an exclamation mark", () => {
     expect(await refusalOfProtect(["docs/**", "!docs/drafts/**", "!CLAUDE.md"])).toBe(
       `the rulebook lists \`!docs/drafts/**\`, \`!CLAUDE.md\` in protect. ${said}`,
     );
+    expect(await refusalOfProtect(["!CLAUDE.md"])).toBe(`the rulebook lists \`!CLAUDE.md\` in protect. ${said}`);
     expect(await refusalOfProtect({ paths: ["./!CLAUDE.md"] })).toBe(
       `the rulebook lists \`./!CLAUDE.md\` in protect.paths. ${said}`,
     );
   });
 
   it("is refused among the exceptions, where it would open every other file", async () => {
-    const [paths, except] = (await refusalOfProtect({ paths: ["!a.md"], except: ["b.md", "!CLAUDE.md"] })).split("\n");
+    const [paths, except] = (await refusalOfProtect({ paths: ["!a.md"], except: ["!CLAUDE.md"] })).split("\n");
 
     expect(paths).toContain("the rulebook lists `!a.md` in protect.paths.");
     expect(except).toBe(
@@ -165,6 +168,38 @@ describe("a protect pattern that starts with an exclamation mark", () => {
 
   it("leaves alone a mark that belongs to a group or to the name of a file", async () => {
     expect(await refusalOfProtect({ paths: ["!(README).md", "\\!note.md"], except: ["docs/!draft.md"] })).toBe("");
+  });
+});
+
+describe("a zone or text pattern that starts with an exclamation mark", () => {
+  const web = { name: "web", patterns: ["src/web/**"] };
+
+  it("is refused beside another pattern of its zone, which would then take in every other file", async () => {
+    const core = { name: "core", patterns: ["src/core/**", "!src/core/old/**"] };
+
+    expect(await refusalOf({ zones: [web, core] })).toBe(
+      "the rulebook lists `!src/core/old/**` in the zone `core`." +
+        " The exclamation mark turns a pattern around, so it would put every other file into this zone." +
+        " To leave files out, name them in a zone above this one.",
+    );
+  });
+
+  it("is refused beside another pattern in each list of texts, which would then read every other file", async () => {
+    const text = { files: ["docs/**/*.md", "!docs/drafts/**"], strings: ["!src/old/**", "!src/new/**"] };
+    const [files, strings] = (await refusalOf({ zones: [web], text })).split("\n");
+
+    expect(files).toBe(
+      "the rulebook lists `!docs/drafts/**` in text.files." +
+        " The exclamation mark turns a pattern around, so it would read every other file." +
+        " To leave a folder out, put the mark in front of a group, as in `docs/!(drafts)/**/*.md`.",
+    );
+    expect(strings).toContain("the rulebook lists `!src/old/**`, `!src/new/**` in text.strings.");
+  });
+
+  it("is accepted as the only one of its list, where it means what it says", async () => {
+    const rest = { name: "rest", patterns: ["!src/web/**"] };
+
+    expect(await refusalOf({ zones: [web, rest], text: { files: ["!docs/drafts/**"], strings: ["!src/old/**"] } })).toBe("");
   });
 });
 

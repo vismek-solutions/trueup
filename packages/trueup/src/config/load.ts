@@ -21,7 +21,7 @@ import {
   type Member,
 } from "./members.ts";
 import type { ArchitectureConfig, MemberConfig, ResolvedConfig } from "./model.ts";
-import { negatedIn } from "./protect.ts";
+import { negatedIn } from "./negated.ts";
 import { allowEmittedSpecifiers } from "./specifiers.ts";
 
 export interface LoadedConfig {
@@ -162,7 +162,7 @@ export const rootConfigAt = async (path: string): Promise<ArchitectureConfig> =>
 
   if ((config.members ?? []).length === 0 && !declaresZones(exported)) throw new Error(`${path} declares no zones`);
 
-  const negated = negatedIn(config.protect ?? []);
+  const negated = negatedIn(config);
   if (negated.length > 0) throw new Error(negated.map((said) => `${path} ${said}`).join("\n"));
 
   return config;
