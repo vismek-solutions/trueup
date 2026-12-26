@@ -122,6 +122,13 @@ describe("distrusting oxlint", () => {
     expect(reasonOf(await runWith("no-files"))).toContain("no files to lint");
   });
 
+  it("fails on a path that does not exist, which oxlint passes over without a word", async () => {
+    const over = (...paths: string[]) => oxlintRunner({ command: ["node", TOOL, "ok"], paths }).run(ROOT);
+
+    expect(reasonOf(await over("src", "scr", "tets"))).toContain("without a word: scr, tets.");
+    expect(findingsOf(await over("src", LINTED)), "a path in either form is found").toHaveLength(3);
+  });
+
   it("fails rather than reporting nothing found when the binary is missing", async () => {
     const outcome = await oxlintRunner({ command: ["./no-such-oxlint"] }).run(ROOT);
     expect(outcome.kind).toBe("failed");
