@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fixtureAt } from "../../support/fixtures.ts";
 import { claimIn } from "../../support/report.ts";
@@ -10,11 +11,16 @@ const LAYERED = fixtureAt("layered");
 const WHOLE_FILE = ", so the file is in the wrong directory rather than the declaration";
 const ISLANDS: readonly IsolationRule[] = [{ siblings: "src/routes/*" }];
 
-const layeredReport = (shared: boolean, isolate: readonly IsolationRule[] = []): Promise<Report> =>
+const layeredReport = (
+  shared: boolean,
+  isolate: readonly IsolationRule[] = [],
+  overlay?: ReadonlyMap<string, string>,
+): Promise<Report> =>
   check({
     root: LAYERED,
     colocation: true,
     isolate,
+    overlay,
     zones: [
       { name: "components", patterns: ["src/components/**"], shared },
       { name: "routes", patterns: ["src/routes/**"] },
@@ -24,13 +30,114 @@ const layeredReport = (shared: boolean, isolate: readonly IsolationRule[] = []):
 const layered = async (shared: boolean, isolate: readonly IsolationRule[] = []): Promise<readonly string[]> =>
   claimIn(await layeredReport(shared, isolate), PLACEMENT)?.findings.map((finding) => finding.message) ?? [];
 
+describe("a value read by siblings that may not reach each other", () => {
+  const about = async (name: string, isolate: readonly IsolationRule[]): Promise<readonly string[]> =>
+    (await layered(false, isolate)).filter((message) => message.includes(name));
+
+  it("asks for the move again once one of the readers is a sibling the others may reach", async () => {
+    const moved = [`declares renderButton, used only by routes (2 files)${WHOLE_FILE}`];
+
+    expect(await about("renderButton", [{ siblings: "src/routes/*", except: ["home"] }])).toEqual(moved);
+    expect(
+      await about("renderButton", [
+        { siblings: "src/routes/*", except: ["about", { shared: "home", allow: [] }] },
+      ]),
+    ).toEqual(moved);
+  });
+
+  it("keeps saying so when the shared readers are themselves kept from each other", async () => {
+    const except = ["home", "about"].map((shared) => ({ shared, allow: [shared] }));
+
+    expect(await about("renderButton", [{ siblings: "src/routes/*", except }])).toEqual([
+      "declares renderButton, used only by routes (2 files), which `src/routes/*` keeps apart",
+    ]);
+  });
+
+  it("names the rule that keeps them apart, whichever of the rules it is", async () => {
+    const isolate = [...ISLANDS, { siblings: "src/routes/users/*" }];
+
+    expect(await about("renderUserCard", isolate)).toEqual([
+      "declares renderUserCard, used only by routes (2 files), which `src/routes/users/*` keeps apart",
+    ]);
+  });
+
+  it("sends each export to its own sibling when no single one reads the whole file", async () => {
+    expect([...(await about("renderPair", [{ siblings: "src/routes/users/*" }]))].sort()).toEqual([
+      "declares renderPairFoot, used only by src/routes/users/detail/row.ts",
+      "declares renderPairHead, used only by src/routes/users/list/page.ts",
+    ]);
+  });
+
+  const reportWith = async (name: string, files: Readonly<Record<string, string>>) => {
+    const overlay = new Map(Object.entries(files).map(([path, text]) => [join(LAYERED, path), text]));
+    const claim = claimIn(await layeredReport(false, ISLANDS, overlay), PLACEMENT);
+    const found = claim?.findings.filter(({ file }) => file?.endsWith(name)) ?? [];
+
+    return { messages: found.map(({ message }) => message).sort(), guidance: claim?.guidance };
+  };
+
+  it("reports a file once when every export of it is read from both sides", async () => {
+    const both = 'import { renderPairFoot, renderPairHead } from "../../components/pair.ts";\n';
+    const files = { "src/routes/about/page.ts": both, "src/routes/home/page.ts": both };
+
+    expect((await reportWith("pair.ts", files)).messages).toEqual([
+      "declares 2 exports, all used only by routes (4 files), which `src/routes/*` keeps apart",
+    ]);
+  });
+
+  it("names each export on its own when only one of them is read from both sides", async () => {
+    const files = {
+      "src/routes/about/page.ts": 'import { renderPairHead } from "../../components/pair.ts";\n',
+    };
+
+    expect((await reportWith("pair.ts", files)).messages).toEqual([
+      "declares renderPairFoot, used only by src/routes/users/detail/row.ts",
+      "declares renderPairHead, used only by routes (2 files), which `src/routes/*` keeps apart",
+    ]);
+  });
+
+  it("asks for the move when the other readers sit beside the siblings, since those may reach any of them", async () => {
+    const files = { "src/routes/home/page.ts": 'import { renderChip } from "../../components/chip.ts";\n' };
+
+    expect((await reportWith("chip.ts", files)).messages).toEqual([
+      `declares renderChip, used only by routes (3 files)${WHOLE_FILE}`,
+    ]);
+  });
+
+  it("sends no reader the value when its own zone reads it too, since none can hold it", async () => {
+    const files = {
+      "src/components/badge.ts":
+        'import { renderButton } from "./button.ts";\nimport { renderLayout } from "./layout.ts";\n',
+    };
+    const { messages, guidance } = await reportWith("button.ts", files);
+
+    expect(messages).toEqual([
+      "declares renderButton, used outside its zone only by routes (2 files), which `src/routes/*` keeps apart, and inside its zone as well",
+    ]);
+    expect(guidance).toContain("`... which <siblings> keeps apart`");
+    expect(guidance).not.toContain("dissolving the value into the outside consumer");
+    expect(guidance).not.toContain("A list under the finding names what each reader imports");
+  });
+
+  it("names both setups that hold such a value, and only where one is reported", async () => {
+    const guidance = async (isolate: readonly IsolationRule[]): Promise<string> =>
+      claimIn(await layeredReport(false, isolate), PLACEMENT)?.guidance ?? "";
+    const branch = "`... which <siblings> keeps apart`";
+
+    expect(await guidance(ISLANDS)).toContain(branch);
+    expect(await guidance(ISLANDS)).toContain("mark that zone `shared`");
+    expect(await guidance(ISLANDS)).toContain("a sibling that `except` shares");
+    expect(await guidance([])).not.toContain(branch);
+  });
+});
+
 describe("a layer written to serve the layer above it", () => {
   it("reports every declaration while the zone has not said so", async () => {
     expect(await layered(false, ISLANDS)).toEqual([
       `declares renderBadge, used only by src/routes/home/page.ts${WHOLE_FILE}`,
-      `declares renderButton, used only by routes (2 files)${WHOLE_FILE}`,
+      "declares renderButton, used only by routes (2 files), which `src/routes/*` keeps apart",
       `declares renderChip, used only by routes (2 files)${WHOLE_FILE}`,
-      `declares renderLayout, used only by routes (3 files)${WHOLE_FILE}`,
+      "declares renderLayout, used only by routes (3 files), which `src/routes/*` keeps apart",
       "declares 2 exports, all used only by routes (2 files), so the file is in the wrong directory rather than the declarations",
       `declares renderUserCard, used only by routes (2 files)${WHOLE_FILE}`,
     ]);

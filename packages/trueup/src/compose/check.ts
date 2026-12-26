@@ -61,7 +61,7 @@ const placementClaims = ({ zones, isolate = [], root }: CheckOptions): Claim[] =
   const apiZones = namesOf(zones, "api");
 
   return [
-    colocationClaim(roleZonesIn(zones), { zones, groups: isolate.map((rule) => rule.siblings), root }),
+    colocationClaim(roleZonesIn(zones), { zones, isolate, root }),
     ...(testZones.length === 0 ? [] : [testOnlyExportClaim({ testZones, apiZones })]),
   ];
 };

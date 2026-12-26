@@ -55,6 +55,28 @@ const refusalOf = (from: string, to: string, sharing: Sharing): string | null =>
   return withheld === null ? null : `is ${from}, ${reachWording(withheld)}, and may not reach ${to}`;
 };
 
+export type KeptApartBy = (files: readonly string[]) => string | null;
+
+export const apartReader = (rules: readonly IsolationRule[], root: string): KeptApartBy => {
+  const readers = rules.map(({ siblings, except }) => ({
+    siblings,
+    groupOf: groupReader(root, siblings),
+    sharing: sharingOf(except),
+  }));
+
+  return (files) => {
+    const splitting = readers.find(({ groupOf, sharing }) => {
+      const groups = [...new Set(files.map(groupOf).filter((group) => group !== null))];
+      const holdsForAll = (to: string): boolean =>
+        groups.every((from) => from === to || refusalOf(from, to, sharing) === null);
+
+      return groups.length > 1 && !groups.some(holdsForAll);
+    });
+
+    return splitting?.siblings ?? null;
+  };
+};
+
 const breachOf = (edge: ResolvedImport, { groupOf, sharing, project }: Grouping): Finding | null => {
   if (edge.declaredIn === null) return null;
 

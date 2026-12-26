@@ -29,6 +29,7 @@
 - `trueup init` reads past a comment behind an entry of `pnpm-workspace.yaml`, or behind its packages key. It took the comment as part of the pattern, found no package, and set the whole workspace up as a single package without a word.
 - A package that lies inside another one keeps its own files. The zones of the outer package came first and took them, so they were held to the rules of the wrong package. The first check after `trueup init` then failed, because the zones of the inner package matched no file. `init` also leaves those files out of the zones it writes for the outer package.
 - `trueup init` gives two packages with one folder name a name each, such as admin-app and web-app, and says so. It used to write a setup that the next check could not read. A dependency between the two was also missing from the `allow` list it wrote.
+- The colocation check says when an `isolate` rule keeps the readers of a value apart, and names the two setups that hold such a value. It used to send the file into the zone of those readers, where none of them could hold it for the rest. Another rule could then send it back, so an agent went in a circle. A baseline that holds the old message for such a file has to be recorded again.
 
 ## 0.15.0
 
