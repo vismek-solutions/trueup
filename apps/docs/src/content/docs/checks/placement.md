@@ -167,6 +167,26 @@ The pair file is what changed. Its two exports are read by two different files, 
 
 Say this about a layer written to serve the layer above it. A package that several products share is a different thing. Declaring that one shared hides the finding you most want from it: one product's code sitting in the shared package.
 
+### Readers that may not reach each other
+
+Two features can need the same helper while [sibling isolation](/checks/isolation/) keeps them apart. The features are then its only customer, and still no feature can hold it for the other. The finding names the rule that stands between them:
+
+```
+no-value-is-declared-away-from-its-only-consumer  1 error
+    src/core/customer.ts  declares customerName, used only by features (2 files), which `src/features/*` keeps apart
+```
+
+Two setups give such a helper a home. What the helper is for decides between them.
+
+- **It sits in a layer written to serve the features.** Mark that zone as shared, as in the section above. Each feature then counts as a reader of its own, so the helper has two customers and stays where it is.
+- **It belongs to the features and to nothing else.** Move it into a directory beside them that every feature may reach, and name that directory in the except list:
+
+```ts
+isolate: [{ siblings: "src/features/*", except: ["_shared"] }],
+```
+
+A helper that only one feature reads never gets this message. The check still asks you to move it into that feature.
+
 ### Exports that exist only for a test
 
 This second check needs two things: the colocation switch above, and at least one zone carrying the tests role. Once the tool knows which files are tests, it can turn the question around.

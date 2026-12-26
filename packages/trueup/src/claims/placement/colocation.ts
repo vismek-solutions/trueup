@@ -2,18 +2,11 @@ import type { Project } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
 import type { ZoneDefinition } from "../../zones/model.ts";
 import { partReader } from "../isolation/groups.ts";
+import { apartReader, type IsolationRule } from "../isolation/siblings.ts";
 import type { Claim } from "../model.ts";
-import { type SymbolReach, type UnitOf, acrossZones, alsoReadAtHome, unitsReadingEach } from "./reach.ts";
+import { type Reading, type Reported, consumerOf, isKeptApart, listed } from "./consumer.ts";
+import { type UnitOf, acrossZones, alsoReadAtHome, unitsReadingEach } from "./reach.ts";
 import { type PlacementShape, placementGuidance } from "./remedies.ts";
-
-interface Reported {
-  readonly reach: SymbolReach;
-  readonly owner: string;
-  readonly unit: string;
-  readonly partwise: boolean;
-  readonly atHome: boolean;
-  readonly silenced: readonly string[];
-}
 
 interface Counting {
   readonly roles: ReadonlySet<string>;
@@ -52,47 +45,6 @@ const byFile = (reported: readonly Reported[]): [string, Reported[]][] => {
   return [...groups];
 };
 
-const sharedDirectory = (files: readonly string[], project: Project): string => {
-  const segments = files.map((file) => project.relative(file).split("/").slice(0, -1));
-  const common: string[] = [];
-
-  for (const [index, name] of (segments[0] ?? []).entries()) {
-    if (!segments.every((parts) => parts[index] === name)) break;
-    common.push(name);
-  }
-
-  return common.join("/");
-};
-
-interface Reading {
-  readonly project: Project;
-  readonly unitOf: UnitOf;
-}
-
-const consumerOf = (group: readonly Reported[], entry: Reported, { project, unitOf }: Reading): string => {
-  const files = [...new Set(group.flatMap(({ reach }) => [...reach.files]))].filter(
-    (file) => unitOf(entry.reach.declaredIn, file) === entry.unit,
-  );
-  const only = files[0];
-  if (files.length === 1 && only !== undefined) return project.relative(only);
-
-  return `${entry.partwise ? sharedDirectory(files, project) : entry.owner} (${files.length} files)`;
-};
-
-const listed = (entry: Reported, { project, unitOf }: Reading): readonly string[] => {
-  const mine: string[] = [];
-  const others: string[] = [];
-
-  for (const [name, files] of entry.reach.through) {
-    for (const file of files) {
-      if (unitOf(entry.reach.declaredIn, file) !== entry.unit) continue;
-      (name === entry.reach.symbol ? mine : others).push(`- ${name} in ${project.relative(file)}`);
-    }
-  }
-
-  return others.length === 0 ? [] : [...mine.sort(), ...others.sort()];
-};
-
 const readWithin = (project: Project, file: string): ReadonlySet<string> => {
   const names = new Set<string>();
   for (const used of project.referencesIn(file).values()) for (const name of used) names.add(name);
@@ -127,8 +79,19 @@ interface Placed {
   readonly shapes: readonly PlacementShape[];
 }
 
-const shapesOf = (entry: Reported, atFile: boolean, typed: boolean): readonly PlacementShape[] => [
-  entry.atHome ? "homeReads" : "oneName",
+interface Seen {
+  readonly atFile: boolean;
+  readonly typed: boolean;
+  readonly apart: boolean;
+}
+
+const moveFor = (atHome: boolean, apart: boolean): PlacementShape => {
+  if (apart) return "keptApart";
+  return atHome ? "homeReads" : "oneName";
+};
+
+const shapesOf = (entry: Reported, { atFile, typed, apart }: Seen): readonly PlacementShape[] => [
+  moveFor(entry.atHome, apart),
   ...(atFile ? (["neighbour"] as const) : []),
   ...(entry.partwise ? (["partwise"] as const) : []),
   ...(typed ? (["typeReaders"] as const) : []),
@@ -147,7 +110,7 @@ const eachDeclaration = (group: readonly Reported[], from: string, reading: Read
     const said = `${saying(entry, where, atFile)}${uncounted(entry.silenced, project)}`;
     const lines = listed(entry, reading);
 
-    shapes.push(...shapesOf(entry, atFile, lines.length > 0));
+    shapes.push(...shapesOf(entry, { atFile, typed: lines.length > 0, apart: isKeptApart([entry], reading) }));
     findings.push({
       severity: "error" as const,
       message: lines.length === 0 ? said : [`${said}:`, ...lines].join("\n"),
@@ -168,21 +131,25 @@ const misplaced = (group: readonly Reported[], readBy: ReadonlySet<string>, read
   const units = new Set(group.map(({ unit }) => unit));
   const wholeFile = units.size === 1 && readBy.size === 1 && readBy.has(first.unit);
   const onlyExport = group.length === 1 && reading.project.exportsOf(first.reach.declaredIn).length === 1;
-  if (!wholeFile || (group.length === 1 && !onlyExport)) {
+  const apart = isKeptApart(group, reading);
+  const divides = apart && !group.every((entry) => isKeptApart([entry], reading));
+  if (!wholeFile || divides || (group.length === 1 && !onlyExport)) {
     return eachDeclaration(group, first.reach.declaredIn, reading);
   }
 
   const where = consumerOf(group, first, reading);
   const silenced = [...new Set(group.flatMap((entry) => entry.silenced))].sort();
   const reads = onlyExport
-    ? `declares ${first.reach.symbol}, used only by ${where}, so the file is in the wrong directory rather than the declaration`
-    : `declares ${group.length} exports, all used only by ${where}, so the file is in the wrong directory rather than the declarations`;
+    ? `declares ${first.reach.symbol}, used only by ${where}`
+    : `declares ${group.length} exports, all used only by ${where}`;
+  const what = onlyExport ? "declaration" : "declarations";
+  const moves = apart ? "" : `, so the file is in the wrong directory rather than the ${what}`;
 
   return {
     findings: [
       {
         severity: "error" as const,
-        message: `${reads}${uncounted(silenced, reading.project)}`,
+        message: `${reads}${moves}${uncounted(silenced, reading.project)}`,
         file: first.reach.declaredIn,
         start: null,
         symbols: group.map(({ reach }) => reach.symbol).sort(),
@@ -190,7 +157,7 @@ const misplaced = (group: readonly Reported[], readBy: ReadonlySet<string>, read
       },
     ],
     shapes: [
-      "wholeFile" as const,
+      apart ? ("keptApart" as const) : ("wholeFile" as const),
       ...(first.partwise ? (["partwise"] as const) : []),
       ...(silenced.length === 0 ? [] : (["silenced"] as const)),
     ],
@@ -199,7 +166,7 @@ const misplaced = (group: readonly Reported[], readBy: ReadonlySet<string>, read
 
 export interface SharedZones {
   readonly zones: readonly ZoneDefinition[];
-  readonly groups: readonly string[];
+  readonly isolate: readonly IsolationRule[];
   readonly root: string;
 }
 
@@ -207,7 +174,11 @@ export function colocationClaim(roleZones: readonly string[], sharing: SharedZon
   const roles = new Set(roleZones);
   const named = sharing.zones.filter((zone) => zone.shared === true);
   const shared = new Set(named.map((zone) => zone.name));
-  const partOf = partReader(sharing.groups, sharing.root);
+  const partOf = partReader(
+    sharing.isolate.map(({ siblings }) => siblings),
+    sharing.root,
+  );
+  const keptApartBy = apartReader(sharing.isolate, sharing.root);
 
   return {
     name: "no-value-is-declared-away-from-its-only-consumer",
@@ -216,7 +187,7 @@ export function colocationClaim(roleZones: readonly string[], sharing: SharedZon
         shared.has(project.zoneOf(declaredIn) ?? "") ? partOf(reader) : (project.zoneOf(reader) ?? "");
       const readBy = unitsReadingEach(project, roles, unitOf);
       const placed = byFile(reportedIn(project, { roles, shared, unitOf })).map(([file, group]) =>
-        misplaced(group, readBy.get(file) ?? new Set(), { project, unitOf }),
+        misplaced(group, readBy.get(file) ?? new Set(), { project, unitOf, keptApartBy }),
       );
 
       return {

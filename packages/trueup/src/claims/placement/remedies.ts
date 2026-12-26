@@ -4,6 +4,8 @@ const BRANCH = {
   wholeFile:
     "`... so the file is in the wrong directory ...`: that consumer is the file's only counted reader. Move the file into it and every finding on it closes.",
   oneName: "`declares <name>, used only by ...`: move that declaration into the consumer.",
+  keptApart:
+    "`... which <siblings> keeps apart`: its readers may not reach each other, so none of them can hold it for the rest. If the declaring zone is a layer written to serve the layer above it, mark that zone `shared`. If not, move the value into a sibling that `except` shares, which every reader may reach.",
   homeReads:
     "`declares <name>, used outside its zone only by ...`: the declaring zone reads it too. Check what that zone may reach before moving it, and prefer dissolving the value into the outside consumer.",
   neighbour:
