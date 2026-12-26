@@ -147,3 +147,5 @@ Do this next:
 3. Import it wherever a copy was used.
 
 The full check keeps failing through the middle of that, and stops once the last copy is gone.
+
+If you would rather add the new copy first and delete the old one last, let this check [wait for the full check](/agents/guard/#claims-that-can-wait-for-the-full-check).
