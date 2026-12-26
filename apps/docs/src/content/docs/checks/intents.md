@@ -321,7 +321,13 @@ jobs:
       - run: npx trueup intents compare --since=HEAD^1
 ```
 
-GitHub checks a pull request out as a merge commit, and its first parent is your main branch. A depth of 2 brings that parent along. On another build server, fetch the main branch with its history and name it instead. When the commit is missing, the command fails and says so.
+GitHub checks a pull request out as a merge commit, and its first parent is your main branch. A depth of 2 brings that parent along. On another build server, fetch the main branch with its history and name it instead.
+
+The command fails when it cannot tell which version to compare with, and says what to do:
+
+- **The commit is missing.** Build servers often fetch the last commit only.
+- **Git knows the name more than once.** A tag called `main` beside your main branch is an example. Git would take the tag, so a tag could hide a changed promise.
+- **Your branch and main have several commits in common that count as the start of your work.** This comes from branches that were merged into each other. Merge main into your branch, and one is left.
 
 On GitHub, a ruleset can require the job and name the few people who may merge without it.
 

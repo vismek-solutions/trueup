@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- `trueup intents compare` refuses a name that git knows more than once. Git takes a tag before a branch of the same name. A tag called `origin/main` on your own work therefore gave the answer that no promise differs. Delete that tag, or give the full name of the branch.
+- `trueup intents compare` refuses to compare when your branch and the other commit share several starting points. Branches that were merged into each other can bring this about. The command took one of the starting points, so a promise that went back to an older wording could stay unseen. Merge the other commit into your branch first.
 - `trueup intents compare` no longer ends with an error when a project adds its first claims and changes its Vitest settings in the same change. That is the usual first step, because the settings name the test reporter, so a new project began with a red build. Changed settings can only hurt a claim that was there before. As soon as there is one, they are reported as before.
 - The guard works with every setting of your packages. When it refused an import past the door of another package, it left out the line that names the door, which the full check prints. After an edit over many files it counted a folder against the limit of the root, also when the package sets its own.
 
