@@ -17,7 +17,7 @@ import {
   reachRules,
   rulesOf,
   seamsOf,
-  zonesOf,
+  zonesInnermostFirst,
   type Member,
 } from "./members.ts";
 import type { ArchitectureConfig, MemberConfig, ResolvedConfig } from "./model.ts";
@@ -133,7 +133,7 @@ const withMembers = (
 
   return {
     ...config,
-    zones: [...members.flatMap(zonesOf), ...own],
+    zones: [...zonesInnermostFirst(members), ...own],
     assets: [...(config.assets ?? []), ...(config.text?.files ?? [])],
     boundaries: [
       ...boundariesOf(members),

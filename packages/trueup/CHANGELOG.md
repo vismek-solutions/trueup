@@ -26,6 +26,7 @@
 - `explain` names a shared sibling directory before it holds a file. In a new project it left out the ones that `except` allows, so an agent believed it could not use them.
 - `trueup init` finds the packages at every depth when the workspace file names them with two stars, as in `packages/**`. It used to write a rulebook into the folder packages itself and into each folder directly below it, and missed the packages further down. Now `members` lists the packages it found.
 - `trueup init` reads past a comment behind an entry of `pnpm-workspace.yaml`, or behind its packages key. It took the comment as part of the pattern, found no package, and set the whole workspace up as a single package without a word.
+- A package that lies inside another one keeps its own files. The zones of the outer package came first and took them, so they were held to the rules of the wrong package. The first check after `trueup init` then failed, because the zones of the inner package matched no file. `init` also leaves those files out of the zones it writes for the outer package.
 
 ## 0.15.0
 

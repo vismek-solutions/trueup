@@ -6,7 +6,7 @@ import { memberDirectories } from "../../src/config/member-folders.ts";
 import { check, type Overlay } from "../../src/main.ts";
 import type { Report } from "../../src/report/model.ts";
 import { fixtureAt } from "../support/fixtures.ts";
-import { claimIn, messagesIn } from "../support/report.ts";
+import { claimIn, messagesIn, reportForConfig } from "../support/report.ts";
 
 const ROOT = fixtureAt("federated");
 const CONFIG = join(ROOT, "trueup.config.ts");
@@ -118,6 +118,15 @@ describe("what one member may reach in another", () => {
     expect(await breaches()).toContain(
       "is lib/engine and may not reach ui/widgets: widget from packages/ui/src/widget.ts",
     );
+  });
+});
+
+describe("a member that lies inside another one", () => {
+  it("keeps its own files, which the outer member's widest zone and its rules never see", async () => {
+    const report = await reportForConfig(join(fixtureAt("nested-members"), "trueup.config.ts"));
+
+    expect(report.coverage.filesByZone).toEqual({ "red/app": 1, "lib/app": 1 });
+    expect(messagesIn(report, "lib/names-the-files-it-sees")).toEqual(["packages/lib/src/main.ts"]);
   });
 });
 

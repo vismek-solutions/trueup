@@ -66,13 +66,17 @@ const outermostWithout = (members: readonly string[], file: string, from = 0): s
   return holdsMember ? outermostWithout(members, file, end + 1) : folder;
 };
 
+const foldersFrom = (place: string, directories: readonly string[]): readonly string[] =>
+  directories.map((directory) => `${toPosix(relative(place, directory))}/`);
+
+const ownFilesIn = (place: string, packages: readonly string[]): readonly string[] => {
+  const folders = foldersFrom(place, packages);
+  return sourceFilesIn(place).filter((file) => !folders.some((folder) => file.startsWith(folder)));
+};
+
 const uncoveredIn = (cwd: string, directories: readonly string[]): readonly string[] => {
-  const inside = directories.map((directory) => `${toPosix(relative(cwd, directory))}/`);
-  const loose = new Set(
-    sourceFilesIn(cwd)
-      .filter((file) => !inside.some((prefix) => file.startsWith(prefix)))
-      .map((file) => outermostWithout(inside, file)),
-  );
+  const folders = foldersFrom(cwd, directories);
+  const loose = new Set(ownFilesIn(cwd, directories).map((file) => outermostWithout(folders, file)));
 
   return [...loose].sort();
 };
@@ -123,7 +127,7 @@ export function runInit({ cwd, argv, write }: CommandInput): number {
   const members: readonly Member[] = directories
     .filter((directory) => configIn(directory) === null)
     .map((directory) => {
-      const files = sourceFilesIn(directory);
+      const files = ownFilesIn(directory, directories);
       return {
         directory,
         files,

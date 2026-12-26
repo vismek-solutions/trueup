@@ -112,6 +112,17 @@ export default defineConfig({
 
 A package you add later needs an entry of its own in that list. When your packages all sit side by side, please shorten the list to one pattern with a single star. It covers the new ones as well.
 
+One package may also lie inside another. Name both of them, and each file belongs to the innermost package that holds it:
+
+```ts
+// trueup.config.ts
+export default defineConfig({
+  members: ["packages/lib", "packages/lib/plugins/red"],
+});
+```
+
+The zones of lib then leave the files of red alone, even with a pattern as wide as two stars. A rule you write yourself in the rulebook of lib does not see them either.
+
 ## Leaving a package out
 
 An exclamation mark in front of a pattern leaves the folders it names out of the members. pnpm reads its workspace file the same way, so init copies such a line as it is:
