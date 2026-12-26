@@ -100,15 +100,19 @@ const coverDifferences = ({ before, now }: Versions, present: readonly string[])
   });
 };
 
-const meaningsIn = (claims: readonly Promised[], terms: readonly Term[]): ReadonlyMap<string, string> =>
-  new Map(claims.flatMap(({ says }) => termsIn(says, terms)).map(({ name, means }) => [name, means]));
+const wordsIn = (sentences: readonly string[], terms: readonly Term[]): readonly string[] =>
+  sentences.flatMap((sentence) => termsIn(sentence, terms)).map(({ name }) => name);
+
+const meaningsIn = ({ terms }: Promises): ReadonlyMap<string, string> =>
+  new Map(terms.map(({ name, means }) => [name, means]));
 
 const wordDifferences = ({ before, now }: Versions): readonly Difference[] => {
-  const claims = [...claimsIn(before).values()];
-  const had = meaningsIn(claims, before.terms);
-  const has = meaningsIn(claims, now.terms);
+  const promised = before.intents.flatMap(({ goal, claims }) => [goal, ...claims.map(({ says }) => says)]);
+  const used = new Set([...wordsIn(promised, before.terms), ...wordsIn(promised, now.terms)]);
+  const had = meaningsIn(before);
+  const has = meaningsIn(now);
 
-  return [...new Set([...had.keys(), ...has.keys()])].flatMap((word) =>
+  return [...used].flatMap((word) =>
     differing({ kind: "word-changed" as const, word, was: had.get(word) ?? null, now: has.get(word) ?? null }),
   );
 };

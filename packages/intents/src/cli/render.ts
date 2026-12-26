@@ -65,7 +65,7 @@ const SAYS = {
   "fewer-tests": "fewer tests name this claim",
   "goal-changed": "the goal says something else",
   "covers-less": "this intent covers less of the code",
-  "word-changed": "this word in a claim means something else",
+  "word-changed": "this word means something else",
   "settings-changed": "the Vitest settings are not the same",
 } satisfies Record<Difference["kind"], string>;
 

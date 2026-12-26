@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- `trueup intents compare` names a word only when its own explanation changed, with both texts from `terms.yaml`. When an explanation stopped using another word, or started to, that other word was reported too, as if it had lost or gained its explanation. The JSON answer said the same.
+- `trueup intents compare` ends with an error when the explanation of a word changes that only a goal uses. The goal read the same and meant something else, and the command found no difference.
 - `trueup intents compare` shows the old and the new sentence of a promise that became too long. It printed the error about the length alone. The person who decides could not see that the promise also says something else now, or that others changed beside it.
 - `explain` says when a directory is already full, for projects that limit the files of a directory. It named such a directory as the home of a new file. An agent put the file there, and the next check refused it. Now the answer names a subdirectory, or asks to move a file out first when the zone takes no subdirectory. The answer for a path you name says the same before you write the file.
 - The advice of the colocation check says why a file nobody edited can be reported. A value that two zones use is fine. When a change takes one of the two away, the check reports the value in its own file. An agent that had never opened that file could take the finding for an old problem.
