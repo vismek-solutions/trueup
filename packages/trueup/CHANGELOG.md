@@ -10,6 +10,7 @@
 ### Changed
 
 - The guard protects the hook settings of Claude Code without being told, at the root and in each package. An agent could remove the guard's own entry from .claude/settings.json, or stop every hook with one line in .claude/settings.local.json, unless `protect` named the files. After the update an agent asks you before it edits either file. In a mode that asks nobody, the edit is refused. Name the files under `except` to keep them open.
+- A rulebook in a folder that the root does not name under `members` gets its own message. It was reported as a file in no zone, with the advice to move it under one. The report, the guard and `explain` now say to name the folder in the root rulebook first. A baseline that holds the old message for such a file has to be recorded again.
 
 ### Fixed
 
@@ -17,6 +18,7 @@
 - Two more ways to name a module are read. One is a type that names its module right where it is used. The other is an import that gives a name to a `require` call. Neither made an edge, so a file could reach a forbidden zone that way and every rule said ok. The checks that ask who uses a name count both as a use.
 - A runner with `write` on no longer ends the check in a stack trace when its tool names a path that cannot be read. Biome does that for a path in `paths` that does not exist. The report now shows what the tool said, as it does with `write` off.
 - The oxlint runner fails when one of its `paths` does not exist, and names that path. Oxlint says nothing about it as long as another path in the list exists. A typing mistake therefore left a folder unchecked, and the report was still clean.
+- An agent can write the first rulebook of a new package when `protect` leaves rulebooks open to it. The guard refused that file as one in no zone, although a pattern under `members` covered its folder. `explain` said the same about it.
 - `explain` names a shared sibling directory before it holds a file. In a new project it left out the ones that `except` allows, so an agent believed it could not use them.
 
 ## 0.15.0

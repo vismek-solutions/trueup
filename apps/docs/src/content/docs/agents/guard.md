@@ -136,7 +136,7 @@ Some files are covered with no configuration at all, because each of them can ma
 
 The settings files hold more than hooks. An agent that wants to add a permission or change the model there asks you too. If that happens often, you can [open single files](#opening-single-files) to it.
 
-They are covered before they exist, too. The first rulebook of a new package comes to you the way a change to an old one does. So does one written in place of a rulebook that was deleted or renamed.
+They are covered before they exist, too. The first rulebook of a new package comes to you the way a change to an old one does. So does one written in place of a rulebook that was deleted or renamed. If the root does not name the package's folder yet, the edit is refused instead, and the agent is told to [name it first](/concepts/monorepos/#adding-a-package-later).
 
 The default is a permission prompt, not a refusal.
 

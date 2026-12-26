@@ -144,10 +144,27 @@ describe("a check run", () => {
 
     expect(unzoned).toContain("A file matches no zone, so no boundary or seam rule applies to it.");
     expect(unzoned).toContain("- Move it under an existing zone.");
+    expect(unzoned, "advice about a rulebook nobody added").not.toContain("`members`");
     expect(empty).toContain("A declared zone matches nothing, which silently disables every rule naming it.");
     expect(empty).toContain("- Fix its patterns.");
     expect(dead).toContain("A zone pattern matches nothing.");
     expect(dead).toContain("- Fix the pattern, or delete it.");
+  });
+
+  it("tells a rulebook the root does not read from any other file in no zone, each with its own remedy", async () => {
+    const claim = "every-file-belongs-to-a-zone";
+    const overlay = new Map([[join(ZONED, "loose/trueup.config.ts"), "export default {};\n"]]);
+    const zones = [{ name: "known", patterns: ["engine/**", "domain/**"] }];
+    const together = await check({ root: ZONED, zones, overlay });
+    const alone = await check({ root: ZONED, zones: [...zones, { name: "rest", patterns: ["stray.ts"] }], overlay });
+
+    expect(findingsIn(together, claim).map(({ file, message }) => [file, message])).toEqual([
+      [join(ZONED, "loose/trueup.config.ts"), "is a rulebook that the root rulebook does not read"],
+      [join(ZONED, "stray.ts"), "matches no zone"],
+    ]);
+    expect(claimIn(together, claim)?.guidance).toMatch(/- Name its folder under `members`[\s\S]*\n\nA file matches no zone/);
+    expect(claimIn(alone, claim)?.guidance).toContain("- Name its folder under `members` in the root rulebook first.");
+    expect(claimIn(alone, claim)?.guidance).not.toContain("- Move it under an existing zone.");
   });
 
   it("reports every claim it ran, found nothing or not, and runs none whose key is absent", async () => {

@@ -5,7 +5,7 @@ import { toPosix } from "../paths/posix.ts";
 import { doorNotes } from "./doors.ts";
 import { withDerivedDoors } from "./exports.ts";
 import { strayKeysIn, type ConfigKind } from "./keys.ts";
-import { configIn, memberDirectories } from "./member-folders.ts";
+import { configIn, memberDirectories, type Membership, membershipIn } from "./member-folders.ts";
 import {
   apiSurfaces,
   assertReachable,
@@ -28,6 +28,7 @@ export interface LoadedConfig {
   readonly path: string;
   readonly root: string;
   readonly memberConfigs: readonly string[];
+  readonly owns: Membership["owns"];
 }
 
 export function* upwardsFrom(from: string): Generator<string> {
@@ -165,13 +166,15 @@ export const rootConfigAt = async (path: string): Promise<ArchitectureConfig> =>
 export async function loadConfig(path: string): Promise<LoadedConfig> {
   const config = await rootConfigAt(path);
   const root = dirname(path);
-  const members = await membersUnder(root, config.members ?? []);
+  const patterns = config.members ?? [];
+  const members = await membersUnder(root, patterns);
 
   return {
     config: withMembers(config, members, root),
     path,
     root,
     memberConfigs: members.map((member) => member.configPath),
+    owns: membershipIn(root, patterns).owns,
   };
 }
 

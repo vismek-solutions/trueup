@@ -122,6 +122,7 @@ export interface Opened {
   readonly root: string;
   readonly project: ReturnType<typeof inspect>;
   readonly rulebooks: readonly string[];
+  readonly owns: LoadedConfig["owns"];
 }
 
 export const openedIn = async (asked: RulebookRequest, overlay?: Overlay): Promise<Opened | number> => {
@@ -134,5 +135,6 @@ export const openedIn = async (asked: RulebookRequest, overlay?: Overlay): Promi
     root: loaded.root,
     project: projectFor(loaded, rulebooks, overlay),
     rulebooks,
+    owns: loaded.owns,
   };
 };

@@ -194,6 +194,20 @@ describe("explaining a path before writing it", () => {
     );
   });
 
+  it("says the same of a package's rulebook before it is written, once the root names its folder", async () => {
+    const federated = fixtureAt("federated");
+
+    expect(await saidBy(federated, "packages/fresh/trueup.config.ts")).toContain("<rulebook>");
+    expect(await saidBy(federated, "packages/lib/nested/trueup.config.ts")).toContain(
+      lines(
+        "<no-zone>",
+        "this path matches no zone, so writing here fails every-file-belongs-to-a-zone",
+        "name its folder under `members` in the root rulebook first, so the root reads this one",
+        "</no-zone>",
+      ),
+    );
+  });
+
   it("answers for every path it is given, once for paths that share an answer, naming what also runs at the end", async () => {
     const { code, output } = await explain("src/shared/other.ts", "src/loose.ts", "src/shared/another.ts");
 

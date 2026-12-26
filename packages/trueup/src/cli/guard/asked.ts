@@ -3,9 +3,9 @@ import { baselinePathIn } from "../../adapters/baseline-file.ts";
 import { modeOf, rebased, requestFrom } from "../../adapters/claude-code-hook.ts";
 import { hookSettingsIn } from "../../adapters/commands/hook-settings.ts";
 import { checkoutHolding, sitsAbove } from "../../adapters/git/worktrees.ts";
-import { namesRulebook } from "../../config/member-folders.ts";
 import { type Root, rootAt, rootsAbove } from "../../config/roots.ts";
 import { protectionOf } from "../../guard/protected.ts";
+import { RULEBOOK } from "../../paths/rulebook.ts";
 import type { Decision, HookRequest } from "../../ports/proposal.ts";
 
 export interface Start {
@@ -56,7 +56,7 @@ const homeOf = async (roots: readonly Root[], path: string, follows = true): Pro
 };
 
 const governsFrom = ({ cwd, project = cwd }: Start, path: string): boolean =>
-  namesRulebook(path) && [cwd, project].some((folder) => sitsAbove(path, folder));
+  RULEBOOK.isNamedBy(path) && [cwd, project].some((folder) => sitsAbove(path, folder));
 
 interface Touched {
   readonly root: Root | null;

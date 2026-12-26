@@ -246,6 +246,15 @@ describe("adding a rulebook", () => {
     expect(await decisionOn(writing("packages/dist/lib/trueup.config.ts"))).not.toBe("ask");
   });
 
+  it("lets the first rulebook of a package through once the root names its folder and leaves rulebooks open", async () => {
+    put("trueup.config.ts", ROOT_RULEBOOK.replace('protect: ["CLAUDE.md"]', 'protect: { except: ["packages/**"] }'));
+    const ahead = await answerTo(writing("packages/lib/nested/trueup.config.ts", PACKAGE_RULEBOOK));
+
+    expect(await decisionOn(writing("packages/fresh/trueup.config.ts", PACKAGE_RULEBOOK))).toBe("none");
+    expect(ahead.hookSpecificOutput?.permissionDecision).toBe("deny");
+    expect(ahead.hookSpecificOutput?.permissionDecisionReason).toContain("- Name its folder under `members`");
+  });
+
   it("says nothing about reading while every rulebook can be read", async () => {
     const answer = await answerTo(writing("trueup.config.ts"));
 

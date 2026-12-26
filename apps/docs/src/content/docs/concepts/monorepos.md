@@ -91,6 +91,31 @@ After that, the workspace file is never read again. The members list is not deri
 
 So please leave include out. The whole repository is then analysed, and a package no member claims fails as unclassified instead of going quietly unchecked. Narrowing include is how you *stop* seeing something.
 
+## Adding a package later
+
+A new package is written in this order, because the root config is the only place that says which packages exist.
+
+1. **Name its folder under members in the root config.** A folder that one of the patterns already covers needs no change there.
+2. **Write the package's own rulebook.** It comes before any other file in the new folder.
+3. **Write the code.** The rules then hold from the first file on.
+
+If an agent does this for you, the guard asks you about both rulebooks. In a [mode that asks you nothing](/agents/guard/#when-nobody-is-there-to-answer) it refuses them. Write those two files yourself in that case, and leave the code to the agent.
+
+Without the first step the root never reads the package's rulebook, so the rules in it hold nothing. The check says so:
+
+```
+every-file-belongs-to-a-zone                1 error
+    apps/server/trueup.config.ts  is a rulebook that the root rulebook does not read
+```
+
+Without the second step a pattern covers a folder that has no rulebook. That stops the check for every package, not only for the new one:
+
+```
+the rulebook was found but could not be read, so nothing was checked
+  apps/server matches a `members` pattern but holds no configuration file
+  Until it loads, every rule it declares is off, and no run will say so.
+```
+
 ## A member only constrains itself
 
 ```ts
