@@ -32,6 +32,18 @@ const rootWith = (): string => realpathSync(mkdtempSync(join(tmpdir(), "trueup-f
 
 const freshly = (path: string, text: string) => parseEach(new Map([[path, text]])).get(path);
 
+const copyParser = async () => {
+  const root = rootWith();
+  const directory = join(root, "src/adapters/parse");
+  cpSync(join(PARSING, "../.."), join(root, "src"), { recursive: true });
+  symlinkSync(join(PARSING, "../../../node_modules"), join(root, "node_modules"));
+  const copy = (await import(pathToFileURL(join(directory, "facts-cache.ts")).href)) as { cachedParse: typeof cachedParse };
+  return { root, directory, parse: copy.cachedParse };
+};
+
+// loaded inside a test, the parser's top level would count as covered by that test alone in a mutation run
+const COPY = await copyParser();
+
 describe("parsing through the store", () => {
   it("answers from the store exactly as a fresh parse would, and writes nothing when every file was stored", () => {
     const root = rootWith();
@@ -72,21 +84,17 @@ describe("parsing through the store", () => {
     expect(cachedParse(root)(new Map([[path, SOURCE]])).get(path)).toEqual(freshly(path, SOURCE));
   });
 
-  it("trusts no store once any file of the parser changes, and trusts it while none does", async () => {
-    const root = rootWith();
-    const copied = join(root, "src/adapters/parse");
-    cpSync(join(PARSING, "../.."), join(root, "src"), { recursive: true });
-    symlinkSync(join(PARSING, "../../../node_modules"), join(root, "node_modules"));
-    const parser = (await import(pathToFileURL(join(copied, "facts-cache.ts")).href)) as { cachedParse: typeof cachedParse };
+  it("trusts no store once any file of the parser changes, and trusts it while none does", () => {
+    const { root, directory, parse } = COPY;
     const writtenBy = (): string => {
-      parser.cachedParse(root)(new Map([[join(root, "a.ts"), SOURCE]]));
+      parse(root)(new Map([[join(root, "a.ts"), SOURCE]]));
       return readFileSync(join(root, CACHE_DIRECTORY, "facts.json"), "utf8");
     };
 
     const first = writtenBy();
     expect(writtenBy()).toBe(first);
 
-    appendFileSync(join(copied, "comments.ts"), "// changed\n");
+    appendFileSync(join(directory, "comments.ts"), "// changed\n");
     expect(writtenBy()).not.toBe(first);
   });
 
