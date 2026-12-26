@@ -410,6 +410,14 @@ The command still ends with an error when something differs, so your script has 
 }
 ```
 
+Take care when you send the answer through a pipe. With the shell option `pipefail`, which some build servers set for you, the whole line fails when any command in it does. A difference then stops the step, even though the program behind the pipe accepted it. This form leaves the verdict to that program:
+
+```sh
+{ npx trueup intents compare --since=origin/main --json || true; } | your-program
+```
+
+It hides every error of the first command. So let your program refuse an empty text, and an answer where `compared` is false.
+
 A later release can add a field or a kind. Please treat a kind your script does not know as a difference, because somebody still has to look at it. The `version` goes up only when a field goes away or gets another meaning.
 
 ### What the comparison cannot see
