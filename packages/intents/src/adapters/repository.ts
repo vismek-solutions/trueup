@@ -87,9 +87,17 @@ export const sourcesIn = (root: string): Sources =>
 export const textsIn = (root: string, wanted: (file: string) => boolean): Texts =>
   new Map(contentsIn(root, wanted).map(([file, content]) => [file, content.toString("utf8")]));
 
-export const sharedCommit = (root: string, since: string): string | undefined => {
-  const { ok, output } = tryGit(root, ["merge-base", "--end-of-options", "HEAD", since]);
-  return ok ? output.toString("utf8").trim() : undefined;
+export interface SharedCommits {
+  readonly commits: readonly string[];
+  readonly ambiguous: boolean;
+}
+
+export const sharedCommits = (root: string, since: string): SharedCommits => {
+  // git only warns about a name it knows twice, and a tag then wins over a branch
+  const warned = ["-c", "core.warnAmbiguousRefs=true"];
+  const { output, complaint } = tryGit(root, [...warned, "merge-base", "--all", "--end-of-options", "HEAD", since]);
+  const commits = output.toString("utf8").split("\n").filter((commit) => commit !== "");
+  return { commits, ambiguous: complaint.includes("is ambiguous") };
 };
 
 export const changedSince = (root: string, commit: string): readonly string[] => [

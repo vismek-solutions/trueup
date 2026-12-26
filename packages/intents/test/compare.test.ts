@@ -234,6 +234,45 @@ No promise differs from ${project.git("rev-parse", "--short=7", "HEAD~1")}. Nobo
     isError(`error  ${broken}`);
   });
 
+  it("[kept-promises/no-main] is an error when git knows the name twice, because a tag would win over main", () => {
+    project.git("update-ref", "refs/remotes/origin/main", "HEAD");
+    project.git("config", "core.warnAmbiguousRefs", "false");
+    changing(INTENT, "are added up", "are listed");
+    commit();
+    expect(compare("origin/main").said).toContain("this claim says something else");
+
+    project.git("tag", "origin/main");
+    const refused = compare("origin/main");
+    expect(refused.exit).toBe(1);
+    expect(refused.said).toContain("error  origin/main\n       git knows this name more than once");
+    expect(refused.said).toContain("fix: delete the one that does not belong there, or give the full name");
+    expect(compare("refs/remotes/origin/main").said).toContain("this claim says something else");
+  });
+
+  it("[kept-promises/no-main] is an error when crossed merges leave two versions to compare with", () => {
+    const main = project.git("branch", "--show-current");
+    project.git("switch", "--quiet", "--create", "other");
+    project.git("commit", "--quiet", "--allow-empty", "--message", "other work");
+    project.git("switch", "--quiet", main);
+    changing(INTENT, "are added up", "are listed");
+    commit();
+    project.git("switch", "--quiet", "--create", "work", "other");
+    project.git("merge", "--quiet", "--no-edit", main);
+    project.git("switch", "--quiet", main);
+    project.git("merge", "--quiet", "--no-edit", "other");
+    project.git("switch", "--quiet", "work");
+    project.write(INTENT, PROMISES);
+    commit();
+
+    const refused = compare(main);
+    expect(refused.exit).toBe(1);
+    expect(refused.said).toContain(`error  ${main}\n       your branch and this commit share more than one starting`);
+    expect(refused.said).toContain("merge this commit into your branch, then run the command again");
+
+    project.git("merge", "--quiet", "--no-edit", main);
+    expect(compare(main).said).toContain("was: The prices are listed.\n       now: The prices are added up.");
+  });
+
   it("is an error when an intent file or the terms cannot be read any more", () => {
     changing(INTENT, "goal:", "aim:");
     isError(`error  ${INTENT}`);
