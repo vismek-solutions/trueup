@@ -18,11 +18,9 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, Steps } from "@astrojs/starlight/components";
+import { Steps } from "@astrojs/starlight/components";
 
 A coding agent is an assistant that writes code in your project. Every edit it makes looks reasonable on its own. After a hundred edits, the project has a shape nobody chose, and a feature may have stopped doing what it promised.
-
-You cannot read your way out of that. Not reading every line is the reason you asked for help in the first place. So the rules have to sit where the agent meets them, every time, with nobody watching.
 
 ## You write down two things
 
@@ -69,61 +67,47 @@ Start with either one, because each works without the other. The promises come i
 
 1. **Before the agent writes, it learns the rules.**
 
-   At the start of a session, a hook hands the agent every part of the project and what that part may use. The agent can also ask where a new file belongs, and read what a feature promises before it changes that feature.
+   At the start of a session, a hook hands the agent every part of the project and what that part may use. The agent can also ask where a new file belongs, and what a feature promises.
 
    How to set it up: [Teaching the agent](/agents/instructions/).
 
 2. **While it writes, a bad edit is refused.**
 
-   In Claude Code, trueup reads an edit before it is saved. An edit that breaks the structure is turned down, and the agent gets the reason. It corrects itself in the same turn, without a trip through you.
+   In Claude Code, trueup reads an edit before it is saved. An edit that breaks the structure is turned down with the reason, and the agent corrects it in the same turn.
 
    How to set it up: [Blocking a bad edit](/agents/guard/).
 
 3. **After it wrote, the whole project is checked.**
 
-   One command checks the structure, and can bring in findings from the linter you already use. A second one reads the results of your tests. It shows which promises have a passing test, which tests were skipped, and which promises nobody has tested.
+   One command checks the structure, and can bring in findings from the linter you already use. A second one reads the results of your tests and shows which promises have a passing one.
 
    What they print: [Reading a report](/start/reports/) and [What a feature promises](/checks/intents/).
 
 4. **Before the merge, your build runs the same checks.**
 
-   A broken rule or a failing promise fails the build. The report on the structure also comes in the formats GitLab and GitHub read, so a finding lands on the line that caused it. Problems you already had can be recorded, and then only new ones fail.
+   A broken rule or a failing promise fails the build. GitLab and GitHub can show a broken rule on the line that caused it. Problems you already had can be recorded, and then only new ones fail.
 
    How to set it up: [Reports on a merge request](/start/reports/#on-a-gitlab-merge-request) and [Starting on existing code](/agents/baseline/).
 
 </Steps>
 
-An agent under pressure to make the build pass will widen a rule as readily as fix the code. So every message says which of the two we mean, and an agent's edit to the rulebook goes through you.
-
-A setup like this is often called [harness engineering](https://martinfowler.com/articles/harness-engineering.html): guides that steer an agent before it acts, and checks that help it correct itself afterwards.
-
 ## It reads between files, not inside them
 
-A linter reads one file at a time and tells you about that file. A variable nobody uses. A keyword you forgot. It is looking at the code *inside* a file.
+A linter reads one file at a time and tells you about that file: a variable nobody uses, a keyword you forgot.
 
 trueup looks at the lines *between* files. Which parts of your project are allowed to know about which other parts. Where a file should live. Whether a folder has quietly turned into a junk drawer.
 
-None of that can be seen from inside any single file. That is why the shape of a project drifts for months and nobody notices.
-
-<CardGrid>
-  <Card title="Sees through re-exports" icon="puzzle">
-    Most projects have one file that gathers up a folder and passes it along. Other tools then see everybody importing that same file and cannot tell any of them apart. trueup follows the chain to the file where the thing you asked for is actually written.
-  </Card>
-  <Card title="Fails loudly" icon="warning">
-    An import that leads nowhere. A rule that matches no file. A file no rule covers. Each of those is an error here, because a check that passes while checking nothing is worse than no check at all.
-  </Card>
-</CardGrid>
-
-## What it leaves to you
-
-- **Whether a test asks the right question.** trueup knows that a test passed. It prints the promise and the title of the test together, so that you can compare them.
-- **What an agent may run on your machine.** trueup is not a sandbox. It can refuse an edit, but not a shell command. In Claude Code it tells you when a command changed the rulebook, and the change stays until you undo it. Please look at changes to that file before you merge, because the full check follows the rulebook it is given.
-- **How the project should be arranged.** trueup holds the code to the arrangement you wrote down. It has no opinion on whether that arrangement is a good one.
+It also follows every import to the file where the name is actually written. Many projects have one file that gathers up a folder and passes it along. A tool that stops at that file sees everybody importing the same thing, and [cannot tell them apart](/concepts/boundaries/#why-barrels-break-other-tools).
 
 ## Is this for you?
 
 It helps most when more than one person or agent works on your TypeScript project, and you have an opinion about how that project should be arranged.
 
-It helps least when the whole project still fits in your head, or when you have not made up your mind about the arrangement yet. In that case there is nothing to hold the code to, and you would only be writing down a guess.
+It helps least when the whole project still fits in your head, or when you have not made up your mind about the arrangement yet. Then there is nothing to hold the code to.
 
 New here? [Getting started](/start/getting-started/) sets it up on an ordinary project in about ten minutes.
+
+### What it leaves to you
+
+- **Whether a test asks the right question.** trueup knows that a test passed. It prints the promise and the title of the test together, so that you can compare them.
+- **What an agent may run on your machine.** trueup is not a sandbox. It can refuse an edit, but not a shell command. In Claude Code it tells you when a command changed the rulebook, and the change stays until you undo it. Please look at changes to that file before you merge, because the full check follows the rulebook it is given.

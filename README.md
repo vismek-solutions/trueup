@@ -194,7 +194,7 @@ That is the same failure this tool exists to catch between files, turned back on
 
 ## Cost
 
-A full check on a 900-file monorepo takes about a tenth of a second. The guard takes about the same, including the time to start the process.
+What trueup learns from a file is kept between runs, so a file is parsed again only after it changed. On a project of about 2,900 files, the guard took about 1.35 seconds for one edit.
 
 ## Working on trueup itself
 

@@ -7,7 +7,7 @@ claims:
 
 Some of your code is meant to be reused anywhere. Other code knows your business. The line between the two is a seam.
 
-A bad import across a seam is caught by a boundary, which is a note saying which groups of files may reach which others. Domain knowledge has another way across, and that one leaves no import behind.
+A [boundary](/concepts/boundaries/) catches a bad import across a seam. Domain knowledge has another way across, and that one leaves no import behind.
 
 Here the domain owns a set of order states:
 
@@ -24,9 +24,9 @@ export const StatusBadge = ({ status }: { status: string }): string =>
   status === "awaiting_payment" ? "amber" : "grey";
 ```
 
-Nothing links these two files. There is no import between them and no shared type, so a boundary has nothing to object to. The day awaiting_payment is renamed, the badge still compiles and it is wrong.
+Nothing links these two files, so a boundary has nothing to object to. The day awaiting_payment is renamed, the badge still compiles and it is wrong.
 
-A seam rule is what catches it. You name the group of files that is meant to be generic, and the groups whose words it may not borrow. Those groups are zones, and a zone is a name you give to a group of files, chosen by where the files sit.
+A seam rule is what catches it. Name the [zone](/concepts/zones/) that is meant to be generic, and the zones whose words it may not borrow:
 
 ```ts
 seams: [{ generic: "components", domain: ["domain"] }]
@@ -39,48 +39,30 @@ generic-code-names-no-domain-concept        1 error
     src/components/StatusBadge.tsx:2:14  is components and names the value "awaiting_payment", which domain owns
 ```
 
-## Where the vocabulary comes from
-
-You never list the words yourself. A domain zone owns two things: the names its files export, and the string values its sources contain. The rule is worked out from those on every run, so a new type is covered from the moment it exists, and a deleted one stops being covered.
-
-The explain command prints what a file may not name:
-
-```
-<answer>
-<paths>
-* src/components/StatusBadge.tsx
-</paths>
-<zone>components</zone>
-<may-reach>
-* components
-* hooks
-* api
-</may-reach>
-<may-not-name owner="domain">
-* Order
-* OrderStatus
-* isSettled
-</may-not-name>
-<may-not-repeat owner="domain">
-* awaiting_payment
-* refunded
-* shipped
-</may-not-repeat>
-</answer>
-```
+You never list the words yourself. A domain zone owns the names its files export and the string values its sources contain.
 
 ## Fixing one
 
-Please do not rename the local status variable. That hides the leak, and the two files stay exactly as coupled as they were.
+Let the domain side of the call pass in what the generic side needs. Here the badge takes a tone, warning or neutral, and the caller decides which one an unpaid order gets. The component then knows about badges, and the domain keeps its states.
 
-Have the badge component take a tone instead, warning or neutral, and let the domain side of the call decide which one to pass. The component then knows about badges and the domain keeps its states, which is what splitting the two zones was for.
+Please do not add the word to the allow list to make the finding go away. The two files stay exactly as coupled as they were. That list is for words the two sides genuinely share.
+
+A short string can also match by accident. The minLiteralLength setting is the length from which a string counts, and it is four unless you set it.
+
+```ts
+seams: [{ generic: "components", domain: ["domain"], allow: ["status"], minLiteralLength: 5 }]
+```
 
 ## When to turn it on
 
 Turn it on when you have a layer meant to be reusable: an engine, a renderer or a design system. The other half is a domain that layer is meant not to know about. If every zone in your project is domain code, there is no seam to guard.
 
-Two settings tune it. Use allow for words the two sides genuinely share, and minLiteralLength for short strings that match by accident.
+### Where the vocabulary comes from
 
-```ts
-seams: [{ generic: "components", domain: ["domain"], allow: ["status"], minLiteralLength: 5 }]
+The words are worked out from your sources on every run. A new type is covered from the moment it exists, and a deleted one stops being covered.
+
+To see the words one file may not use, [ask about that file](/concepts/zones/):
+
+```sh
+npx trueup explain src/components/StatusBadge.tsx
 ```

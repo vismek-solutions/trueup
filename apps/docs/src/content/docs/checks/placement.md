@@ -9,19 +9,33 @@ claims:
   - no-test-reaches-an-internal
 ---
 
-A zone is a name you give to a group of files, chosen by where the files sit. A boundary is a note saying which zones a zone is allowed to reach.
+These checks ask whether code sits in the right place: near the code that uses it, and in a folder that still holds one idea. Each one is off until you turn it on.
 
-These checks ask a different question. Not what a file may reach, but whether the file is sitting in the right place at all.
+If a report sent you here, find its claim in this list:
+
+- **Colocation.** [Code with only one customer](#colocation-code-with-only-one-customer) explains `no-value-is-declared-away-from-its-only-consumer`.
+- **Tests.** [Exports that exist only for a test](#exports-that-exist-only-for-a-test) explains `no-export-exists-only-for-a-test`, and [tests that reach an internal](#tests-that-reach-an-internal) explains `no-test-reaches-an-internal`.
+- **Two audiences.** [One file answering to two audiences](#one-file-answering-to-two-audiences) explains `no-file-serves-two-readerships`.
+- **Directory size.** [A folder with too many files](#directory-size) explains `no-directory-holds-too-many-files`.
 
 ## Colocation: code with only one customer
 
-Say exactly one other zone uses a value. Then that value is not shared code. It is that zone's code, sitting on the wrong side of a boundary.
+Say exactly one other [zone](/concepts/zones/) uses a value. Then that value is not shared code. It is that zone's code, sitting in the wrong place.
+
+Two kinds of zone use other zones' code without being where it belongs: your tests, and the files that put the app together. Give both a [role](/concepts/zones/#roles) first, because a zone with a role never counts as a customer. In the shop project from [getting started](/start/getting-started/), these are the two lines that change:
+
+```ts
+{ name: "spec", patterns: ["**/*.test.ts"], role: "tests" },
+{ name: "app", patterns: ["src/**"], role: "wiring" },
+```
+
+Then turn the check on:
 
 ```ts
 colocation: true,
 ```
 
-Turn it on in the shop project from [getting started](/start/getting-started/) and three findings come back:
+Three findings come back:
 
 ```
 no-value-is-declared-away-from-its-only-consumer  3 errors
@@ -30,9 +44,18 @@ no-value-is-declared-away-from-its-only-consumer  3 errors
     src/domain/order.ts  declares isSettled, used only by server/routes.ts
 ```
 
-There are three shapes this check prints, and which one you get decides what to move. A finding that says the file is in the wrong directory means nothing outside that one consumer reads the file at all, its own zone included. The file is what moves, and everything on it closes together. A finding that names one declaration and stops there means the file holds something else as well, so the file stays and only that declaration is in question.
+Without the roles there are five. The badge component and the cart hook join the list, because only src/main.ts imports them.
 
-The third shape is the one worth slowing down for. Both lines below name a reader that stays behind:
+What the finding says decides what moves:
+
+- **The file is in the wrong directory.** Its one customer is all that reads it. Move the file there, and everything reported on it closes.
+- **Only a declaration is named, like isSettled.** The file holds something else as well, so the file stays. Move that declaration into its customer, here the server.
+
+If a second customer turns up later, move the code back then.
+
+### When a reader stays behind
+
+Both findings here name one more reader of the value:
 
 ```
 no-value-is-declared-away-from-its-only-consumer  2 errors
@@ -40,38 +63,22 @@ no-value-is-declared-away-from-its-only-consumer  2 errors
     src/domain/receipt.ts  declares lineFor, used only by server/routes.ts, and by this file as well
 ```
 
-Moving isSettled into the server would leave its neighbour in the domain zone reaching across a boundary, which is a second finding rather than a fix. Check what the declaring zone is allowed to reach before moving anything. Often the better answer is to dissolve the value into its one outside consumer, and then there is nothing left to place.
+- **Inside its zone as well.** Another file of the domain zone uses isSettled. After a move to the server, that file would reach across a boundary, which is a second finding. Check what the zone may reach before you move anything. Often it is better to work the value out inside its one outside customer, and then there is nothing left to place.
+- **By this file as well.** Another declaration in the same file uses lineFor, and would have to import it straight back. Move that declaration along with it, or leave both where they are.
 
-The reader that stays behind for lineFor is closer to home still. Another declaration in the same file uses it, so moving it alone means the file it leaves has to import it straight back. Move that declaration along with it, or leave both where they are.
+A finding can say both. The zone then often reads the value through that neighbour in the file. Moving the two together does not help in that case, since the zone would reach across the boundary for the neighbour instead.
 
-The two clauses are independent, and a declaration read by a neighbour in its file and by another file in its zone carries both. Read that pair closely, because the neighbour is often how the zone reads it. Moving the two together does not help then, since the zone is left reaching across the boundary for the neighbour instead.
+### How types are counted
 
-That saves you the reading. Working out which case you are in by opening the file is the step that goes wrong most often, and the check already knows the answer.
-
-The words about its own zone are doing real work. A file can have every reported export pointing one way and still be read by a neighbour in the same zone. That neighbour reads an export the check never reported, because a reader inside the zone is not a finding. Moving that file would leave the neighbour reaching across a boundary, so the check does not ask you to.
-
-Take the last one. isSettled sits in the domain zone, where shared business rules go, and the server is the only thing that ever asks for it. Move it into the server. A second customer arriving later is a reason to move it back then, and not a reason to have guessed now.
-
-### Two things the check does not count
-
-A zone with a role is never counted as the only customer. Composition roots and test suites use other zones' code without ever being where that code belongs. A root wires each collaborator exactly once. A test imports whatever it exercises. Left in, they bury the real findings.
-
-```ts
-{ name: "spec", patterns: ["**/*.test.ts", "**/*.fixture.ts"], role: "tests" },
-{ name: "app",  patterns: ["src/**"], role: "wiring" },
-```
-
-Those two lines are what keeps the badge component and the cart hook off the list above. src/main.ts imports each of them exactly once, and wiring is all it does.
-
-A type's own readers are left out as well. A type can be used constantly without ever being imported, because reading a field off a value uses that field's type and names nothing:
+A type is never reported. It can be used constantly without being imported, because reading a field off a value uses that field's type and names nothing:
 
 ```ts
 record.exports[0].form
 ```
 
-Counting imports tells the truth about values and lies about types, so counting a type's readers would name one customer where there are several. An interface or a type alias is left out however the import is written. A name declared as both a value and a type counts as the value.
+Counting imports would name one customer where there are several. A name declared as both a value and a type counts as the value.
 
-A type import does count in the other direction, as a reader of the value the type is built from:
+A type import does count as a reader of the value the type is built from:
 
 ```ts
 export const currencySchema = z.enum(["eur", "usd"]);
@@ -79,13 +86,9 @@ export const currencySchema = z.enum(["eur", "usd"]);
 export type Currency = z.infer<typeof currencySchema>;
 ```
 
-The server parses its input with currencySchema, and the web only ever names Currency. Counting that type import is what keeps the check from calling the server the schema's only customer and asking you to move a file the web depends on. Currency cannot be declared anywhere currencySchema is not, so the web pins the schema where it sits.
+The server parses its input with currencySchema, and the web only ever names Currency. That makes two customers. Currency cannot be declared anywhere currencySchema is not, so the web needs the schema to stay where it is.
 
-This is worth a moment, because it looks like the same evidence being trusted in one place and not the other. What makes a type edge unsafe is that it undercounts, and a count that is too low is what produces a wrong finding here. So a reader known only through a type can silence a finding and never raise one.
-
-Say your composition root is the only file that imports currencySchema, and the web names Currency. The root has a role and does not count, which leaves the web as the only reader. Nothing is reported, because the web never imports the value itself.
-
-A reader counted that way never writes the name, so the number can look wrong to anyone who searches for it. When the count holds one, the finding lists what each reader imports:
+A reader counted this way never writes the name of the value. The finding then lists what each reader imports, so you can check the number:
 
 ```
 no-value-is-declared-away-from-its-only-consumer  2 errors
@@ -94,28 +97,21 @@ no-value-is-declared-away-from-its-only-consumer  2 errors
         - Currency in src/server/checkout.ts
 ```
 
-Two files read currencySchema and only one writes that name. The other holds Currency, which is built from it. Where every reader imports the value by its own name the list is left off, because the count can already be checked as it stands.
-
-Measured on a 911-file monorepo: 758 findings with neither exclusion, 47 with both. Ten of the 47 were values in a shared package that only one app used, which is the case that counting files per symbol misses entirely.
-
 ### When no move closes it
 
-A role keeps a reader out of the count, and that changes what you can do about the finding. The check says so when it sees one:
+Sometimes a second zone reads the value and does not count, because it has a role. The finding says so:
 
 ```
 no-value-is-declared-away-from-its-only-consumer  1 error
     src/domain/vetting.ts  declares judgeVet, used only by server/routes.ts, while app reads it too but is wiring, so it does not count
 ```
 
-Two zones read judgeVet. The server is one, the app root is the other, and the app root wears the wiring role so it never counts. That leaves the server as the only counted reader wherever the file sits, so moving judgeVet elsewhere in the same package closes nothing.
+The server stays the only counted reader wherever judgeVet sits, so a new home elsewhere closes nothing. Two things do:
 
-Either the value belongs to the consumer named, or the role is wrong for what that reader does. The second is worth checking first. A composition root that owns a loop of its own is doing more than wiring, and the loop is what should move. Give it a home in a zone that counts and it becomes a second reader, with the value staying where it is.
+- **Look at the reader with the role first.** An app root that owns a loop of its own is doing more than wiring. Move that loop into a zone that counts. It becomes a second reader, and the value stays where it is.
+- **Otherwise the value belongs to the customer named.** Move it there.
 
-Dropping the role instead closes findings like this one and opens far more, because a root reads nearly everything. The role is usually right, and the logic sitting behind it is what is in the wrong place.
-
-Giving the value a zone of its own, or a package sitting under the ones that read it, closes nothing by itself. The count asks who reads the value, not where it sits. The zone that does close it is one for the silenced reader's own logic, which is the same move as above seen from the other end.
-
-Reach for the shared home anyway when the consumer named must not own the value, a test harness or a downstream app for instance. The finding stands after that move, and standing is the right answer: [accept it into the baseline](/agents/baseline/) rather than working it a second time.
+Some customers must not own the value, a test harness or a downstream app for instance. Give the value a shared home anyway. The finding stands after that, so [accept it into the baseline](/agents/baseline/).
 
 ### A layer that serves one layer
 
@@ -131,15 +127,13 @@ no-value-is-declared-away-from-its-only-consumer  6 errors
     src/components/user-card.ts  declares renderUserCard, used only by routes (2 files), so the file is in the wrong directory rather than the declaration
 ```
 
-No role fits here. The routes zone owns real code, so calling it wiring or tests would be untrue, and it would stop that zone counting as a customer of everything else as well.
-
-The zone that declares them says it instead:
+A role on the routes zone would be untrue, because that zone owns real code. Mark the zone that declares the components as shared instead:
 
 ```ts
 { name: "components", patterns: ["src/components/**"], shared: true },
 ```
 
-That does not switch the check off for the zone. It moves the count down one level, from zones of the consumer to parts of the consumer, and a part is whatever the rest of the rulebook already makes one. Where [sibling isolation](/checks/isolation/) keeps each route directory apart, a route is a part:
+The check then counts parts of the consumer rather than zones. Where [sibling isolation](/checks/isolation/) keeps each route directory apart, a route is a part:
 
 ```ts
 isolate: [{ siblings: "src/routes/*" }],
@@ -152,22 +146,9 @@ no-value-is-declared-away-from-its-only-consumer  3 errors
     src/components/user-card.ts  declares renderUserCard, used only by src/routes/users (2 files), so the file is in the wrong directory rather than the declaration
 ```
 
-The components that more than one part reads have dropped off, and what stands is worth reading. The user card file is read twice and never leaves the users route, so it belongs inside it. Both exports of the pair file go the same way, so that file moves too.
+The components that more than one part reads have dropped off. What stands belongs inside one route: the user card file is read twice and never leaves the users route. Without an isolation rule, each reading file is a part.
 
-renderChip dropped off for a different reason. Its two readers sit directly in the routes folder rather than in any route, so no rule groups them and each counts as a part of its own.
-
-When nothing groups the readers, the floor is the file. The same project without the isolation rule counts each reading file as a part:
-
-```
-no-value-is-declared-away-from-its-only-consumer  3 errors
-    src/components/badge.ts  declares renderBadge, used only by src/routes/home/page.ts, so the file is in the wrong directory rather than the declaration
-    src/components/pair.ts  declares renderPairFoot, used only by src/routes/users/detail/row.ts
-    src/components/pair.ts  declares renderPairHead, used only by src/routes/users/list/page.ts
-```
-
-The pair file is what changed. Its two exports are read by two different files, so no single move holds them both, and each declaration is named on its own.
-
-Say this about a layer written to serve the layer above it. A package that several products share is a different thing. Declaring that one shared hides the finding you most want from it: one product's code sitting in the shared package.
+Use this only for a layer written to serve the layer above it. A package that several products share is a different thing. Marked as shared, it hides the finding you most want from it: one product's code sitting in the shared package.
 
 ### Readers that may not reach each other
 
@@ -180,7 +161,7 @@ no-value-is-declared-away-from-its-only-consumer  1 error
 
 Two setups give such a helper a home. What the helper is for decides between them.
 
-- **It sits in a layer written to serve the features.** Mark that zone as shared, as in the section above. Each feature then counts as a reader of its own, so the helper has two customers and stays where it is.
+- **It sits in a layer written to serve the features.** Mark that zone as [shared](#a-layer-that-serves-one-layer). Each feature then counts as a reader of its own, so the helper has two customers and stays where it is.
 - **It belongs to the features and to nothing else.** Move it into a directory beside them that every feature may reach, and name that directory in the except list:
 
 ```ts
@@ -200,7 +181,7 @@ no-value-is-declared-away-from-its-only-consumer  3 errors
     src/data/users.ts  declares usersOf, used only by src/features/users/page.ts, so the file is in the wrong directory rather than the declaration
 ```
 
-The rulebook behind that run lets the features reach the data zone, and the database client is one of its files. Nothing says that a feature may not use the client, so a move looks fine.
+Here the features may reach the data zone, and the database client is one of its files. Nothing says that a feature may not use the client, so a move looks fine.
 
 A boundary says it. Give the client a zone of its own, and leave that zone off the list of the features:
 
@@ -216,7 +197,7 @@ boundaries: [
 ],
 ```
 
-The client comes first, because a file belongs to the first zone that matches it. No file has to move. A query inside a feature would now cross a boundary, so the check leaves the queries where they are:
+No file has to move. A query inside a feature would now cross a boundary, so the check leaves the queries where they are:
 
 ```
 no-value-is-declared-away-from-its-only-consumer  1 error
@@ -230,31 +211,13 @@ What to know before you rely on it:
 - **Everything that moves along counts.** The check follows the imports of the value, and those of the private code it uses in its own file.
 - **A driver from npm has no zone.** A query that imports the driver directly is still reported. Put the driver behind a client file of your own.
 - **The client zone has to be shared.** The check then counts the files that use the client. Without the mark it counts zones, and the data zone is the only one that ever uses it.
-- **The first query needs nothing extra.** While a single file imports values from the client zone, the check reports nothing in that zone. One reader says too little about where the client belongs, and your boundary already says it. A file that takes only a type from the zone is not a second reader.
-- **Table definitions fit better in the data zone.** From the second query file on, each value in the client zone is judged by itself again. A table that only one query file uses would then be reported.
 - **Rules between packages do not count.** Neither does any other boundary [anchored on the imported module](/concepts/boundaries/#two-options-on-a-boundary).
 
 Use this when the layer is a decision you stand behind. If a feature may just as well talk to the database, move its queries into it, and each feature then holds all of its own code.
 
-The database client can be the next finding after such a move, because the query that uses it has left the data zone:
+## Exports that exist only for a test
 
-```
-no-value-is-declared-away-from-its-only-consumer  1 error
-    src/data/client.ts  declares run, used only by src/features/orders/query.ts, so the file is in the wrong directory rather than the declaration
-```
-
-Who else uses the client decides what to do:
-
-- **Nobody else does.** Move the client along with the query. When a second feature needs it later, move it back into the shared data zone, where two features then read it.
-- **Queries that stay in the data zone do.** Give the client a zone of its own, which both the features and the data zone may reach. It then has two customers and stays where it is.
-
-The same holds for any other code that a moved file still reads in its old zone. The advice printed with the first finding says so, before you move anything.
-
-### Exports that exist only for a test
-
-This second check needs two things: the colocation switch above, and at least one zone carrying the tests role. Once the tool knows which files are tests, it can turn the question around.
-
-Something that only the tests import is not shared code with one customer. It is private code that was made public so a test could reach in.
+This check comes with the [colocation switch](#colocation-code-with-only-one-customer), as soon as a zone has the tests [role](/concepts/zones/#roles). It reports private code that was made public so a test could reach in.
 
 ```
 no-export-exists-only-for-a-test          3 errors
@@ -263,25 +226,45 @@ no-export-exists-only-for-a-test          3 errors
     src/access/gate.ts   exports resourceAccess, which only tests use
 ```
 
-The fix is to test the behaviour through the surface that production code actually calls.
+Test the behaviour through the code that production calls, and make the export private again. A helper that exists to serve tests, such as a fixture, belongs in the tests zone.
 
-A helper that genuinely exists to serve tests belongs in the tests zone. On that same monorepo, putting the fixture files in that zone removed a quarter of this check's findings. Fixtures are test code, and zoning them as such is the honest fix, rather than an exception inside the rule.
+Please do not add a caller in production code so that the export has one. The finding goes away, and the codebase is worse than before.
 
-An export is left alone where production reaches the whole module it sits in rather than a name inside it, which is what a lazy import does. Nothing in that reach says which export is taken, so the tests cannot be called the only ones taking it.
+### When production loads the whole module
 
-:::caution
-One fix here we would ask you to avoid: adding a caller in production code so the export has a real consumer. That satisfies the check and leaves the codebase worse than the finding did. The guidance printed with the finding says so too.
-:::
+An export is left alone when production reaches its whole module rather than a name inside it, as a lazy import does. Nothing in that import says which export is taken, so the tests cannot be called the only ones taking it.
+
+## Tests that reach an internal
+
+```ts
+testInternals: true,
+```
+
+This reports a test that imports a symbol nobody outside the symbol's own directory calls.
+
+```
+no-test-reaches-an-internal                 1 error
+    test/checkout.test.ts  reaches priceWithTax, an internal of src/checkout/tax.ts that only src/checkout/total.ts calls
+```
+
+priceWithTax exists because orderTotal in total.ts needed it. Fold it back in, and the checkout behaves the same while the test breaks. An agent that tidies the checkout later reads that red test as a mistake.
+
+Drive the same cases through orderTotal, which is what production calls. When that is too expensive, let the symbol become a module with a caller of its own.
+
+### What is never reported
+
+- **A symbol in a zone with the wiring role.** A file that only puts the app together has no internals to protect.
+- **A name that a zone with the api role passes on.** It is public, wherever it is declared.
+
+With no zone carrying the tests role, the check warns instead, because it has nothing to judge.
 
 ## One file answering to two audiences
-
-Some files are two files wearing one name. Every export has plenty of readers, and still no reader ever wants both halves.
 
 ```ts
 readerships: true,
 ```
 
-Off by default, and a separate switch again. It sorts a file's exports by who reads them, and reports the file when more than one group is left standing.
+Some files are two files wearing one name. Every export has readers, and still no reader ever wants both halves. This check sorts a file's exports by who reads them, and reports the file when the groups never meet.
 
 ```
 no-file-serves-two-readerships              1 error
@@ -290,64 +273,31 @@ no-file-serves-two-readerships              1 error
         - renderBadge from src/inbox
 ```
 
-The clause after the count is the direction, and it appears when exactly one group reaches nothing else in the file. That group is the one that lifts out on its own. Here parseAmount goes through a private rate table while renderBadge goes through nothing, so renderBadge is the half that leaves and the table stays where it is.
+Split the file, so that each half lives with its own readers. Which half leaves depends on what you find:
 
-When no group is named, either every group reaches something private the file holds, or none of them does and either half may go first.
+- **The finding names one that can leave.** Move that one. Here parseAmount goes through a private table in the file and renderBadge goes through nothing, so renderBadge leaves and the table stays.
+- **Every export goes through one private object**, such as a client, a connection or a context. This is the case you will meet most often, and it is a question about the object. If you would be content to name it and let other files import it, give it a file of its own, and make each audience a file that reads it. If not, the exports are one unit, and you can [accept the finding](/agents/baseline/).
+- **A group has one member.** Ask first whether its caller can work the value out from what it already holds. Then the value belongs inside that caller, and no new file is needed.
 
-This is the companion to colocation, and it asks something colocation cannot. Colocation works one symbol at a time and fires when a symbol has a single customer. A file whose every export is widely used passes that check and is still two files. Split it, and each half goes to live with its own readers.
+### When the finding names nothing that can leave
 
-When a group turns out to have one member, a new file is usually not the answer. A value that one caller works out from what it already holds belongs inside that caller, and dissolving it leaves nothing to place. Reaching for a new home first is the common mistake.
+Either every group reaches something private in the file, or none of them does. When none does, either half may go first.
+
+Where every export is built from one private object, any cut would have to make that object public. That is why the check names no direction there.
 
 ### What keeps two exports together
 
-Two exports stay in one group when they share a reader. They also stay together when one of them names the other in the same file. A type built from the type beside it cannot be moved away from it, so counting the two apart would report every carved out type as a split. The same holds for a value built from a sibling.
+Two exports stay in one group when files in the same directory read both. They also stay together when one of them names the other in the same file. A type built from the type beside it cannot be moved away from it, and the same holds for a value built from a sibling.
 
-Two exports that merely reach the same private third thing do not join. Sharing a helper is not the same as being one thing, and promoting that helper is exactly the cost the split would carry.
-
-### The shape it reports most often
-
-A module holding one private object that every export goes through: a context, a client, a connection, a table. Each export is built from that object, so each is joined to it. None of them is joined to any other, because the object is private, and a private declaration is not one of the groups being sorted.
-
-Files like that are reported whenever their exports serve separate audiences, which is often. What the check sees is true, because the audiences really do differ. For this shape it names no direction, because every export reaches that private object and any cut would have to promote it.
-
-So the question here is about the private object rather than about the exports. If it is a real module, something you would be content to name and let another file import, promote it on purpose. Each audience then becomes a file that reads it. If it is not, these exports are one unit and this is a finding to accept rather than act on.
+Two exports that merely reach the same private third thing do not join. Sharing a helper is not the same as being one thing.
 
 ### What is left out of the count
 
-Readers in a zone with a role do not count, for the reverse of the reason they are not counted as a lone customer. A composition root wires both halves, so counting it would join every group it touches and hide the split. A file in a zone with a role is not reported either, because a barrel answers to readers this analysis cannot see. An export nothing reads at all is left out rather than forming a group of its own.
+- **Readers in a zone with a role.** The file that puts the app together uses both halves, so counting it would join every group and hide the split.
+- **Files in a zone with a role.** Such a file answers to readers this check cannot see, so it is never reported.
+- **An export nothing reads.** It does not form a group of its own.
 
-Readers are grouped by directory. Grouping by zone would be too coarse to see a split inside one zone, and grouping by file too loud. Two exports imported by two different files describes most files rather than a defect.
-
-A reader is a file that imports the export, not a file that could arrive at it by importing something else. Following the chain further would make the check quieter rather than stricter. Each step widens the set of things a file counts as reading, and wider sets overlap into one group.
-
-## Tests that reach an internal
-
-```ts
-testInternals: true,
-```
-
-This is a separate switch from colocation, and it is off by default. It reports a test importing a symbol that nothing outside that symbol's own directory calls.
-
-```
-no-test-reaches-an-internal                 1 error
-    test/checkout.test.ts  reaches priceWithTax, an internal of src/checkout/tax.ts that only src/checkout/total.ts calls
-```
-
-priceWithTax exists because orderTotal needed it. Fold it back into total.ts and nothing about the checkout behaves any differently. The test, though, breaks. That is what it means for a test to be pinned to a decomposition rather than to behaviour. An agent is a coding assistant that writes code in your project, and one that refactors the checkout later reads the red suite as a regression.
-
-The fix is to drive the same cases through orderTotal, which is what production calls. When that is too expensive, the symbol is asking to become a module with a caller of its own. A wider surface on the one it sits in is not the answer.
-
-Nothing is reported for orderTotal or toCents in that run. Both have a consumer in src/web, so their surface already reaches past the directory, and a test is welcome there too.
-
-Three kinds of symbol are never reported. One that a zone with the wiring role declares, because a composition root has no internals to protect. One that a zone with the api role re-exports, which is surface wherever it happens to be declared. Passing a name on does not count as using it, so that one is read from the api zone's exports rather than from its imports. And one that no test reaches at all, which is nobody's business but its own.
-
-This check is the mirror of the test-only export above. That one asks whether production uses a symbol. This one asks whether production uses it from far enough away to call it a surface.
-
-:::caution
-Two moves here look like fixes and are not. Widening the surface so the direct test becomes legitimate, and adding a production caller to justify it, both leave the codebase worse than the finding did.
-:::
-
-With no zone carrying the tests role, the check warns rather than passing. There is nothing to hold to a surface, and silence would read as a pass.
+Readers are grouped by directory. Grouping by zone would miss a split inside one zone. Grouping by file would report most files, since two exports are often read by two different files.
 
 ## Directory size
 
@@ -371,16 +321,16 @@ no-directory-holds-too-many-files           2 errors
     Not the fix: raising the limit.
 ```
 
-The count includes every file the analysis read, unclassified ones included. A directory nothing has claimed is the likeliest dumping ground.
+There is no default, because the right number depends on how you group files. A repository that gives each unit its own directory sits comfortably around 12. In a flat components folder with one file per component, 40 files are ordinary.
 
-There is no exemption list. A limit with exceptions is a limit nobody has to meet, so the number is the only lever here.
+Start with a limit high enough that the first run shows you a handful of real cases instead of a wall of them. Then lower it as you fix them.
 
-### Picking the number
+### When a flat folder is what you want
 
-There is no default, and the right value depends on how you group files. A repository that gives each unit its own directory sits comfortably around 12. A flat components folder with one file per component will not: 40 files in there is ordinary, and the check is reporting a shape you may already be happy with.
+You have two honest answers. Set the number to 30 or 50, so the check still fires when a folder doubles. Or keep a low number and group the folder into subdirectories by feature, which is what the check is nudging you toward.
 
-If that is your shape, you have two honest answers. Set the number where it catches genuine drawers for you, at 30 or at 50, so it still fires when a folder doubles. Or group the folder into subdirectories by feature, which is what the check is nudging you toward, and keep a low number.
+There is no exception list for the one directory that failed. The number is the whole point of the check, and exceptions would quietly turn it off.
 
-Please do not add an exception for the one directory that failed. The number is the whole point of the check, and an exception list quietly turns it off. Start with a limit high enough that the first run shows you a handful of real cases instead of a wall of them. Then lower it as you fix them.
+### Which files count
 
-Line and function length are a linter's job, not this one's. [Delegate them](/integrations/linters/).
+The count takes the files directly in a directory, not those in its subdirectories. Files that match no zone count too, since a directory nothing has claimed is the likeliest dumping ground.
