@@ -40,7 +40,7 @@ describe("keeping a value with its only consumer", () => {
     const guidance = claimIn(await runWith(), CLAIM)?.guidance ?? "";
 
     expect(guidance).toContain("Use one anyway when the consumer must not own the value");
-    expect(guidance).toContain("Give the client they go through a zone of its own");
+    expect(guidance).toContain("Give the client they go through a `shared` zone of its own");
   });
 
   it("tells the reader when giving a zone a role is honest", async () => {

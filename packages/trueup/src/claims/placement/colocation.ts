@@ -6,32 +6,61 @@ import { partReader } from "../isolation/groups.ts";
 import { apartReader, type IsolationRule } from "../isolation/siblings.ts";
 import type { Claim } from "../model.ts";
 import { type Reading, type Reported, consumerOf, isKeptApart, listed } from "./consumer.ts";
-import { type UnitOf, acrossZones, alsoReadAtHome, unitsReadingEach } from "./reach.ts";
+import { type SymbolReach, type UnitOf, acrossZones, alsoReadAtHome, unitsReadingEach } from "./reach.ts";
 import { type PlacementShape, placementGuidance } from "./remedies.ts";
-import { importsMovedWith, importsOf, refusalReader } from "./walls.ts";
+import { type WalledFrom, importsMovedWith, importsOf, refusalReader, wallReader } from "./walls.ts";
 
 interface Counting {
   readonly roles: ReadonlySet<string>;
   readonly shared: ReadonlySet<string>;
   readonly unitOf: UnitOf;
+  readonly walledFrom: WalledFrom;
 }
 
-const reportedIn = (project: Project, { roles, shared, unitOf }: Counting): readonly Reported[] => {
-  const home = alsoReadAtHome(project);
+interface Counted {
+  readonly reach: SymbolReach;
+  readonly units: ReadonlySet<string>;
+}
 
-  return acrossZones(project).flatMap((reach) => {
+const countedIn = (project: Project, { roles, unitOf }: Counting): readonly Counted[] =>
+  acrossZones(project).map((reach) => {
+    const files = [...reach.files].filter((file) => !roles.has(project.zoneOf(file) ?? ""));
+    return { reach, units: new Set(files.map((file) => unitOf(reach.declaredIn, file))) };
+  });
+
+const zonesReadByOne = (counted: readonly Counted[]): ReadonlySet<string> => {
+  const readers = new Map<string, Set<string>>();
+
+  for (const { reach, units } of counted) {
+    const known = readers.get(reach.declaredZone) ?? new Set<string>();
+    for (const unit of units) known.add(unit);
+    readers.set(reach.declaredZone, known);
+  }
+
+  return new Set([...readers].filter(([, units]) => units.size === 1).map(([zone]) => zone));
+};
+
+const reportedIn = (project: Project, counting: Counting): readonly Reported[] => {
+  const { roles, shared, walledFrom } = counting;
+  const home = alsoReadAtHome(project);
+  const counted = countedIn(project, counting);
+  const readByOne = zonesReadByOne(counted);
+
+  return counted.flatMap(({ reach, units }) => {
     const owners = [...reach.zones].filter((zone) => !roles.has(zone));
     const only = owners[0];
     if (owners.length !== 1 || only === undefined) return [];
 
-    const counted = [...reach.files].filter((file) => !roles.has(project.zoneOf(file) ?? ""));
-    const units = new Set(counted.map((file) => unitOf(reach.declaredIn, file)));
     const unit = [...units][0];
     if (units.size !== 1 || unit === undefined) return [];
 
+    const { declaredZone } = reach;
+    const partwise = shared.has(declaredZone);
+    if (partwise && readByOne.has(declaredZone) && walledFrom(declaredZone, only)) return [];
+
     const silenced = [...reach.zones].filter((zone) => roles.has(zone)).sort();
     const atHome = home.has(`${reach.declaredIn}\0${reach.symbol}`);
-    return [{ reach, owner: only, unit, partwise: shared.has(reach.declaredZone), atHome, silenced }];
+    return [{ reach, owner: only, unit, partwise, atHome, silenced }];
   });
 };
 
@@ -184,6 +213,8 @@ export function colocationClaim(roleZones: readonly string[], rules: PlacementRu
   );
   const keptApartBy = apartReader(rules.isolate, rules.root);
   const refusedIn = refusalReader(rules.boundaries);
+  const counted = rules.zones.map(({ name }) => name).filter((name) => !roles.has(name));
+  const walledFrom = wallReader(rules.boundaries, counted);
 
   return {
     name: "no-value-is-declared-away-from-its-only-consumer",
@@ -191,7 +222,7 @@ export function colocationClaim(roleZones: readonly string[], rules: PlacementRu
       const unitOf: UnitOf = (declaredIn, reader) =>
         shared.has(project.zoneOf(declaredIn) ?? "") ? partOf(reader) : (project.zoneOf(reader) ?? "");
       const readBy = unitsReadingEach(project, roles, unitOf);
-      const movable = reportedIn(project, { roles, shared, unitOf }).filter(
+      const movable = reportedIn(project, { roles, shared, unitOf, walledFrom }).filter(
         ({ reach, owner }) => !refusedIn(owner, importsMovedWith(project, reach)),
       );
       const placed = byFile(movable).map(([file, group]) =>

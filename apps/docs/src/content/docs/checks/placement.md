@@ -227,7 +227,9 @@ What to know before you rely on it:
 
 - **Everything that moves along counts.** The check follows the imports of the value, and those of the private code it uses in its own file.
 - **A driver from npm has no zone.** A query that imports the driver directly is still reported. Put the driver behind a client file of your own.
-- **The first query is a special case.** While one file alone uses the client, the client itself is reported as code of that file. Leave it where it is, because a second file that uses it closes the finding.
+- **The client zone has to be shared.** The check then counts the files that use the client. Without the mark it counts zones, and the data zone is the only one that ever uses it.
+- **The first query needs nothing extra.** While a single file reads the client zone, the check reports nothing in that zone. One reader says too little about where the client belongs, and your boundary already says it.
+- **Table definitions fit better in the data zone.** From the second query file on, each value in the client zone is judged by itself again. A table that only one query file uses would then be reported.
 - **Rules between packages do not count.** Neither does any other boundary [anchored on the imported module](/concepts/boundaries/#two-options-on-a-boundary).
 
 Use this when the layer is a decision you stand behind. If a feature may just as well talk to the database, move its queries into it, and each feature then holds all of its own code.

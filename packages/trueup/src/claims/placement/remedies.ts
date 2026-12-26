@@ -29,7 +29,7 @@ const SHARED_HOME =
   "A new zone for the value closes this only when two zones then read it. Use one anyway when the consumer must not own the value, such as a test harness or a downstream app, and accept the finding that stands.";
 
 const HELD_BY_LAYER =
-  "A layer that must hold such values, as a data layer holds its queries, says so with a boundary. Give the client they go through a zone of its own that the consumer may not reach. A value whose move would break a boundary is not reported.";
+  "A layer that must hold such values, as a data layer holds its queries, says so with a boundary. Give the client they go through a `shared` zone of its own that the consumer may not reach. A value whose move would break a boundary is not reported.";
 
 const NOT_THE_FIX = `Not the fix:
 - Giving a zone a role so it stops counting as a consumer. A role is honest only for a zone that never owns what it uses.
