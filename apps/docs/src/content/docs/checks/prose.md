@@ -8,8 +8,8 @@ claims:
   - no-inline-code-holds-more-than-a-path
   - every-link-says-where-it-goes
   - every-long-section-shows-an-example
-  - no-prose-is-assembled-from-parts
-  - every-text-pattern-matches-a-file
+  - no-prose-is-assembled-from-parts#a-passage-belongs-in-one-string
+  - every-text-pattern-matches-a-file#a-pattern-that-matches-nothing
 ---
 
 An agent writes your guides as well as your code. These checks read the markdown in your project and hold it to rules you declare.

@@ -164,7 +164,7 @@ The guides ship with the package, so you can read them without leaving the termi
 npx trueup docs
 ```
 
-That lists every page with a line about each. Name one and it prints in full, and a claim name from a failing run works in the same place:
+That lists every page with a line about each. Name one to read it, and a claim name from a failing run works in the same place:
 
 ```sh
 npx trueup docs seams

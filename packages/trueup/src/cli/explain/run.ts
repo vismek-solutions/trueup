@@ -190,7 +190,7 @@ const explainTargets = async ({ cwd, argv: entries, config, write }: CommandInpu
   const named = opened.config.rules.filter((rule) => governed.some(rule.covers)).map((rule) => rule.name);
   if (named.length > 0) {
     write("");
-    for (const line of tagged("also-runs", items(named))) write(line);
+    for (const line of tagged("custom-rules", items(named))) write(line);
   }
 
   return 0;

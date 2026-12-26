@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import type { Decision } from "../ports/proposal.ts";
-import type { Report } from "../report/model.ts";
+import type { ClaimResult, Finding, Report } from "../report/model.ts";
 import { nested } from "./nesting.ts";
 
 const ALLOW: Decision = { verdict: "allow", reasons: [] };
@@ -41,7 +41,23 @@ export interface DecideInput {
 
 const RELOCATED = "no-declaration-is-written-twice";
 
+const COPY_LANDS = "This new file goes through, but it holds a copy of something that stands in another file.";
+
+const COPY_NEXT = `Do this next:
+- If you are moving it, delete the other copy now. Until then, an edit that leaves the copy in this file is refused.
+- If you are not, keep one copy and import it.`;
+
 const shortened = (root: string, file: string): string => relative(root, file) || file;
+
+const errorsAt = ({ findings }: ClaimResult, path: string | null): readonly Finding[] =>
+  findings.filter((finding) => finding.severity === "error" && (path === null || finding.file === path));
+
+const allowanceTelling = (copies: readonly Finding[]): Decision => {
+  if (copies.length === 0) return ALLOW;
+
+  const listed = nested(copies.map((copy) => copy.message).join("\n"));
+  return { verdict: "allow", reasons: [[COPY_LANDS, listed, COPY_NEXT].join("\n\n")] };
+};
 
 export function decideOnProposal({
   report,
@@ -51,14 +67,12 @@ export function decideOnProposal({
   deferred = [],
   reasonOf = plainReason,
 }: DecideInput): Decision {
-  const passing = new Set(arriving ? [...deferred, RELOCATED] : deferred);
-  const reasons = report.claims.flatMap((claim) => {
-    if (passing.has(claim.claim)) return [];
+  const isMoving = ({ claim }: ClaimResult): boolean => arriving && claim === RELOCATED;
+  const judged = report.claims.filter(({ claim }) => !deferred.includes(claim));
 
-    const hits = claim.findings.filter(
-      (finding) => finding.severity === "error" && (path === null || finding.file === path),
-    );
-    if (hits.length === 0) return [];
+  const reasons = judged.flatMap((claim) => {
+    const hits = errorsAt(claim, path);
+    if (hits.length === 0 || isMoving(claim)) return [];
 
     return [
       reasonOf({
@@ -72,6 +86,7 @@ export function decideOnProposal({
       }),
     ];
   });
+  if (reasons.length > 0) return { verdict: "deny", reasons };
 
-  return reasons.length === 0 ? ALLOW : { verdict: "deny", reasons };
+  return allowanceTelling(judged.flatMap((claim) => errorsAt(claim, path)));
 }

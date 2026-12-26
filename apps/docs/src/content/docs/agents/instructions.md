@@ -85,10 +85,16 @@ An agent that meets a rule it has not seen before can read the page about it wit
 npx trueup docs
 ```
 
-That lists every page with one line about each. Name one and it prints in full.
+That lists every page with one line about each. Name one to read it.
 
 ```sh
 npx trueup docs seams
 ```
 
-The name of a claim works in the same place and prints the page that explains it. Any other word is looked up in the text of the pages. Where more than one has it, you get those pages listed rather than a guess.
+You get the part everyone needs first. The special cases are listed under it by name, and each name prints in the same way:
+
+```sh
+npx trueup docs checks/seams#where-the-vocabulary-comes-from
+```
+
+The name of a claim works in the same place and prints the section that explains it. Any other word is looked up in the text of the pages. Where more than one section has it, you get those sections listed rather than a guess.

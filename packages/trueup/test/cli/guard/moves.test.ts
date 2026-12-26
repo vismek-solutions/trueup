@@ -40,10 +40,27 @@ const landing = async (path: string, content: string): Promise<void> => {
 };
 
 describe("a declaration on its way from one file to another", () => {
-  it("lets the new file through, since a move looks like a copy until the old one is gone", async () => {
-    const { output } = await proposing("src/shared.ts", COPIED);
+  it("lets the new file through and tells the agent alone which copies have to go next", async () => {
+    const both = `${COPIED}export const longest = (parts: readonly string[]): number => Math.max(...parts.map(({ length }) => length));\n`;
+    writeFileSync(join(PROJECT, "src/one.ts"), both);
 
-    expect(output).toBe("");
+    const { output } = await proposing("src/shared.ts", both);
+
+    expect(JSON.parse(output)).toEqual({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        additionalContext: [
+          "This new file goes through, but it holds a copy of something that stands in another file.",
+          "",
+          "  declares longest, which is written the same way in src/one.ts",
+          "  declares label, which is written the same way in src/one.ts",
+          "",
+          "Do this next:",
+          "- If you are moving it, delete the other copy now. Until then, an edit that leaves the copy in this file is refused.",
+          "- If you are not, keep one copy and import it.",
+        ].join("\n"),
+      },
+    });
   });
 
   it("still refuses a second copy landing in a file that already exists", async () => {
@@ -63,7 +80,7 @@ describe("a declaration on its way from one file to another", () => {
   });
 
   it("reports the copy once it is written, so half a move is not taken for a finished one", async () => {
-    await landing("src/shared.ts", COPIED);
+    writeFileSync(join(PROJECT, "src/shared.ts"), COPIED);
 
     const { output } = await guardFor(PROJECT)({
       hook_event_name: "PostToolUse",
@@ -86,6 +103,12 @@ describe("a claim the rulebook defers to the full check", () => {
     expect((await proposing("src/shared.ts", GAP)).output).toBe("");
     expect((await proposing("src/two.ts", GAP)).output).toBe("");
     expect(await refusalFor("src/two.ts", COPIED)).toContain("no-declaration-is-written-twice");
+  });
+
+  it("says nothing of a copy in a new file when copies wait for the full check", async () => {
+    deferring(["no-declaration-is-written-twice"]);
+
+    expect((await proposing("src/shared.ts", COPIED)).output).toBe("");
   });
 
   it("names a deferred claim the run never makes, since the guard then refuses it as if unlisted", async () => {

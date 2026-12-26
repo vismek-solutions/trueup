@@ -8,7 +8,8 @@ const GUIDANCE = `The same declaration is written in more than one file.
 Do this:
 - Keep one copy where every caller may reach it, and delete the rest.
 - Copies in different zones: the finding names the zones that may hold the one you keep. If it says none may, declare one.
-- Moving into a new file: write it first, then delete the copies.
+- Copies in two packages where none may: keep the copy in a third package, and name it under \`allow\` in both.
+- Moving into a new file: write it whole first, then delete the copies before you edit it again.
 - Moving into an existing file: delete the copies, add it there, then import it. An edit made while a second copy stands can be refused.
 
 Not the fix: rewording one copy until it stops matching. Renaming does not close this either, because the name is not compared.

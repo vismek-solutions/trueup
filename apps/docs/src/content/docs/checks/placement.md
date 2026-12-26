@@ -2,11 +2,11 @@
 title: Placement
 description: Where a file belongs, judged by who uses it, and when a directory has turned into a drawer.
 claims:
-  - no-directory-holds-too-many-files
-  - no-value-is-declared-away-from-its-only-consumer
-  - no-export-exists-only-for-a-test
-  - no-file-serves-two-readerships
-  - no-test-reaches-an-internal
+  - no-directory-holds-too-many-files#directory-size
+  - no-value-is-declared-away-from-its-only-consumer#colocation-code-with-only-one-customer
+  - no-export-exists-only-for-a-test#exports-that-exist-only-for-a-test
+  - no-file-serves-two-readerships#one-file-answering-to-two-audiences
+  - no-test-reaches-an-internal#tests-that-reach-an-internal
 ---
 
 These checks ask whether code sits in the right place: near the code that uses it, and in a folder that still holds one idea. Each one is off until you turn it on.
@@ -226,7 +226,13 @@ no-export-exists-only-for-a-test          3 errors
     src/access/gate.ts   exports resourceAccess, which only tests use
 ```
 
-Test the behaviour through the code that production calls, and make the export private again. A helper that exists to serve tests, such as a fixture, belongs in the tests zone.
+Test the behaviour through the code that production calls, and make the export private again.
+
+A helper that exists to serve tests belongs in the tests zone. When your tests stand beside the code, that zone usually matches test files only. Give it one more pattern, and name your helpers to match:
+
+```ts
+{ name: "spec", patterns: ["**/*.test.*", "**/*.fixture.*"], role: "tests" }
+```
 
 Please do not add a caller in production code so that the export has one. The finding goes away, and the codebase is worse than before.
 

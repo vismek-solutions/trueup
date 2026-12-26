@@ -52,6 +52,13 @@ const proseSaid = (text: Prose | undefined): Body | undefined => {
   return held.length === 0 ? undefined : [...tagged("reads", items(read)), ...tagged("holds", items(held))];
 };
 
+const RUNNERS_SAID = "only the full check runs these, so an edit they object to is not refused";
+
+const runnersSaid = (runners: ResolvedConfig["runners"]): Body | undefined => {
+  const named = itemsOf(runners?.map((runner) => runner.name));
+  return named === undefined ? undefined : [RUNNERS_SAID, ...named];
+};
+
 export interface InForce {
   readonly config: ResolvedConfig;
   readonly read: number;
@@ -85,7 +92,7 @@ export const settingLines = ({ config, read, unguarded }: InForce): readonly str
     ["also-protected", itemsOf(pathsIn(config.protect))],
     ["open-to-agents", itemsOf(exceptionsIn(config.protect))],
     ["deferred-at-write", itemsOf(config.deferAtWrite)],
-    ["also-runs", itemsOf(config.runners?.map((runner) => runner.name))],
+    ["also-runs", runnersSaid(config.runners)],
     ["custom-rules", itemsOf(config.rules.map((rule) => rule.name))],
   ];
 

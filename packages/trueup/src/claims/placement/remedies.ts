@@ -68,6 +68,7 @@ Do this:
 - Reach the behaviour through the surface production calls, and make the export private.
 - If the piece deserves its own test, make it its own module with a real caller.
 - Move a helper that exists only for tests into a zone with the \`tests\` role.
+- With tests beside the code, give that zone a pattern such as \`**/*.fixture.*\`, and rename the helper to match.
 - Put something a package publishes in a zone with the \`api\` role.
 
 Not the fix: adding a production caller so the export has a consumer.`;

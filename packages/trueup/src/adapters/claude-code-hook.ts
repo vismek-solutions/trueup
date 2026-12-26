@@ -147,14 +147,17 @@ export function verdictFor(
   decision: Decision,
   { notice = null, host = "claude" }: Telling = {},
 ): string | null {
-  if (decision.verdict === "allow" && notice === null) return null;
+  const allowed = decision.verdict === "allow";
+  const told = notice ?? (allowed ? decision.reasons.join("\n\n") : "");
+  if (allowed && told === "") return null;
 
   const ruling = { hookEventName: "PreToolUse", ...rulingOf(decision) };
-  if (notice === null) return JSON.stringify({ hookSpecificOutput: ruling });
+  if (told === "") return JSON.stringify({ hookSpecificOutput: ruling });
 
+  const shown = notice === null ? {} : { systemMessage: notice };
   return JSON.stringify({
-    ...(host === "cursor" ? { additional_context: notice } : { systemMessage: notice }),
-    hookSpecificOutput: { ...ruling, additionalContext: notice },
+    ...(host === "cursor" ? { additional_context: told } : shown),
+    hookSpecificOutput: { ...ruling, additionalContext: told },
   });
 }
 

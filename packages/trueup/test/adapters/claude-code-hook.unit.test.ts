@@ -283,8 +283,18 @@ describe("answering the hook before the write", () => {
     );
   });
 
-  it("stays silent on an allowance, so the hook adds nothing", () => {
-    expect(verdictFor(decision("allow"))).toBeNull();
+  it("stays silent on an allowance with nothing to say, so the hook adds nothing", () => {
+    expect(verdictFor({ verdict: "allow", reasons: [] })).toBeNull();
+  });
+
+  it("tells the agent what an allowance has to say, and shows the user nothing", () => {
+    const hookSpecificOutput = { hookEventName: "PreToolUse", additionalContext: "first\n\nsecond" };
+
+    expect(JSON.parse(verdictFor(decision("allow")) ?? "")).toEqual({ hookSpecificOutput });
+    expect(JSON.parse(verdictFor(decision("allow"), { host: "cursor" }) ?? "")).toEqual({
+      additional_context: "first\n\nsecond",
+      hookSpecificOutput,
+    });
   });
 });
 

@@ -2,7 +2,7 @@
 title: Keeping the linter you already have
 description: trueup hands the ordinary checks to the tools you already run, and reports their findings beside its own.
 claims:
-  - every-delegated-tool-ran
+  - every-delegated-tool-ran#silence-is-not-the-same-as-nothing-found
 ---
 
 Yes, you can keep it. Nothing here replaces eslint, biome or oxlint.
@@ -104,6 +104,12 @@ With no command given, the runner fetches fallow 3.57.0 through npx, the version
 
 ```ts
 fallowRunner({ command: ["node_modules/.bin/fallow"] })
+```
+
+**To get warnings only.** A rule set to warn in fallow's own config comes back as a warning. The runner can say so for everything fallow finds, and then none of it fails the run:
+
+```ts
+fallowRunner({ severity: "warning" })
 ```
 
 ### Copy-paste, from fallow
