@@ -1,3 +1,4 @@
+import { sharedDirectory } from "../../paths/shared.ts";
 import type { Project } from "../../project/model.ts";
 import type { KeptApartBy } from "../isolation/siblings.ts";
 import type { SymbolReach, UnitOf } from "./reach.ts";
@@ -19,18 +20,6 @@ export interface Reading {
   readonly refusedIn: RefusedIn;
 }
 
-const sharedDirectory = (files: readonly string[], project: Project): string => {
-  const segments = files.map((file) => project.relative(file).split("/").slice(0, -1));
-  const common: string[] = [];
-
-  for (const [index, name] of (segments[0] ?? []).entries()) {
-    if (!segments.every((parts) => parts[index] === name)) break;
-    common.push(name);
-  }
-
-  return common.join("/");
-};
-
 const readersOf = (group: readonly Reported[], { unitOf }: Reading): readonly string[] => {
   const files = group.flatMap(({ reach, unit }) =>
     [...reach.files].filter((file) => unitOf(reach.declaredIn, file) === unit),
@@ -46,7 +35,8 @@ export const consumerOf = (group: readonly Reported[], entry: Reported, reading:
 
   const siblings = keptApartBy(files);
   const apart = siblings === null ? "" : `, which \`${siblings}\` keeps apart`;
-  return `${entry.partwise ? sharedDirectory(files, project) : entry.owner} (${files.length} files)${apart}`;
+  const where = entry.partwise ? sharedDirectory(files.map(project.relative)) : entry.owner;
+  return `${where} (${files.length} files)${apart}`;
 };
 
 export const isKeptApart = (group: readonly Reported[], reading: Reading): boolean =>

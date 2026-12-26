@@ -42,8 +42,13 @@ const readerLines = (readers: About["readers"], command: string, blocked: Blocke
         ...tagged("reader-directories", [...items(readers.directories), meeting(readers, blocked)]),
       ];
 
+const NO_LANDING = {
+  nowhere: "no other zone counts as a reader of this, so it has nowhere to land",
+  unsettled: "more than one zone reads this, so where it would land is not settled",
+} satisfies Record<Extract<Priced["opening"], string>, string>;
+
 const landing = (opening: Priced["opening"]): string => {
-  if (opening === null) return "more than one zone reads this, so where it would land is not settled";
+  if (typeof opening === "string") return NO_LANDING[opening];
   if (opening.length === 0) return "nothing it imports becomes a finding of its own once it lands";
   return `once it lands these become findings of their own: ${spoken(opening)}`;
 };

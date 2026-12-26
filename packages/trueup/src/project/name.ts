@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
 import type { ZoneRole } from "../zones/model.ts";
-import type { Project, ResolvedImport } from "./model.ts";
+import type { Project } from "./model.ts";
 
 export interface NameReaders {
   readonly files: readonly string[];
@@ -9,11 +9,13 @@ export interface NameReaders {
   readonly zones: readonly { readonly name: string; readonly role: ZoneRole | null }[];
 }
 
+export type NoLanding = "nowhere" | "unsettled";
+
 export interface NameCut {
   readonly travels: readonly string[];
   readonly promote: readonly string[];
   readonly follows: readonly string[];
-  readonly opening: readonly string[] | null;
+  readonly opening: readonly string[] | NoLanding;
   readonly importBack: readonly string[];
 }
 
@@ -44,53 +46,14 @@ export const reachedFrom = (
 
 const spelt = (values: Iterable<string>): readonly string[] => [...new Set(values)].sort();
 
-const foreignTo =(project: Project, home: string, zones: readonly (string | null)[]): Set<string> =>
-  new Set(
-    zones.filter(
-      (zone): zone is string => zone !== null && zone !== home && project.roleOf(zone) === null,
-    ),
-  );
-
-const isTypeAlone = (project: Project, file: string, name: string): boolean => {
-  const kinds = new Set(project.declarationsIn(file).flatMap((span) => (span.name === name ? [span.kind] : [])));
-
-  return kinds.has("type") && !kinds.has("value");
-};
-
-interface Landing {
+export interface PlannedMove {
   readonly file: string;
-  readonly from: string | null;
+  readonly leaving: readonly string[];
+  readonly staying: readonly string[];
   readonly to: string;
-  readonly kept: ReadonlySet<string>;
 }
 
-const openedBy = (
-  project: Project,
-  taken: readonly ResolvedImport[],
-  { file, from, to, kept }: Landing,
-): readonly string[] => {
-  const every = project.imports();
-
-  return spelt(
-    taken.flatMap((edge) => {
-      const { symbol, declaredIn, declaredZone } = edge;
-      if (symbol === null || declaredIn === null || declaredZone === null) return [];
-      if (declaredZone === to || declaredIn === file) return [];
-      if (edge.kind === "type" || isTypeAlone(project, declaredIn, symbol)) return [];
-
-      const readers = every.filter((other) => other.declaredIn === declaredIn && other.symbol === symbol);
-      const stays = kept.has(edge.local) ? [from] : [];
-      const before = foreignTo(project, declaredZone, readers.map((other) => other.fromZone));
-      const after = foreignTo(project, declaredZone, [
-        ...readers.filter((other) => other.from !== file).map((other) => other.fromZone),
-        to,
-        ...stays,
-      ]);
-
-      return after.size === 1 && before.size !== 1 ? [symbol] : [];
-    }),
-  );
-};
+export type ReportedAfter = (project: Project, move: PlannedMove) => readonly string[];
 
 const readersOf = (project: Project, file: string, name: string): NameReaders => {
   const edges = project.imports().filter((edge) => edge.declaredIn === file && edge.symbol === name);
@@ -108,13 +71,20 @@ const readersOf = (project: Project, file: string, name: string): NameReaders =>
   };
 };
 
-interface Moving {
+export interface AskedName {
   readonly file: string;
   readonly name: string;
-  readonly to: string | null;
+  readonly reportedAfter: ReportedAfter;
 }
 
-const cutOf = (project: Project, { file, name, to }: Moving): NameCut => {
+const openingIn = (zones: readonly string[], reportedIn: (zone: string) => readonly string[]): NameCut["opening"] => {
+  const [only, ...others] = zones;
+  if (only === undefined) return "nowhere";
+
+  return others.length > 0 ? "unsettled" : spelt(reportedIn(only));
+};
+
+const cutOf = (project: Project, { file, name, reportedAfter }: AskedName, zones: readonly string[]): NameCut => {
   const uses = project.referencesIn(file);
   const exported = new Set(project.exportsOf(file));
   const needs = reachedFrom(uses, [name]);
@@ -125,28 +95,23 @@ const cutOf = (project: Project, { file, name, to }: Moving): NameCut => {
   const leaving = new Set([name, ...travels]);
   const read = new Set([...leaving].flatMap((other) => [...(uses.get(other) ?? [])]));
   const staying = project.declarationsIn(file).flatMap((span) => (leaving.has(span.name) ? [] : [span.name]));
-  const taken = project.importsWithin(file, [...leaving]);
-  const kept = new Set(project.importsWithin(file, staying).map((edge) => edge.local));
 
   return {
     travels: spelt(travels),
     promote: spelt([...read].filter((other) => !leaving.has(other) && !exported.has(other))),
-    follows: spelt(taken.map((edge) => edge.specifier)),
-    opening: to === null ? null : openedBy(project, taken, { file, from: project.zoneOf(file), to, kept }),
+    follows: spelt(project.importsWithin(file, [...leaving]).map((edge) => edge.specifier)),
+    opening: openingIn(zones, (to) => reportedAfter(project, { file, leaving: [...leaving], staying, to })),
     importBack: spelt(
       [...uses].filter(([other, reads]) => !leaving.has(other) && reads.has(name)).map(([other]) => other),
     ),
   };
 };
 
-const landingFor = (readers: NameReaders, home: string | null): string | null => {
-  const outside = readers.zones.filter((zone) => zone.role === null && zone.name !== home);
-  const only = outside[0];
+const countedOutside = (readers: NameReaders, home: string | null): readonly string[] =>
+  readers.zones.flatMap(({ name, role }) => (role === null && name !== home ? [name] : []));
 
-  return outside.length === 1 && only !== undefined ? only.name : null;
-};
-
-export const aboutName = (project: Project, file: string, name: string): NameReport => {
+export const aboutName = (project: Project, asked: AskedName): NameReport => {
+  const { file, name } = asked;
   const declared = project.declarationsIn(file).some((declaration) => declaration.name === name);
   const readers = readersOf(project, file, name);
 
@@ -155,6 +120,6 @@ export const aboutName = (project: Project, file: string, name: string): NameRep
     declared,
     exported: project.exportsOf(file).includes(name),
     readers,
-    cut: declared ? cutOf(project, { file, name, to: landingFor(readers, project.zoneOf(file)) }) : null,
+    cut: declared ? cutOf(project, asked, countedOutside(readers, project.zoneOf(file))) : null,
   };
 };

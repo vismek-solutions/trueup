@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- `explain` asks the colocation check itself which imports become findings once a value has moved. It counted the readers on its own, and missed a finding when another zone reads the import only as a type. It also warned when the check is switched off, and when separate directories read an import from a shared zone.
+- `explain` says that a name has nowhere to land when no other zone counts as its reader. It said that more than one zone reads the name, which was wrong there.
 - `explain` lists every import that moves along with an export. It left out a module that the code awaits, and one that a type names in place. An agent then moved the code and kept a path that no longer fits.
 - The colocation check stays quiet about a value that awaits a module its only reader may not reach. It did so only for an import at the top of the file. For an awaited one it asked for a move that your boundaries refuse.
 - `explain` no longer says that a type becomes a finding once the code that uses it moves. The colocation check never reports a type, so the warning spoke against a move that is fine.
