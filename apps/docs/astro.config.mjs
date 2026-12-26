@@ -3,19 +3,21 @@ import { satteri } from "@astrojs/markdown-satteri";
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import { baseLinks } from "./base-links.mjs";
+import { closedSections } from "./closed-sections.mjs";
 
 const base = "/trueup";
 
 export default defineConfig({
   site: "https://vismek-solutions.github.io",
   base,
-  markdown: { processor: satteri({ hastPlugins: [baseLinks({ base })] }) },
+  markdown: { processor: satteri({ hastPlugins: [baseLinks({ base }), closedSections({ level: 3 })] }) },
   integrations: [
     starlight({
       title: "trueup",
       description:
         "You decide how a TypeScript project is built. trueup holds coding agents to it.",
       customCss: ["./src/styles/custom.css"],
+      components: { MarkdownContent: "./src/components/ReadingModes.astro" },
       lastUpdated: true,
       social: [
         {
