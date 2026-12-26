@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- An import that leads to a file of your project is checked, even when a pattern under `externals` matches it. A wide pattern such as `@*` also matches a path alias of your own. The files behind that alias were left out of every rule, and the report said ok. A project with such a pattern can see new findings after the update.
+
 ## 0.16.0
 
 ### Added

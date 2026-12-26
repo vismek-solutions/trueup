@@ -45,16 +45,20 @@ export function createResolver({ externals = [] }: ResolverOptions = {}): Resolv
     },
   });
 
+  const locate: ResolveSpecifier = (fromFile, specifier) => {
+    const found = resolutionOf(factory.resolveFileSync(fromFile, specifier), specifier);
+    if (found.kind !== "unresolved" || !supplied(specifier)) return found;
+    return { kind: "external", name: specifier };
+  };
+
   const cache = new Map<string, Resolution>();
 
   return (fromFile, specifier) => {
-    if (supplied(specifier)) return { kind: "external", name: specifier };
-
     const key = `${dirname(fromFile)}\0${specifier}`;
     const cached = cache.get(key);
     if (cached !== undefined) return cached;
 
-    const resolution = resolutionOf(factory.resolveFileSync(fromFile, specifier), specifier);
+    const resolution = locate(fromFile, specifier);
     cache.set(key, resolution);
     return resolution;
   };

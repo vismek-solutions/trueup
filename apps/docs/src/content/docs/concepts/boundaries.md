@@ -151,4 +151,5 @@ externals: ["astro:*", "virtual:*", "#imports"]
 - **Most projects need none of this.** Path aliases from tsconfig.json are followed automatically, and stylesheets, images and JSON already count as external.
 - **A star matches any run of characters, slashes included.** These are import names rather than paths, so virtual:* covers virtual:site/heading too.
 - **An import that starts with a dot or a slash is never external**, whatever the pattern says.
-- **Keep each pattern narrow.** One that also matches a path alias of your own hides the files behind that alias from every rule.
+- **An import that leads to a real file is never hidden.** It is checked as usual, even when a pattern matches your own path alias.
+- **Keep each pattern narrow.** A typo behind your alias leads to no file, so a pattern that matches the alias lets the typo pass.
