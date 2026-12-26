@@ -201,6 +201,19 @@ The full check still reports them, so the work cannot be called done while one i
 
 Deferring an import has one cost worth knowing. An import that does not resolve gives the analysis no edge, so the boundary and isolation rules have nothing to judge in it. Once the file it names exists, those findings show at the full check rather than at the write.
 
+Two more checks depend on the order of the edits:
+
+- **The [colocation check](/checks/placement/#colocation-code-with-only-one-customer) counts readers.** It refuses an edit to shared code whose second reader is not written yet.
+- **The [duplication check](/checks/duplication/#the-order-when-the-guard-is-installed) compares files.** It refuses a copy in a file that exists already, while the old one still stands.
+
+Name both, and an agent can add the new copy first, change the imports, and delete the old copy last. The code works after every step.
+
+```ts
+deferAtWrite: ["no-value-is-declared-away-from-its-only-consumer", "no-declaration-is-written-twice"]
+```
+
+The price is that the agent learns of a real copy, or of code in the wrong place, only from the full check.
+
 Some findings wait without being named:
 
 - **A recorded finding under new words.** An edit can close part of what a check was saying, and the check then words the rest differently. When a claim retires one of its own baseline entries on that file in the same run, the finding left standing counts as the recorded one. A full run still fails until the baseline catches up.
