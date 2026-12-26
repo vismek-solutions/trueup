@@ -316,24 +316,11 @@ describe("starting a workspace", () => {
     expect(said).toContain("no source packages/empty");
   });
 
-  it("seeds `allow` from the workspace dependencies the package already declares", () => {
+  it("seeds `allow` from the workspace dependencies a package declares, sorted, and leaves it out where there are none", () => {
     const directory = staged("init-workspace");
     initIn(directory);
 
     expect(configAt(directory, "apps", "web", CONFIG)).toContain('allow: ["lib", "ui"],');
-  });
-
-  it("names them in a stable order rather than package.json's", () => {
-    const directory = staged("init-workspace");
-    initIn(directory);
-
-    expect(configAt(directory, "apps", "web", CONFIG)).not.toContain('allow: ["ui", "lib"],');
-  });
-
-  it("leaves `allow` out where nothing in the workspace is depended on", () => {
-    const directory = staged("init-workspace");
-    initIn(directory);
-
     expect(configAt(directory, "packages", "lib", CONFIG)).not.toContain("allow:");
   });
 
@@ -368,6 +355,17 @@ describe("starting a workspace", () => {
     expect(configAt(directory, "apps", "web", CONFIG)).toContain('allow: ["ui"],');
     expect(said).toContain("no zone   e2e · packages/lib · vitest.config.ts\n");
     expect(said).toContain("over packages · apps only");
+  });
+
+  it("writes a rulebook into each package a glob reaches at any depth, and into no folder between them", () => {
+    const directory = staged("init-workspace");
+    writeFileSync(join(directory, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*"\n  - "apps/**"\n', "utf8");
+    const { said } = initIn(directory);
+
+    expect(existsSync(join(directory, "apps", "web", CONFIG))).toBe(true);
+    expect(existsSync(join(directory, "apps", CONFIG))).toBe(false);
+    expect(configAt(directory, CONFIG)).toContain('members: ["packages/*", "apps/web"],');
+    expect(said).toContain("members   packages/* · apps/web\n");
   });
 
   it("does not list the rulebooks it just wrote as uncovered source", () => {

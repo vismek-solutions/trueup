@@ -123,6 +123,14 @@ The change is measured from where your branch left the base branch, which is mai
 
 Some files grow without anybody reading them. A lock file, generated output, a vendored copy: name those in the except list rather than raising the numbers.
 
+Part of such a folder may still be written by hand. Put an exclamation mark in front of that part, in round brackets, and it stays in the count:
+
+```ts
+reviewable: { additions: 400, deletions: 400, except: ["generated/!(api)/**"] },
+```
+
+In front of a whole pattern the mark would leave out every other file of your project. The check refuses it there when the list holds more than one pattern.
+
 This claim is never recorded in the baseline. Accepting it once would switch the budget off for good.
 
 ## What turns each one on

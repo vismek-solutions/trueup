@@ -88,6 +88,11 @@ const declaresZones = (config: object): boolean => {
   return Array.isArray(zones) && zones.length > 0;
 };
 
+const assertNoneNegated = (path: string, config: ArchitectureConfig): void => {
+  const negated = negatedIn(config);
+  if (negated.length > 0) throw new Error(negated.map((said) => `${path} ${said}`).join("\n"));
+};
+
 const memberAt = async (root: string, directory: string): Promise<Member> => {
   const relativePath = toPosix(relative(root, directory));
   const configPath = configIn(directory);
@@ -97,6 +102,8 @@ const memberAt = async (root: string, directory: string): Promise<Member> => {
 
   const config = await exportedFrom(configPath, "member");
   if (!declaresZones(config)) throw new Error(`${configPath} declares no zones`);
+
+  assertNoneNegated(configPath, { isolate: (config as MemberConfig).isolate });
 
   return {
     name: relativePath.slice(relativePath.lastIndexOf("/") + 1),
@@ -162,9 +169,7 @@ export const rootConfigAt = async (path: string): Promise<ArchitectureConfig> =>
 
   if ((config.members ?? []).length === 0 && !declaresZones(exported)) throw new Error(`${path} declares no zones`);
 
-  const negated = negatedIn(config);
-  if (negated.length > 0) throw new Error(negated.map((said) => `${path} ${said}`).join("\n"));
-
+  assertNoneNegated(path, config);
   return config;
 };
 

@@ -15,15 +15,17 @@ export const rulebookPathsIn = (directory: string): readonly string[] =>
 export const configIn = (directory: string): string | null =>
   rulebookPathsIn(directory).find((candidate) => existsSync(candidate)) ?? null;
 
-interface NamedFolders {
+export const isExclusion = (pattern: string): boolean => EXCLUSION.test(pattern);
+
+export interface NamedFolders {
   readonly depth: number;
   readonly matches: (place: string) => boolean;
 }
 
-const foldersNamedBy = (patterns: readonly string[]): NamedFolders => {
+export const foldersNamedBy = (patterns: readonly string[]): NamedFolders => {
   const folders = patterns.map((pattern) => pattern.replace(/\/$/, ""));
-  const included = folders.filter((folder) => !EXCLUSION.test(folder));
-  const excluded = folders.filter((folder) => EXCLUSION.test(folder)).map((folder) => folder.slice(1));
+  const included = folders.filter((folder) => !isExclusion(folder));
+  const excluded = folders.filter(isExclusion).map((folder) => folder.slice(1));
 
   return {
     depth: Math.max(0, ...included.map((folder) => folder.split("/").length)),

@@ -164,6 +164,24 @@ When a directory matches more than one entry, the first one wins, as with zones.
 
 A finding here means the code stands against the order you wrote. Move the reaching code down into the directory it reached, or up into one allowed to reach both. Adding the reached directory to the allow list makes the finding go away and leaves the order as it was.
 
+## Leaving one name out of a list
+
+A naming convention can cover one directory too many. Say every directory with an underscore in front is shared, and _private is not. Put an exclamation mark in front of the part that must not follow, in round brackets:
+
+```ts
+isolate: [{ siblings: "src/routes/*", except: ["_!(private)"] }]
+```
+
+The mark does something else in front of a whole pattern. There it stands for every other directory, your routes included, so the list would grow instead of shrinking. Beside other patterns the check refuses it:
+
+```
+the rulebook was found but could not be read, so nothing was checked
+  /home/you/shop/trueup.config.ts lists `!_private` in the except list of the isolate rule for `src/routes/*`. The exclamation mark turns a pattern around, so it would share every other sibling directory. To leave one out, put the mark in front of round brackets, as in `_!(private)`.
+  Until it loads, every rule it declares is off, and no run will say so.
+```
+
+The allow list and the wiring list are held to the same, also in the rulebook of a package.
+
 ## When to add an exception
 
 The except list is for the directory the group is meant to share. Use it for something like _shared and little else.

@@ -122,10 +122,14 @@ describe("a rulebook this tool cannot make sense of", () => {
   });
 });
 
-const refusalOf = async (config: object): Promise<string> => {
+const refusalOf = async (config: object, ofPackage: object | null = null): Promise<string> => {
   const project = mkdtempSync(join(tmpdir(), "trueup-negated-"));
   const rulebook = join(project, "trueup.config.ts");
   writeFileSync(rulebook, `export default ${JSON.stringify(config)};\n`);
+  if (ofPackage !== null) {
+    mkdirSync(join(project, "packages/lib"), { recursive: true });
+    writeFileSync(join(project, "packages/lib/trueup.config.ts"), `export default ${JSON.stringify(ofPackage)};\n`);
+  }
 
   try {
     await loadConfig(rulebook);
@@ -200,6 +204,61 @@ describe("a zone or text pattern that starts with an exclamation mark", () => {
     const rest = { name: "rest", patterns: ["!src/web/**"] };
 
     expect(await refusalOf({ zones: [web, rest], text: { files: ["!docs/drafts/**"], strings: ["!src/old/**"] } })).toBe("");
+  });
+});
+
+describe("a pattern with an exclamation mark in a list of exceptions or of files to read", () => {
+  const zones = [{ name: "app", patterns: ["src/**"] }];
+  const turned = "The exclamation mark turns a pattern around, so it would";
+
+  it("is refused in every list of an isolate rule, where it would excuse what the rule keeps apart", async () => {
+    const state = { shared: "!_state", allow: ["_ui", "!_api"] };
+    const isolate = [
+      { siblings: "src/jobs/*" },
+      { siblings: "src/routes/*", except: ["_*", "!_private", state], wiring: ["**/index.ts", "!src/routes/util.ts"] },
+    ];
+
+    expect((await refusalOf({ zones, isolate })).split("\n")).toEqual([
+      "the rulebook lists `!_private`, `!_state` in the except list of the isolate rule for `src/routes/*`." +
+        ` ${turned} share every other sibling directory.` +
+        " To leave one out, put the mark in front of round brackets, as in `_!(private)`.",
+      "the rulebook lists `!_api` in the allow list of `!_state`, in the isolate rule for `src/routes/*`." +
+        ` ${turned} allow every other shared directory.` +
+        " To leave one out, put the mark in front of round brackets, as in `_!(private)`.",
+      "the rulebook lists `!src/routes/util.ts` in the wiring list of the isolate rule for `src/routes/*`." +
+        ` ${turned} let every other file sit beside the siblings.` +
+        " To leave one out, put the mark in front of round brackets, as in `src/routes/!(util).ts`.",
+    ]);
+  });
+
+  it("is refused in the rulebook of a package, which is named as the one to correct", async () => {
+    const isolate = [{ siblings: "src/routes/*", except: ["_*", "!_private"], wiring: ["**/index.ts", "!old.ts"] }];
+    const [except, wiring] = (await refusalOf({ members: ["packages/*"] }, { zones, isolate })).split("\n");
+
+    expect(except).toContain(
+      "packages/lib/trueup.config.ts lists `!_private` in the except list of the isolate rule for `src/routes/*`.",
+    );
+    expect(wiring).toContain("packages/lib/trueup.config.ts lists `!old.ts` in the wiring list");
+  });
+
+  it("is refused among the assets and in what the review budget leaves out", async () => {
+    const reviewable = { additions: 9, deletions: 9, except: ["generated/**", "!generated/api/**"] };
+    const [assets, except] = (await refusalOf({ zones, assets: ["**/*.css", "!old/**"], reviewable })).split("\n");
+
+    expect(assets).toContain(`the rulebook lists \`!old/**\` in assets. ${turned} read every other file.`);
+    expect(except).toBe(
+      "the rulebook lists `!generated/api/**` in reviewable.except." +
+        ` ${turned} leave every other file out of the count.` +
+        " To count part of a folder, put the mark in front of round brackets, as in `generated/!(api)/**`.",
+    );
+  });
+
+  it("is accepted as the only one of its list, where it means what it says", async () => {
+    const except = [{ shared: "!_private", allow: ["!_api"] }];
+    const isolate = [{ siblings: "src/routes/*", except, wiring: ["!src/routes/util.ts"] }];
+    const reviewable = { additions: 9, deletions: 9, except: ["!src/**"] };
+
+    expect(await refusalOf({ zones, isolate, assets: ["!old/**"], reviewable })).toBe("");
   });
 });
 
