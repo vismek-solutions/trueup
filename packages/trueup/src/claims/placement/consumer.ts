@@ -1,6 +1,7 @@
 import type { Project } from "../../project/model.ts";
 import type { KeptApartBy } from "../isolation/siblings.ts";
 import type { SymbolReach, UnitOf } from "./reach.ts";
+import type { RefusedIn } from "./walls.ts";
 
 export interface Reported {
   readonly reach: SymbolReach;
@@ -15,6 +16,7 @@ export interface Reading {
   readonly project: Project;
   readonly unitOf: UnitOf;
   readonly keptApartBy: KeptApartBy;
+  readonly refusedIn: RefusedIn;
 }
 
 const sharedDirectory = (files: readonly string[], project: Project): string => {

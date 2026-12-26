@@ -187,6 +187,51 @@ isolate: [{ siblings: "src/features/*", except: ["_shared"] }],
 
 A helper that only one feature reads never gets this message. The check still asks you to move it into that feature.
 
+### A layer that keeps the database to itself
+
+In many projects every query sits in a data layer, so that nothing else talks to the database. Most queries serve a single feature. The check then asks you to move each one, also when the layer is shared:
+
+```
+no-value-is-declared-away-from-its-only-consumer  3 errors
+    src/data/label.ts  declares orderLabel, used only by src/features/orders/page.ts, so the file is in the wrong directory rather than the declaration
+    src/data/orders.ts  declares ordersOf, used only by src/features/orders/page.ts, so the file is in the wrong directory rather than the declaration
+    src/data/users.ts  declares usersOf, used only by src/features/users/page.ts, so the file is in the wrong directory rather than the declaration
+```
+
+The rulebook behind that run lets the features reach the data zone, and the database client is one of its files. Nothing says that a feature may not use the client, so a move looks fine.
+
+A boundary says it. Give the client a zone of its own, and leave that zone off the list of the features:
+
+```ts
+zones: [
+  { name: "client", patterns: ["src/data/client.ts"], shared: true },
+  { name: "data", patterns: ["src/data/**"], shared: true },
+  { name: "features", patterns: ["src/features/**"] },
+],
+boundaries: [
+  { from: "features", allow: ["data"] },
+  { from: "data", allow: ["client"] },
+],
+```
+
+The client comes first, because a file belongs to the first zone that matches it. No file has to move. A query inside a feature would now cross a boundary, so the check leaves the queries where they are:
+
+```
+no-value-is-declared-away-from-its-only-consumer  1 error
+    src/data/label.ts  declares orderLabel, used only by src/features/orders/page.ts, so the file is in the wrong directory rather than the declaration
+```
+
+The label stands for a good reason. It imports nothing, so the orders feature can hold it. The same works for any layer that keeps something to itself, not only for a database.
+
+What to know before you rely on it:
+
+- **Everything that moves along counts.** The check follows the imports of the value, and those of the private code it uses in its own file.
+- **A driver from npm has no zone.** A query that imports the driver directly is still reported. Put the driver behind a client file of your own.
+- **The first query is a special case.** While one file alone uses the client, the client itself is reported as code of that file. Leave it where it is, because a second file that uses it closes the finding.
+- **Rules between packages do not count.** Neither does any other boundary [anchored on the imported module](/concepts/boundaries/#two-options-on-a-boundary).
+
+Use this when the layer is a decision you stand behind. If a feature may just as well talk to the database, move its queries into it, and each feature then holds all of its own code.
+
 ### Exports that exist only for a test
 
 This second check needs two things: the colocation switch above, and at least one zone carrying the tests role. Once the tool knows which files are tests, it can turn the question around.

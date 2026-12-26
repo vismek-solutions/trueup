@@ -1,12 +1,14 @@
 import type { Project } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
 import type { ZoneDefinition } from "../../zones/model.ts";
+import type { BoundaryRule } from "../boundary.ts";
 import { partReader } from "../isolation/groups.ts";
 import { apartReader, type IsolationRule } from "../isolation/siblings.ts";
 import type { Claim } from "../model.ts";
 import { type Reading, type Reported, consumerOf, isKeptApart, listed } from "./consumer.ts";
 import { type UnitOf, acrossZones, alsoReadAtHome, unitsReadingEach } from "./reach.ts";
 import { type PlacementShape, placementGuidance } from "./remedies.ts";
+import { importsMovedWith, importsOf, refusalReader } from "./walls.ts";
 
 interface Counting {
   readonly roles: ReadonlySet<string>;
@@ -129,7 +131,8 @@ const misplaced = (group: readonly Reported[], readBy: ReadonlySet<string>, read
   if (first === undefined) return { findings: [], shapes: [] };
 
   const units = new Set(group.map(({ unit }) => unit));
-  const wholeFile = units.size === 1 && readBy.size === 1 && readBy.has(first.unit);
+  const fileMoves = !reading.refusedIn(first.owner, importsOf(reading.project, first.reach.declaredIn));
+  const wholeFile = fileMoves && units.size === 1 && readBy.size === 1 && readBy.has(first.unit);
   const onlyExport = group.length === 1 && reading.project.exportsOf(first.reach.declaredIn).length === 1;
   const apart = isKeptApart(group, reading);
   const divides = apart && !group.every((entry) => isKeptApart([entry], reading));
@@ -164,21 +167,23 @@ const misplaced = (group: readonly Reported[], readBy: ReadonlySet<string>, read
   };
 };
 
-export interface SharedZones {
+export interface PlacementRules {
   readonly zones: readonly ZoneDefinition[];
+  readonly boundaries: readonly BoundaryRule[];
   readonly isolate: readonly IsolationRule[];
   readonly root: string;
 }
 
-export function colocationClaim(roleZones: readonly string[], sharing: SharedZones): Claim {
+export function colocationClaim(roleZones: readonly string[], rules: PlacementRules): Claim {
   const roles = new Set(roleZones);
-  const named = sharing.zones.filter((zone) => zone.shared === true);
+  const named = rules.zones.filter((zone) => zone.shared === true);
   const shared = new Set(named.map((zone) => zone.name));
   const partOf = partReader(
-    sharing.isolate.map(({ siblings }) => siblings),
-    sharing.root,
+    rules.isolate.map(({ siblings }) => siblings),
+    rules.root,
   );
-  const keptApartBy = apartReader(sharing.isolate, sharing.root);
+  const keptApartBy = apartReader(rules.isolate, rules.root);
+  const refusedIn = refusalReader(rules.boundaries);
 
   return {
     name: "no-value-is-declared-away-from-its-only-consumer",
@@ -186,8 +191,11 @@ export function colocationClaim(roleZones: readonly string[], sharing: SharedZon
       const unitOf: UnitOf = (declaredIn, reader) =>
         shared.has(project.zoneOf(declaredIn) ?? "") ? partOf(reader) : (project.zoneOf(reader) ?? "");
       const readBy = unitsReadingEach(project, roles, unitOf);
-      const placed = byFile(reportedIn(project, { roles, shared, unitOf })).map(([file, group]) =>
-        misplaced(group, readBy.get(file) ?? new Set(), { project, unitOf, keptApartBy }),
+      const movable = reportedIn(project, { roles, shared, unitOf }).filter(
+        ({ reach, owner }) => !refusedIn(owner, importsMovedWith(project, reach)),
+      );
+      const placed = byFile(movable).map(([file, group]) =>
+        misplaced(group, readBy.get(file) ?? new Set(), { project, unitOf, keptApartBy, refusedIn }),
       );
 
       return {

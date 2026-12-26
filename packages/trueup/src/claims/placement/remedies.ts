@@ -28,6 +28,9 @@ const ASK_FIRST =
 const SHARED_HOME =
   "A new zone for the value closes this only when two zones then read it. Use one anyway when the consumer must not own the value, such as a test harness or a downstream app, and accept the finding that stands.";
 
+const HELD_BY_LAYER =
+  "A layer that must hold such values, as a data layer holds its queries, says so with a boundary. Give the client they go through a zone of its own that the consumer may not reach. A value whose move would break a boundary is not reported.";
+
 const NOT_THE_FIX = `Not the fix:
 - Giving a zone a role so it stops counting as a consumer. A role is honest only for a zone that never owns what it uses.
 - Leaving it because a second consumer may arrive later.
@@ -37,7 +40,7 @@ export const placementGuidance = (shapes: ReadonlySet<PlacementShape>): string =
   const bullets = ORDER.filter((shape) => shapes.has(shape)).map((shape) => `- ${BRANCH[shape]}`);
   const reading = bullets.length === 0 ? [] : ["", "The finding's shape decides what moves:", ...bullets];
 
-  return [OPENING, ...reading, "", ASK_FIRST, "", SHARED_HOME, "", NOT_THE_FIX].join("\n");
+  return [OPENING, ...reading, "", ASK_FIRST, "", SHARED_HOME, "", HELD_BY_LAYER, "", NOT_THE_FIX].join("\n");
 };
 
 export const INTERNALS = `A test reaches a symbol nothing outside its own directory calls, so the test is bound to an implementation detail.
