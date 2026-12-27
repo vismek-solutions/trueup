@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fixtureAt } from "../../support/fixtures.ts";
-import { claimIn } from "../../support/report.ts";
+import { claimIn, messagesIn } from "../../support/report.ts";
 import type { IsolationRule } from "../../../src/claims/isolation/siblings.ts";
 import { check } from "../../../src/main.ts";
 import type { Report } from "../../../src/report/model.ts";
@@ -183,6 +183,24 @@ describe("a layer written to serve the layer above it", () => {
     expect([...about].sort()).toEqual([
       "declares renderPairFoot, used only by src/routes/users/detail/row.ts",
       "declares renderPairHead, used only by src/routes/users/list/page.ts",
+    ]);
+  });
+
+  it("says nothing about a value the layer reads itself, since no part can hold it for the layer", async () => {
+    const overlay = new Map([
+      [
+        join(LAYERED, "src/components/badge.ts"),
+        'import { renderUserCard } from "./user-card.ts";\n\nexport const renderBadge = (count: number): string => renderUserCard(String(count));\n',
+      ],
+    ]);
+    const about = async (shared: boolean): Promise<readonly string[]> =>
+      messagesIn(await layeredReport(shared, ISLANDS, overlay), PLACEMENT).filter((message) =>
+        message.includes("renderUserCard"),
+      );
+
+    expect(await about(true)).toEqual([]);
+    expect(await about(false)).toEqual([
+      "declares renderUserCard, used outside its zone only by routes (2 files), and inside its zone as well",
     ]);
   });
 

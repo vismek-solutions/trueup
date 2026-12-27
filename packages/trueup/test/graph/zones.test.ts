@@ -149,6 +149,9 @@ describe("a check run", () => {
     expect(empty).toContain("- Fix its patterns.");
     expect(dead).toContain("A zone pattern matches nothing.");
     expect(dead).toContain("- Fix the pattern, or delete it.");
+    for (const planned of [empty, dead]) {
+      expect(planned).toContain("still to come, leave the finding for a person to accept into the baseline.");
+    }
   });
 
   it("tells a rulebook the root does not read from any other file in no zone, each with its own remedy", async () => {

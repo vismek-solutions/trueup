@@ -261,6 +261,22 @@ describe("what a review says beside the file it was asked about", () => {
     writeFileSync(path, readFileSync(path, "utf8").replace("allow: []", 'allow: ["ghost"]'), "utf8");
   };
 
+  it("says nothing after an edit about a finding without a file that the baseline accepts", async () => {
+    withUndeclaredZone();
+    writeBaseline(BASELINE, {
+      entries: [
+        {
+          claim: "every-rule-names-a-declared-zone",
+          file: null,
+          message: "boundary rule from engine names zone ghost, which is not declared",
+        },
+      ],
+    });
+
+    expect((await reviewing(CLEAN())).output).toBe("");
+    expect((await reviewing({})).output).not.toContain("ghost");
+  });
+
   it("leaves out a rule that is broken project-wide, having been asked about one file", async () => {
     withUndeclaredZone();
 

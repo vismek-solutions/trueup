@@ -35,8 +35,10 @@ const reportedIn = (project: Project, counting: Counting): readonly Reported[] =
     const partwise = shared.has(declaredZone);
     if (partwise && readByOne.has(declaredZone) && walledFrom(declaredZone, only)) return [];
 
-    const silenced = [...reach.zones].filter((zone) => roles.has(zone)).sort();
     const atHome = home.has(`${reach.declaredIn}\0${reach.symbol}`);
+    if (partwise && atHome) return [];
+
+    const silenced = [...reach.zones].filter((zone) => roles.has(zone)).sort();
     return [{ reach, owner: only, unit, partwise, atHome, silenced }];
   });
 };

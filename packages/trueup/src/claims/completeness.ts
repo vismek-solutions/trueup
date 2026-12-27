@@ -48,7 +48,8 @@ const everyZoneHasAFile: Claim = {
 
 Do this:
 - Fix its patterns.
-- Or remove the zone.`,
+- Or remove the zone.
+- When it was planned and its code is still to come, leave the finding for a person to accept into the baseline. Once its first file is there, the run asks to drop that entry.`,
   }),
 };
 
@@ -65,7 +66,8 @@ const everyZonePatternMatchesAFile: Claim = {
 
 Do this:
 - Check the zones above it first: a file belongs to the first zone that matches it.
-- Fix the pattern, or delete it.`,
+- Fix the pattern, or delete it.
+- When the files it was planned for are still to come, leave the finding for a person to accept into the baseline.`,
   }),
 };
 

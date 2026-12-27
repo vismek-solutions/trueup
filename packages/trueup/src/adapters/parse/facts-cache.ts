@@ -15,6 +15,9 @@ import { parseEach } from "./oxc-parse.ts";
 export const CACHE_DIRECTORY = ".trueup-cache";
 const STORE = "facts.json";
 
+const TYPE = 1;
+const LITERAL = 2;
+
 interface Entry {
   readonly hash: string;
   readonly record: SourceFacts["record"];
@@ -66,7 +69,7 @@ const encode = (hash: string, facts: SourceFacts): Entry => {
       declaration.start,
       declaration.end,
       declaration.text.length,
-      declaration.kind === "type" ? 1 : 0,
+      (declaration.kind === "type" ? TYPE : 0) + (declaration.literal ? LITERAL : 0),
     );
   }
 
@@ -83,8 +86,15 @@ const decodeDeclarations = ({ declarations: packed, names }: Entry, text: string
     const end = packed[at + 2] ?? 0;
     const length = packed[at + 3] ?? 0;
     const name = names[packed[at] ?? 0] ?? "";
-    const kind = packed[at + 4] === 1 ? "type" : "value";
-    declarations.push({ name, kind, text: text.slice(end - length, end), start: packed[at + 1] ?? 0, end });
+    const flags = packed[at + 4] ?? 0;
+    declarations.push({
+      name,
+      kind: (flags & TYPE) === TYPE ? "type" : "value",
+      literal: (flags & LITERAL) === LITERAL,
+      text: text.slice(end - length, end),
+      start: packed[at + 1] ?? 0,
+      end,
+    });
   }
 
   return declarations;

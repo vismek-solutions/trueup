@@ -40,6 +40,33 @@ A file in no zone is an error, because no rule can govern it. Three [claims](/ch
 
 An empty zone or a dead pattern usually means a directory was renamed and a rule quietly stopped applying. Nothing else in the run shows it.
 
+### Planning zones before their code
+
+In a new project you may want to settle the zones first and write their code later. A zone without a file is then reported twice, once for the zone and once for its pattern. Accept both into the [baseline](/agents/baseline/):
+
+```sh
+npx trueup --update-baseline
+```
+
+```
+accepted 2 findings into trueup.baseline.json · the first baseline
+
+every-zone-has-a-file                       1 new
+every-zone-pattern-matches-a-file           1 new
+```
+
+The build passes from then on, and the planned zone stays visible as a warning. Your boundaries hold from its first file on.
+
+You cannot forget the entries, because that first file makes them stale. The next run ends with exit code 2 and names them:
+
+```
+every-baseline-entry-is-still-needed        2 warnings
+    every-zone-has-a-file no longer reports this: zone web matches no file
+    every-zone-pattern-matches-a-file no longer reports this: zone web pattern src/web/** matches no file
+```
+
+Run the same command again to drop them.
+
 ## Asking where a file belongs
 
 When you are unsure which zone a file falls into, ask. The file does not have to exist yet.

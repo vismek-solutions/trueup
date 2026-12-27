@@ -77,6 +77,8 @@ export type ParseModule = (path: string, text: string) => ModuleRecord;
 export interface Declaration {
   readonly name: string;
   readonly kind: BindingKind;
+  // written out whole, with no call, reference, function or regular expression in it
+  readonly literal: boolean;
   readonly text: string;
   readonly start: number;
   readonly end: number;

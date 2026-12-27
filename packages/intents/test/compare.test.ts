@@ -188,6 +188,7 @@ Show each one to the person who decides about the feature, and merge only when t
       exit: 0,
       said: `added  refunds
        A shopper gets money back.
+       this goal is new, so show it to the person who decides about the feature
 
 added  [sample/paid]
        The money arrives.

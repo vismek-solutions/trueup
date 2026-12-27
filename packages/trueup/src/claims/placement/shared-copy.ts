@@ -8,7 +8,7 @@ export interface Copy extends Pick<Declaration, "name" | "start" | "end"> {
 }
 
 export interface Duplicate extends Pick<Declaration, "name" | "kind"> {
-  readonly body: string;
+  readonly key: string;
   readonly copies: readonly Copy[];
 }
 

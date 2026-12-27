@@ -38,26 +38,32 @@ const collapsed = (text: string): string =>
 
 const filesOf = (copies: readonly Copy[]): readonly string[] => [...new Set(copies.map(({ file }) => file))];
 
+const isInTests = (project: Project, file: string): boolean => {
+  const zone = project.zoneOf(file);
+  return zone !== null && project.roleOf(zone) === "tests";
+};
+
 const duplicatesIn = (project: Project, minSize: number): readonly Duplicate[] => {
-  const byBody = new Map<string, Duplicate & { copies: Copy[] }>();
+  const byKey = new Map<string, Duplicate & { copies: Copy[] }>();
 
   for (const file of project.files) {
-    for (const { text, name, kind, start, end } of project.declarationsIn(file)) {
+    for (const { text, name, kind, literal, start, end } of project.declarationsIn(file)) {
       const body = collapsed(text);
       if (body.length < minSize) continue;
 
-      const seen = byBody.get(body) ?? { body, name, kind, copies: [] };
+      const key = literal && isInTests(project, file) ? `${body}\0tests` : body;
+      const seen = byKey.get(key) ?? { key, name, kind, copies: [] };
       seen.copies.push({ file, name, start, end });
-      byBody.set(body, seen);
+      byKey.set(key, seen);
     }
   }
 
-  return [...byBody.values()]
+  return [...byKey.values()]
     .filter(({ copies }) => filesOf(copies).length > 1)
-    .sort((left, right) => (left.body < right.body ? -1 : 1));
+    .sort((left, right) => (left.key < right.key ? -1 : 1));
 };
 
-const findingsFor = (project: Project, { body, copies }: Duplicate, ending: string): readonly Finding[] =>
+const findingsFor = (project: Project, { key, copies }: Duplicate, ending: string): readonly Finding[] =>
   copies.map((copy) => {
     const elsewhere = filesOf(copies)
       .filter((file) => file !== copy.file)
@@ -69,7 +75,7 @@ const findingsFor = (project: Project, { body, copies }: Duplicate, ending: stri
       message: `declares ${copy.name}, which is written the same way in ${elsewhere.join(", ")}${ending}`,
       file: copy.file,
       start: copy.start,
-      group: body,
+      group: key,
       symbols: [copy.name],
     };
   });
@@ -81,10 +87,7 @@ export interface DuplicationInput {
 }
 
 const isBetweenTestAndCode = (project: Project, { copies }: Duplicate): boolean => {
-  const inTests = copies.filter(({ file }) => {
-    const zone = project.zoneOf(file);
-    return zone !== null && project.roleOf(zone) === "tests";
-  });
+  const inTests = copies.filter(({ file }) => isInTests(project, file));
 
   return inTests.length > 0 && inTests.length < copies.length;
 };

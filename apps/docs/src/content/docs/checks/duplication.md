@@ -72,6 +72,8 @@ A test that works out its expected value the way the code does is the exception.
 expect(digestOf("a")).toBe("ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb");
 ```
 
+A long value may stand in a constant at the top of the test, also when the code holds the same one. This goes for a text, a number, a list or an object that is written out whole, with no call and no other name in it. The check compares such a value in a test only with the ones in other tests, so two tests that hold it are still reported.
+
 A copy that only prepares the test may be imported like any other. The report prints this advice when one copy is in a zone with the `tests` role and another is not.
 
 When the copies sit in more than one [zone](/concepts/zones/), the finding names the zones that may hold the one you keep. When it names none, declare a zone every copy may reach. Name it for what it holds, and let it reach nothing itself. A general util zone soon collects everything.
