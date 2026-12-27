@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The colocation check no longer reports a value that a `shared` zone reads itself. When one feature read it too, the finding asked to move the value into that feature, where the shared zone could not reach it. An agent then wrote the helper a second time. In a zone without the mark the finding stays.
+
 ## 0.19.0
 
 ### Added
