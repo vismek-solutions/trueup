@@ -46,6 +46,15 @@ export const shownLines = (intents: readonly JudgedIntent[], terms: readonly Ter
   ...termLines(termsIn(intents.map(wordingOf).join("\n"), terms)),
 ];
 
+export const unreadLines = (intents: readonly JudgedIntent[], { file, says, fix }: Problem): readonly string[] =>
+  claimsOf(intents).some(({ status }) => status === "not run")
+    ? [
+        "A claim with a test shows as not run, because no test results were read.",
+        `  ${file}: ${says}`,
+        `  fix: ${fix}`,
+      ]
+    : [];
+
 const passing = (intents: readonly JudgedIntent[]): number =>
   claimsOf(intents).filter(({ status }) => status === "passes").length;
 

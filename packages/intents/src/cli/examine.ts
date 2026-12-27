@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { fileAt, repositoryRoot, sourcesIn, textsIn } from "../adapters/repository.ts";
-import { type ReadResults, readResults, type Sources } from "../evidence/results.ts";
+import { type Results, readResults, type Sources } from "../evidence/results.ts";
 import type { Intent, Problem, Term } from "../intent/model.ts";
 import { covering } from "../status/changes.ts";
 import { judgeIntent } from "../status/judge.ts";
@@ -11,6 +11,7 @@ import { holdsPromises, isIntentFile, promisesIn, type WrittenPromises } from ".
 export interface Examined {
   readonly invalid: readonly Problem[];
   readonly untrusted: readonly Problem[];
+  readonly unread: Problem | undefined;
   readonly intents: readonly JudgedIntent[];
   readonly terms: readonly Term[];
 }
@@ -34,13 +35,31 @@ const uncovered = (intents: readonly Intent[], sources: Sources): readonly Probl
       })),
   );
 
+type Recorded =
+  | { readonly results: Results; readonly unread: undefined }
+  | { readonly results: undefined; readonly unread: Problem };
+
+const NOT_GIVEN: Problem = {
+  file: "--results",
+  says: "no file was given",
+  fix: "add --results=<path>, with the file the trueup-intents reporter wrote",
+};
+
+const recordedAt = (root: string, path: string | undefined): Recorded => {
+  if (path === undefined) return { results: undefined, unread: NOT_GIVEN };
+
+  const read = readResults(textAt(path));
+  return read.kind === "usable"
+    ? { results: read.results, unread: undefined }
+    : { results: undefined, unread: { file: relative(root, path), ...read.refusal } };
+};
+
 const doubted = (
-  read: ReadResults,
+  recorded: Recorded,
   { intents, invalid }: Pick<WrittenPromises, "intents" | "invalid">,
-  resultsFile: string,
 ): readonly Problem[] => {
-  if (read.kind === "refused") return [{ file: resultsFile, ...read.refusal }];
-  return invalid.length > 0 ? [] : unknownTags(intents, read.results);
+  if (recorded.unread !== undefined) return [recorded.unread];
+  return invalid.length > 0 ? [] : unknownTags(intents, recorded.results);
 };
 
 const WAITS_FOR_A_TEST: ReadonlySet<Status> = new Set<Status>(["no test", "not signed"]);
@@ -52,9 +71,9 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
   const root = repositoryRoot(cwd);
   const sources = sourcesIn(root);
   const { intents, terms, namedIn, unexplained, overlong, ...written } = promisesIn(textsIn(root, holdsPromises));
-  const read = readResults(resultsPath === undefined ? undefined : textAt(resultsPath));
+  const recorded = recordedAt(root, resultsPath);
   const evidence = {
-    results: read.kind === "usable" ? read.results : undefined,
+    results: recorded.results,
     sources,
     filesNaming: (tag: string) => [...new Set(namedIn.get(tag))],
   };
@@ -69,7 +88,8 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
 
   return {
     invalid: [...invalid, ...unexplained, ...overlong],
-    untrusted: doubted(read, { intents, invalid }, relative(root, resultsPath ?? root)),
+    untrusted: doubted(recorded, { intents, invalid }),
+    unread: recorded.unread,
     intents: judged,
     terms,
   };
