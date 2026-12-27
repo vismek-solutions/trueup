@@ -150,7 +150,7 @@ no-value-is-declared-away-from-its-only-consumer  3 errors
 
 The components that more than one part reads have dropped off. What stands belongs inside one route: the user card file is read twice and never leaves the users route. Without an isolation rule, each reading file is a part.
 
-A component that another component uses is never reported in a shared zone. The layer needs it as well, so no route could hold it for both.
+A component that another component uses is never reported in a shared zone. The layer needs it as well, so no route could hold it for both. The same goes for a component that a neighbour in its own file uses, as long as that neighbour stays in the layer.
 
 Use this only for a layer written to serve the layer above it. A package that several products share is a different thing. Marked as shared, it hides the finding you most want from it: one product's code sitting in the shared package.
 

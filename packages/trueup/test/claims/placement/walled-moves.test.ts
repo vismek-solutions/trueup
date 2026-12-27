@@ -104,6 +104,19 @@ describe("a shared zone that only one file reads so far", () => {
     expect(await reported([WALL], { shared: false })).toEqual([CLIENT]);
   });
 
+  it("keeps a helper that a query needs while a boundary holds the query back", async () => {
+    const files = {
+      "src/data/orders.ts": `import { run } from "../client/run.ts";\nexport const orderKey = (user: string) => user.trim();\nexport const ordersOf = (user: string) => run(orderKey(user));\n`,
+      "src/features/orders/page.ts": `import { orderKey, ordersOf } from "../../data/orders.ts";\nexport const page = (user: string) => [orderKey(user), ...ordersOf(user)];\n`,
+    };
+
+    expect(await reported([WALL], { files })).toEqual([]);
+    expect(await reported([], { files })).toEqual([
+      CLIENT,
+      `src/data/orders.ts declares 2 exports, all ${misplaced}s`,
+    ]);
+  });
+
   it("is judged value by value once a second file reads a value from it", async () => {
     const files = {
       "src/data/search.ts": `import { escaped } from "../client/run.ts";\nexport const searched = (text: string) => escaped(text);\n`,
