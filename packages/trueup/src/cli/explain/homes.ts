@@ -31,11 +31,6 @@ export interface HomeLinesInput extends Homes {
   readonly homes: readonly Home[];
 }
 
-const closesACycle = ({ rules, needs, readers }: HomeLinesInput): boolean => {
-  const reached = closureOf(rules, needs);
-  return readers.some((reader) => reached.has(reader));
-};
-
 const shallowest = (files: readonly string[]): string | undefined => {
   let nearest: string | undefined;
 
@@ -80,6 +75,31 @@ const shutOutOf = (only: string, { rules, needs, readers }: HomeLinesInput): rea
   ];
 };
 
+interface Cycle {
+  readonly because: string;
+  readonly splitAlong: string;
+}
+
+const cycleThrough = ({ rules, needs, readers }: HomeLinesInput): Cycle | null => {
+  const bothWays = readers.filter((reader) => needs.includes(reader));
+  if (bothWays.length > 0) {
+    return {
+      because: `${spoken(bothWays)} would both read it and be read by it`,
+      splitAlong: bothWays.length < readers.length ? "the zones that read it" : "the zones it reaches",
+    };
+  }
+
+  for (const need of needs) {
+    const reached = closureOf(rules, [need]);
+    const closing = readers.filter((reader) => reached.has(reader));
+    if (closing.length > 0) {
+      return { because: `${need} already reaches ${spoken(closing)}`, splitAlong: "the zones it reaches" };
+    }
+  }
+
+  return null;
+};
+
 const deadEnd = (input: HomeLinesInput): readonly string[] => {
   const { needs, readers, reported, onlyReader, onlyTests } = input;
   if (onlyReader !== null) return shutOutOf(onlyReader, input);
@@ -87,10 +107,11 @@ const deadEnd = (input: HomeLinesInput): readonly string[] => {
     return ["only tests read it, so colocation reports it in every zone without the tests role", "declare one with that role"];
   }
 
-  if (closesACycle(input)) {
+  const cycle = cycleThrough(input);
+  if (cycle !== null) {
     return [
-      `a zone reaching ${spoken(needs)} and read by ${spoken(readers)} would close a cycle, because ${spoken(needs)} already reaches ${spoken(readers)}`,
-      "this is two files rather than one: split it along the zones it reaches",
+      `a zone reaching ${spoken(needs)} and read by ${spoken(readers)} would close a cycle, because ${cycle.because}`,
+      `this is two files rather than one: split it along ${cycle.splitAlong}`,
     ];
   }
 

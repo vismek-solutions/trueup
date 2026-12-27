@@ -142,6 +142,26 @@ describe("a file no zone can hold", () => {
         "",
       ].join("\n"),
     );
+
+    const reasonFor = async (needs: string, readBy: string): Promise<readonly string[]> =>
+      (await explain(`--needs=${needs}`, `--read-by=${readBy}`)).output.split("\n").filter((line) => /close a cycle|two files/.test(line));
+
+    expect(await reasonFor("src/store/db.ts,src/ui/screen.ts", "src/api/client.ts")).toEqual([
+      "a zone reaching store and ui and read by api would close a cycle, because ui already reaches api",
+      "this is two files rather than one: split it along the zones it reaches",
+    ]);
+    expect(await reasonFor("src/ui/screen.ts", "src/api/client.ts,src/store/db.ts")).toEqual([
+      "a zone reaching ui and read by api and store would close a cycle, because ui already reaches api",
+      "this is two files rather than one: split it along the zones it reaches",
+    ]);
+    expect(await reasonFor("src/domain/thing.ts", "src/domain/thing.ts,src/ui/screen.ts")).toEqual([
+      "a zone reaching domain and read by domain and ui would close a cycle, because domain would both read it and be read by it",
+      "this is two files rather than one: split it along the zones that read it",
+    ]);
+    expect(await reasonFor("src/ui/screen.ts,src/store/db.ts", "src/ui/screen.ts")).toEqual([
+      "a zone reaching ui and store and read by ui would close a cycle, because ui would both read it and be read by it",
+      "this is two files rather than one: split it along the zones it reaches",
+    ]);
   });
 });
 

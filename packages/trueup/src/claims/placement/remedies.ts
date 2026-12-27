@@ -8,7 +8,7 @@ const BRANCH = {
   keptApart:
     "`... which <siblings> keeps apart`: its readers may not reach each other, so none of them can hold it for the rest. If the declaring zone is a layer written to serve the layer above it, mark that zone `shared`. If not, move the value into a sibling that `except` shares, which every reader may reach.",
   homeReads:
-    "`declares <name>, used outside its zone only by ...`: the declaring zone reads it too. Check what that zone may reach before moving it, and prefer dissolving the value into the outside consumer.",
+    "`declares <name>, used outside its zone only by ...`: the declaring zone reads it too. Check what that zone may reach before moving it, and prefer dissolving the value into the outside consumer. A value that needs nothing from the declaring zone can get a zone of its own instead, which both readers may reach.",
   neighbour:
     "`... and by this file as well`: another declaration here reads it. Move that declaration with it, or leave both where they are. If the zone reaches it through that neighbour, moving the pair leaves the zone crossing the boundary.",
   readsOldZone:
