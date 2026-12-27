@@ -4,6 +4,7 @@
 
 ### Changed
 
+- `trueup docs` takes several topics in one call, and prints their pages one after the other. It refused more than one and printed nothing, although `explain` takes several files. An agent that needed three guides had to ask three times. A topic no page covers is named at the end, below the pages it did find.
 - `trueup intents show` says when it read no test results. Without them, every claim with a test shows as not run, even right after its test passed, and that looked like a fault. A note at the end names the reason and what to add. It also names a results file that is missing or cannot be used, which the command passed over in silence.
 - `trueup intents compare` prints the lines that changed in a Vitest settings file. It named the file alone, so the person who decides had to find the change themselves. The JSON answer is the same as before.
 - The guide says that the colocation and duplication checks can wait for the full check through `deferAtWrite`. Moving shared code is then possible in steps that leave the code working. It named only the two import checks, so an agent deleted the old code first and left the project broken in between.

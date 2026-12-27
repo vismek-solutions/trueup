@@ -8,8 +8,6 @@ import { nameOf, type Place, placesFor, readingAt } from "./place.ts";
 
 const WIDTH = 24;
 
-const USAGE = `usage: ${DEFAULT_COMMAND} docs [<topic>]`;
-
 type Write = CommandInput["write"];
 
 const listed = (pages: readonly Page[], write: Write): void => {
@@ -32,6 +30,18 @@ const printed = (place: Place, write: Write): void => {
   for (const name of rest) write(`  ${name}`);
 };
 
+const answered = (topic: string, places: readonly Place[], write: Write): void => {
+  const [first, ...others] = places;
+  if (first !== undefined && others.length === 0) {
+    printed(first, write);
+    return;
+  }
+
+  write(`${topic} appears in ${places.length} places, so name one of them:`);
+  write("");
+  for (const place of places) write(`  ${nameOf(place)}`);
+};
+
 export function runDocs({ argv, write }: CommandInput): number {
   const directory = pagesIn(import.meta.dirname, import.meta.filename);
   if (!existsSync(directory)) {
@@ -40,39 +50,28 @@ export function runDocs({ argv, write }: CommandInput): number {
     return EXIT_ERRORS;
   }
 
-  const [topic, ...rest] = argv;
-  if (rest.length > 0) {
-    write(`unrecognised: ${argv.join(" ")}`);
-    write(USAGE);
-    return EXIT_BAD_USAGE;
-  }
-
   const pages = allPages(directory);
 
-  if (topic === undefined) {
+  if (argv.length === 0) {
     write(`${DEFAULT_COMMAND} docs <topic> prints one of these pages.`);
     write("");
     listed(pages, write);
     return EXIT_CLEAN;
   }
 
-  const places = placesFor(pages, topic);
-  const [first, ...others] = places;
+  const asked = argv.map((topic) => ({ topic, places: placesFor(pages, topic) }));
+  const covered = asked.filter(({ places }) => places.length > 0);
+  const uncovered = asked.filter(({ places }) => places.length === 0);
 
-  if (first === undefined) {
-    write(`no page covers ${topic}`);
-    write("");
-    listed(pages, write);
-    return EXIT_BAD_USAGE;
+  for (const [index, { topic, places }] of covered.entries()) {
+    if (index > 0) write("");
+    answered(topic, places, write);
   }
+  if (uncovered.length === 0) return EXIT_CLEAN;
 
-  if (others.length > 0) {
-    write(`${topic} appears in ${places.length} places, so name one of them:`);
-    write("");
-    for (const place of places) write(`  ${nameOf(place)}`);
-    return EXIT_CLEAN;
-  }
-
-  printed(first, write);
-  return EXIT_CLEAN;
+  if (covered.length > 0) write("");
+  for (const { topic } of uncovered) write(`no page covers ${topic}`);
+  write("");
+  listed(pages, write);
+  return EXIT_BAD_USAGE;
 }

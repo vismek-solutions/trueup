@@ -21,7 +21,7 @@ const COMMANDS: Record<string, string> = {
   activate: "every zone, boundary and setting in force, for an agent's context",
   guard: "rule on a proposed edit, reading a hook payload from stdin",
   "agent-instructions": "a short block to paste into an agent's memory file",
-  "docs [<topic>]": "the guides that ship with this version, one page at a time",
+  "docs [<topic>...]": "the guides that ship with this version, one page for each topic",
   "text <command>": "the prose side of the rulebook; its own help lists what is under it",
   "intents <command>": "what each feature promises, and which promises have a passing test",
 };

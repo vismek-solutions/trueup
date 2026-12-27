@@ -103,10 +103,17 @@ describe("the docs command", () => {
     expect(lost).toEqual([]);
   });
 
-  it("refuses a second argument rather than ignoring it", () => {
-    const { code, output } = capture(["zones", "boundaries"]);
+  it("answers every topic of one call, and ends with the ones no page covers", () => {
+    const [zones, seams] = [capture(["zones"]), capture(["seams"])];
+    const missing = capture(["no-such-word"]);
 
-    expect(code).toBe(4);
-    expect(output).toContain("unrecognised: zones boundaries");
+    expect(capture(["zones", "seams"])).toEqual({ code: 0, output: `${zones.output}\n${seams.output}` });
+    expect(capture(["zones", "no-such-word", "seams"])).toEqual({
+      code: 4,
+      output: `${zones.output}\n${seams.output}\n${missing.output}`,
+    });
+    expect(capture(["no-such-word", "nor-this-one"]).output).toMatch(
+      /^no page covers no-such-word\nno page covers nor-this-one\n\n {2}\S/,
+    );
   });
 });

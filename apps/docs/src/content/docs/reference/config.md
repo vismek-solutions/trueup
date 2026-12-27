@@ -205,7 +205,7 @@ These are all the keys a member takes. Every other key stays in the root config,
 | `npx trueup activate` | [every zone, boundary and setting in force](/agents/instructions/#handing-an-agent-the-whole-shape) |
 | `npx trueup agent-instructions` | a block to append to your agent's memory file |
 | `npx trueup docs` | [every guide that ships with this version](/agents/instructions/#the-guides-travel-with-the-package) |
-| `npx trueup docs <topic>` | one of those guides, or the section that explains a claim, with the names of the parts it leaves closed |
+| `npx trueup docs <topic>...` | one of those guides for each topic, or the section that explains a claim, with the names of the parts it leaves closed |
 | `npx trueup text` | the prose commands, with what each one is for |
 | `npx trueup text calibrate` | [what your own prose measures](/checks/prose/#setting-a-limit-you-can-defend), so a text limit comes from it |
 | `npx trueup intents show` | [what each feature promises](/checks/intents/), the status of each promise, and the words it uses |
