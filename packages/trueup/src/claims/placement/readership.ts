@@ -37,14 +37,17 @@ const readersByFile = (project: Project, roles: ReadonlySet<string>): Map<string
     if (roles.has(edge.fromZone ?? "")) continue;
 
     const readers = byFile.get(edge.declaredIn) ?? new Map<string, Set<string>>();
-    const directories = readers.get(edge.symbol) ?? new Set<string>();
-    directories.add(dirname(edge.from));
-    readers.set(edge.symbol, directories);
+    const files = readers.get(edge.symbol) ?? new Set<string>();
+    files.add(edge.from);
+    readers.set(edge.symbol, files);
     byFile.set(edge.declaredIn, readers);
   }
 
   return byFile;
 };
+
+const directoriesOf = (readers: Readers): Readers =>
+  new Map([...readers].map(([symbol, files]) => [symbol, new Set([...files].map((file) => dirname(file)))]));
 
 const kinIn = (project: Project, file: string): ReadonlyMap<string, ReadonlySet<string>> => {
   const uses = project.referencesIn(file);
@@ -60,9 +63,9 @@ const kinIn = (project: Project, file: string): ReadonlyMap<string, ReadonlySet<
   return kin;
 };
 
-const readershipOf = (project: Project, part: readonly string[], readers: Readers): string => {
+const readershipOf = (project: Project, part: readonly string[], directories: Readers): string => {
   const names = [...part].sort().join(", ");
-  const where = [...new Set(part.flatMap((symbol) => [...(readers.get(symbol) ?? [])]))]
+  const where = [...new Set(part.flatMap((symbol) => [...(directories.get(symbol) ?? [])]))]
     .map((directory) => project.relative(directory) || ".")
     .sort()
     .join(", ");
@@ -83,16 +86,17 @@ const freePart = (
 
 const splitIn = (project: Project, file: string, readers: Readers): Finding | null => {
   const symbols = [...readers.keys()];
+  const directories = directoriesOf(readers);
   const kin = kinIn(project, file);
   const joined = (left: string, right: string): boolean =>
     kin.get(left)?.has(right) === true ||
-    [...(readers.get(left) ?? [])].some((directory) => readers.get(right)?.has(directory) === true);
+    [...(directories.get(left) ?? [])].some((directory) => directories.get(right)?.has(directory) === true);
 
   const parts = grouped(symbols, joined);
   if (parts.length < 2) return null;
 
   const shown = parts
-    .map((part) => readershipOf(project, part, readers))
+    .map((part) => readershipOf(project, part, directories))
     .sort()
     .map((part) => `- ${part}`);
 
@@ -107,6 +111,7 @@ const splitIn = (project: Project, file: string, readers: Readers): Finding | nu
     message: [`serves ${parts.length} readerships that never meet${direction}:`, ...shown].join("\n"),
     file,
     start: null,
+    readers: [...new Set([...readers.values()].flatMap((files) => [...files]))],
   };
 };
 

@@ -39,6 +39,7 @@ const reachingInternal = (reach: SymbolReach, project: Project, tests: ReadonlyS
     file,
     start: null,
     symbols: [reach.symbol],
+    readers: inside,
     group: file,
   }));
 };
@@ -97,6 +98,7 @@ export function testOnlyExportClaim({ testZones, apiZones }: TestOnlyExportInput
           file: reach.declaredIn,
           start: null,
           symbols: [reach.symbol],
+          readers: [...reach.files],
         }));
 
       return { findings, guidance: FOR_TESTS };

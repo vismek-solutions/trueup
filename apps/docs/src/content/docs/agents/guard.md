@@ -176,7 +176,7 @@ The guard reads the tool name that follows the server's, so a server registered 
 
 ## What blocks and what does not
 
-Only findings on the file being written can block it. A violation somewhere else is not this edit's problem, and if it were enough to block, no edit in an existing codebase would ever land.
+Only findings on the file being written can block it. If a violation somewhere else were enough, no edit in an existing codebase would ever land.
 
 The guard judges the whole file as it would be after the edit. A finding that was in the file before blocks the edit too, and the refusal says that it is not new. Fix it in the same edit or in one before it.
 
@@ -188,6 +188,34 @@ These edits go through:
 - **An edit the guard cannot make sense of.** That is an edit it cannot read, a missing config, or a file type you do not analyse.
 - **Every edit while a rulebook cannot be read.** The guard says so on each one, and [names the mistake](#when-a-rulebook-cannot-be-read).
 - **An edit that only your linter would object to.** Tools that trueup starts for you run in the full check, not on every edit.
+- **An edit that causes a finding in another file.** The agent gets [a note about it](#when-an-edit-causes-a-finding-in-another-file) at once.
+
+### When an edit causes a finding in another file
+
+Some checks count who reads a file, so a new import can cause a finding in the file it names. Here the page of the cart was the first to use a shared function:
+
+```
+This edit goes through, but it causes a finding in another file.
+
+  no-value-is-declared-away-from-its-only-consumer  src/shared/price.ts
+    declares formatPrice, used only by src/cart/page.ts, so the file is in the wrong directory rather than the declaration
+
+Do this next:
+- If this edit is one step of a move, or another reader follows, go on.
+- If not, settle it now. Until then, the full check fails and any other edit of that file is refused.
+
+To see the remedy, run:
+  trueup --next=no-value-is-declared-away-from-its-only-consumer
+```
+
+The edit still lands, because the next one often settles the finding. A move or a rename passes through such a state, and so does shared code whose second reader is not written yet.
+
+- **The note comes from the checks that count readers.** They are the [colocation check](/checks/placement/#colocation-code-with-only-one-customer), the [check on two audiences](/checks/placement/#one-file-answering-to-two-audiences), and the checks on [exports for tests](/checks/placement/#exports-that-exist-only-for-a-test) and on [internals a test reaches](/checks/placement/#tests-that-reach-an-internal).
+- **A finding is announced once.** If it stood before the edit, the agent hears nothing.
+- **An edit that takes a reader away brings no note.** The file it stops reading may still get a finding, and the full check reports that.
+- **The edit has to be checked before the write.** The guard cannot tell what an edit caused when it [sees the file only afterwards](#why-the-guard-runs-before-and-after).
+
+A check that [waits for the full check](#claims-that-can-wait-for-the-full-check) causes no note either, so that is how you switch the note off.
 
 ### Claims that can wait for the full check
 

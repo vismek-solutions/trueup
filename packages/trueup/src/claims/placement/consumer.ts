@@ -20,7 +20,7 @@ export interface Reading {
   readonly refusedIn: RefusedIn;
 }
 
-const readersOf = (group: readonly Reported[], { unitOf }: Reading): readonly string[] => {
+export const readersOf = (group: readonly Reported[], { unitOf }: Reading): readonly string[] => {
   const files = group.flatMap(({ reach, unit }) =>
     [...reach.files].filter((file) => unitOf(reach.declaredIn, file) === unit),
   );

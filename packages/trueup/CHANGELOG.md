@@ -5,6 +5,7 @@
 ### Added
 
 - The JSON answer of `trueup intents compare` holds what a script needs to show a promise to a person. Each promise comes with the number of tests that name it and the words it uses, and each word with its explanation at both commits. A changed Vitest settings file has an id for its old and its new content. Before, a script could not tell one edit of that file from a later one. The answer also names the release that wrote it. The format is still version 1, because every older field stays as it was.
+- The guard tells the agent when an edit causes a finding in another file. That happens when a new import changes who reads a shared file. The edit still lands, and a note names the finding and says what to do next. Before, it landed in silence, and only the full check reported the finding. A check named in `deferAtWrite` causes no note.
 
 ### Changed
 

@@ -5,7 +5,7 @@ import type { BoundaryRule } from "../boundary.ts";
 import { partReader } from "../isolation/groups.ts";
 import { apartReader, type IsolationRule } from "../isolation/siblings.ts";
 import type { ProjectClaim } from "../model.ts";
-import { type Reading, type Reported, consumerOf, isKeptApart, listed } from "./consumer.ts";
+import { type Reading, type Reported, consumerOf, isKeptApart, listed, readersOf } from "./consumer.ts";
 import { type UnitOf, alsoReadAtHome, countedIn, unitsReadingEach, zonesReadByOne } from "./reach.ts";
 import { type PlacementShape, placementGuidance } from "./remedies.ts";
 import { type WalledFrom, importsMovedWith, importsOf, refusalReader, wallReader } from "./walls.ts";
@@ -128,6 +128,7 @@ const eachDeclaration = (group: readonly Reported[], from: string, reading: Read
       file: entry.reach.declaredIn,
       start: null,
       symbols: [entry.reach.symbol],
+      readers: readersOf([entry], reading),
       group: entry.reach.declaredIn,
     });
   }
@@ -165,6 +166,7 @@ const misplaced = (group: readonly Reported[], readBy: ReadonlySet<string>, read
         file: first.reach.declaredIn,
         start: null,
         symbols: group.map(({ reach }) => reach.symbol).sort(),
+        readers: readersOf(group, reading),
         group: first.reach.declaredIn,
       },
     ],
