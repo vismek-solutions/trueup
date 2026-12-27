@@ -6,9 +6,15 @@
 
 - The JSON answer of `trueup intents compare` holds what a script needs to show a promise to a person. Each promise comes with the number of tests that name it and the words it uses, and each word with its explanation at both commits. A changed Vitest settings file has an id for its old and its new content. Before, a script could not tell one edit of that file from a later one. The answer also names the release that wrote it. The format is still version 1, because every older field stays as it was.
 
+### Changed
+
+- `trueup intents compare` words the line under a changed settings file in a new way. It says that the file is not the same, and that Vitest can take its settings from it. Before, it said that the Vitest settings were not the same. That was wrong for a Vite config where only the port of the dev server had changed. Such a change is still an error, because the command compares the whole file.
+- The advice of the colocation check says what to do when the reader that does not count is a test. Only the move is left then, and the test imports the value from its new place. The advice also offered to give the logic of that reader another home, which makes no sense for a test.
+
 ### Fixed
 
 - `trueup intents compare` says when no test names a new promise. A promise with a new name whose test kept the old one looked like a harmless rename. The command also passed over a typing mistake in the title of the test. The new line is a hint, and the exit code is the same as before.
+- `trueup intents compare` reports a changed settings file once when git no longer tracks it and it is still on the disk. It printed the same change twice and counted two differences.
 
 ## 0.18.0
 

@@ -19,7 +19,7 @@ const isReported = (file: string, ...lines: readonly string[]): void => {
   const { exit, said } = project.ask("compare", "--since=HEAD");
   expect(exit).toBe(1);
   expect(said).toContain(
-    [`error  ${file}`, "the Vitest settings are not the same", ...lines].join("\n       ").concat("\n\n"),
+    [`error  ${file}`, "this file is not the same, and Vitest can take its settings from it", ...lines].join("\n       ").concat("\n\n"),
   );
 };
 
@@ -29,6 +29,8 @@ describe("comparing the Vitest settings with an earlier commit", () => {
       project.write(file, "{}\n");
       isReported(file, "now: {}");
     }
+    project.git("rm", "--cached", "--quiet", SETTINGS);
+    expect(project.ask("compare", "--since=HEAD").said.split(`error  ${SETTINGS}`)).toHaveLength(2);
 
     project.remove(INTENT);
     project.commit();
@@ -36,7 +38,7 @@ describe("comparing the Vitest settings with an earlier commit", () => {
     project.write(SETTINGS, "export default {};\n");
     expect(project.ask("compare", "--since=HEAD")).toMatchObject({
       exit: 0,
-      said: expect.not.stringContaining("Vitest settings"),
+      said: expect.not.stringContaining(SETTINGS),
     });
   });
 

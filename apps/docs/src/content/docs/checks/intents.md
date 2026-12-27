@@ -305,12 +305,14 @@ For a settings file, the command prints the lines that are gone and the new ones
 
 ```
 error  vitest.config.ts
-       the Vitest settings are not the same
+       this file is not the same, and Vitest can take its settings from it
        now: exclude: ["test/checkout/**"],
 
-Differences from 10502b8: 1.
+Differences from 18c953d: 1.
 Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.
 ```
+
+Vitest also reads its settings from a Vite config, so a file such as `vite.config.ts` counts too. The command compares the whole file, because a plugin or an alias can change what a test runs. A new port for the dev server is therefore reported as well. The printed lines show quickly that such a change is harmless.
 
 A new claim never fails the command. Neither does moving an intent file or a test to another folder, nor moving the code of a feature when its covers list moves along.
 

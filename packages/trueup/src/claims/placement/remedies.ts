@@ -18,7 +18,7 @@ const BRANCH = {
   typeReaders:
     "A list under the finding names what each reader imports, shown when one reaches the value through a type built from it. That reader pins the value where it is.",
   silenced:
-    "`while <zone> reads it too but is <role>, so it does not count`: that reader's role silences it. Move the value into the consumer named, or give the logic that reader owns a home in a zone that counts, which makes it a second reader. Moving the value anywhere else closes nothing.",
+    "`while <zone> reads it too but is <role>, so it does not count`: that reader's role silences it. Move the value into the consumer named, or give the logic that reader owns a home in a zone that counts, which makes it a second reader. When that reader is a test, only the move is left, and the test imports the value from its new place. Moving the value anywhere else closes nothing.",
 } as const;
 
 export type PlacementShape = keyof typeof BRANCH;
