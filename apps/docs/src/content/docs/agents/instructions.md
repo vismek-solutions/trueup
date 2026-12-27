@@ -62,7 +62,7 @@ This project's structure is enforced. Zones: spec, components, hooks, api, domai
   one character per claim and explains only what failed.
 - `trueup --next` — the first problem to fix, with its remedy. `--next=<claim>` picks the claim.
 - `trueup docs <topic>` — the guide behind a claim, when its printed remedy is not enough.
-  Run it with no topic to list the pages; a claim name works as a topic.
+  Name every topic in one call; a claim name works as a topic. With no topic it lists the pages.
 - `trueup intents show` — what each feature promises, when the project has a `.intents` directory.
   Read it before changing a feature, and name the promise in the title of the test that proves it.
 
@@ -86,7 +86,7 @@ An agent that meets a rule it has not seen before can read the page about it wit
 npx trueup docs
 ```
 
-That lists every page with one line about each. Name one to read it.
+That lists every page with one line about each. Name one to read it, or several in one call.
 
 ```sh
 npx trueup docs seams
