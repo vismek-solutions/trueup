@@ -111,7 +111,7 @@ no-value-is-declared-away-from-its-only-consumer  1 error
 The server stays the only counted reader wherever judgeVet sits, so a new home elsewhere closes nothing. Two things do:
 
 - **Look at the reader with the role first.** An app root that owns a loop of its own is doing more than wiring. Move that loop into a zone that counts. It becomes a second reader, and the value stays where it is.
-- **Otherwise the value belongs to the customer named.** Move it there.
+- **Otherwise the value belongs to the customer named.** Move it there. When the reader with the role is a test, only this move closes the finding, and the test imports the value from its new place.
 
 Some customers must not own the value, a test harness or a downstream app for instance. Give the value a shared home anyway. The finding stands after that, so [accept it into the baseline](/agents/baseline/).
 

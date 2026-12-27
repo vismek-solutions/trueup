@@ -100,10 +100,12 @@ export const sharedCommits = (root: string, since: string): SharedCommits => {
   return { commits, ambiguous: complaint.includes("is ambiguous") };
 };
 
-export const changedSince = (root: string, commit: string): readonly string[] => [
-  ...entriesOf(git(root, ["diff", "-z", "--name-only", "--no-renames", commit, "--"])),
-  ...entriesOf(git(root, ["ls-files", "-z", "--others", "--exclude-standard"])),
-];
+export const changedSince = (root: string, commit: string): readonly string[] => {
+  const differing = entriesOf(git(root, ["diff", "-z", "--name-only", "--no-renames", commit, "--"]));
+  const untracked = entriesOf(git(root, ["ls-files", "-z", "--others", "--exclude-standard"]));
+  // git names a file in both lists once it has left the index and still stands on the disk
+  return [...new Set([...differing, ...untracked])];
+};
 
 const idFrom = (root: string, args: readonly string[]): string => git(root, args).toString("utf8").trim();
 

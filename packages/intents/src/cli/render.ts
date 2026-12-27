@@ -83,7 +83,7 @@ const SAYS = {
   "goal-changed": "the goal says something else",
   "covers-less": "this intent covers less of the code",
   "word-changed": "this word means something else",
-  "settings-changed": "the Vitest settings are not the same",
+  "settings-changed": "this file is not the same, and Vitest can take its settings from it",
 } satisfies Record<Difference["kind"], string>;
 
 const subjectOf = (one: Difference | Addition): string => {
