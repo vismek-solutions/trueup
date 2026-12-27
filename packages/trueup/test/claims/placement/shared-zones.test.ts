@@ -204,6 +204,29 @@ describe("a layer written to serve the layer above it", () => {
     ]);
   });
 
+  it("says nothing about a value that a neighbour in its file reads, unless that neighbour moves too", async () => {
+    const label = `export const renderLabel = (label: string): string => \`<i>\${label}</i>\`;\n`;
+    const button = (inner: string): string =>
+      `export const renderButton = (label: string): string => \`<button>\${${inner}}</button>\`;\n`;
+    const frame = `export const renderFrame = (label: string): string => renderLabel(\`[\${label}]\`);\n`;
+    const reads = (names: string): string => `import { ${names} } from "../../components/button.ts";\n`;
+
+    const about = async (shared: boolean, text: string): Promise<readonly string[]> => {
+      const files = {
+        "src/components/button.ts": label + text,
+        "src/routes/home/page.ts": reads("renderButton, renderFrame, renderLabel"),
+      };
+      const overlay = new Map(Object.entries(files).map(([path, written]) => [join(LAYERED, path), written]));
+      const messages = messagesIn(await layeredReport(shared, ISLANDS, overlay), PLACEMENT);
+      return messages.filter((message) => message.includes("renderLabel")).sort();
+    };
+    const kept = "declares renderLabel, used only by src/routes/home/page.ts, and by this file as well";
+
+    expect(await about(true, button("renderLabel(label)"))).toEqual([]);
+    expect(await about(true, button("label") + frame)).toEqual([kept]);
+    expect(await about(false, button("renderLabel(label)"))).toEqual([kept]);
+  });
+
   it("tells the reader the consumer named is a part, so a second part would have closed it", async () => {
     expect(claimIn(await layeredReport(true, ISLANDS), PLACEMENT)?.guidance).toContain(
       "The consumer named is a directory or a file",

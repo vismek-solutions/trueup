@@ -109,6 +109,14 @@ describe("a boundary crossed by a file that holds nothing of what it reaches", (
     ]);
   });
 
+  it("is crossed by a plain call to require, wherever in the file it stands", async () => {
+    const whole = "is reaching and may not reach shared: * from shared/other.ts";
+
+    expect(await saidOf('const { other } = require("../shared/other.js");')).toEqual([whole]);
+    expect(await saidOf('export const late = () => require("../shared/other");')).toEqual([whole]);
+    expect(await saidOf('const other = require("../shared/other.js");', { allow: ["shared"] })).toEqual([]);
+  });
+
   it("is judged by the file that declares a name passed on through a barrel, as an import is", async () => {
     const line = 'export { warrantKinds } from "../shared/index.js";';
 

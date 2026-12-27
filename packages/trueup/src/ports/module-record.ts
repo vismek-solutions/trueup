@@ -19,6 +19,7 @@ export interface ImportStatement {
   readonly specifier: string;
   readonly start: number;
   readonly bindings: readonly ImportBinding[];
+  readonly mayLeadNowhere?: boolean | undefined;
 }
 
 export type ExportEntry =

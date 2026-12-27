@@ -184,6 +184,16 @@ export const unitsReadingEach = (
   return readers;
 };
 
+export const keyOf = ({ declaredIn, symbol }: SymbolReach): string => `${declaredIn}\0${symbol}`;
+
+export const keysReadInFileBy = (project: Project, reaches: readonly SymbolReach[]): ReadonlySet<string> => {
+  const namesFrom = builtFrom(project);
+  const keysFrom = ({ declaredIn, symbol }: SymbolReach): readonly string[] =>
+    namesFrom(declaredIn, symbol).map((name) => `${declaredIn}\0${name}`);
+
+  return new Set(reaches.flatMap(keysFrom));
+};
+
 export const alsoReadAtHome = (project: Project): ReadonlySet<string> => {
   const keys = new Set<string>();
   const namesFrom = builtFrom(project);

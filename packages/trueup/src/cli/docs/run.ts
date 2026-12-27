@@ -42,8 +42,10 @@ const answered = (topic: string, places: readonly Place[], write: Write): void =
   for (const place of places) write(`  ${nameOf(place)}`);
 };
 
-export function runDocs({ argv, write }: CommandInput): number {
-  const directory = pagesIn(import.meta.dirname, import.meta.filename);
+export function runDocs(
+  { argv, write }: CommandInput,
+  directory: string = pagesIn(import.meta.dirname, import.meta.filename),
+): number {
   if (!existsSync(directory)) {
     write("the guides did not ship with this install, so there is nothing to print");
     write(`  looked in ${directory}`);

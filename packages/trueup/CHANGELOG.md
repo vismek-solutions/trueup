@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- A plain call to `require` is read as an edge onto the whole module, as an awaited import is. It made no edge before. So a project that loads its own files this way got an ok from every boundary, and an agent could get around a refused import with it. Such a project can see new findings after the update. A call that leads nowhere is left out and not reported, because a package that may be missing is loaded this way.
+
 ### Changed
 
-- The colocation check no longer reports a value that a `shared` zone reads itself. When one feature read it too, the finding asked to move the value into that feature, where the shared zone could not reach it. An agent then wrote the helper a second time. In a zone without the mark the finding stays.
+- The colocation check no longer reports a value that a `shared` zone reads itself. When one feature read it too, the finding asked to move the value into that feature, where the shared zone could not reach it. An agent then wrote the helper a second time. The same goes for a value that a neighbour in its own file needs, when that neighbour stays in the zone. In a zone without the mark the finding stays.
 - The duplication check lets a test keep its expected value in a constant when the code holds the same value. The advice says to write that value out in the test, and the check then reported the test that did so. This goes for a value written out whole, such as a text or a list, with no call and no other name in it. Copies in two tests are still reported. If you accepted such a finding, your next run calls the entry stale, and `trueup --update-baseline` takes it out.
 - The guard no longer repeats a finding that you accepted into the baseline and that names no file, such as a zone without files. It told the agent about each of them after every edit. An entry that is no longer needed is still named.
 - The advice for a zone without files says what to do when the zone was planned and its code is still to come. A person accepts the finding into the baseline, and the run asks to drop the entry once the first file is there. Before, the advice only offered to fix the zone or remove it. The guide on zones shows the steps.

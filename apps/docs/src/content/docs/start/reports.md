@@ -62,6 +62,7 @@ import "./x"
 export * from "./x"
 await import("./x")
 import x = require("./x")
+const x = require("./x")
 ```
 
 A type can name its module right where it is used. That is one edge as well, onto the name behind the module:
@@ -70,7 +71,7 @@ A type can name its module right where it is used. That is one edge as well, ont
 type Total = import("./price").Price
 ```
 
-A specifier the program builds as it runs names no file, so nothing about it can be checked. A plain call to `require` makes no edge either.
+A specifier the program builds as it runs names no file, so nothing about it can be checked.
 
 The first line of the report counts the edges by what they reach:
 
@@ -81,9 +82,10 @@ The first line of the report counts the edges by what they reach:
 | `external` | anything outside your source: a package, a stylesheet, an image |
 | `builtin` | a `node:` module |
 
-Two cases stand outside that table:
+These cases stand outside that table:
 
 - **An import that leads nowhere is no edge.** It is counted as `unresolved` instead.
+- **A plain call to `require` that leads nowhere is left out.** Code often loads a package this way when it may not be installed, so the report does not mention it.
 - **A name that the module does not export, or that two modules supply, is an edge without a kind.** The run reports it as an error. The kinds then add up to less than the number of edges.
 
 ### How long a run takes

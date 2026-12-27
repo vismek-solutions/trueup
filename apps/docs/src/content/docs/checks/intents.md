@@ -392,9 +392,9 @@ Here somebody shortened the only promise of a small project and changed its Vite
 ```json
 {
   "version": 1,
-  "trueupRelease": "0.18.0",
+  "trueupRelease": "0.19.0",
   "compared": true,
-  "commit": "5ca5f0b29f11a0a11f4a53e3237fffed9281ac5a",
+  "commit": "271dc1218b62182a50d18986d5276a104f2ac814",
   "differences": [
     {
       "kind": "reworded",
@@ -406,8 +406,8 @@ Here somebody shortened the only promise of a small project and changed its Vite
     {
       "kind": "settings-changed",
       "file": "vitest.config.ts",
-      "was": "ff8b4c56321a3362fc00224b01800f62466f9a1f",
-      "now": "f830516e3898182334fa7e7caff1f12f1584d472"
+      "was": "bb118465cf9cf4338c7423ec48e6a4f49d39fcc5",
+      "now": "c96fc2b2ac2924218d501d43f6e8f5fb0eafcedb"
     }
   ],
   "added": [],
@@ -477,6 +477,8 @@ Each entry of `differences` has a `kind`:
 | `word-changed` | the word, with both explanations, or null where it had none |
 | `settings-changed` | the Vitest settings file, with the id git gives to its old and to its new content, or null where there was no file |
 
+A settings file that got a new name takes two entries, and either of them can come first. The one with the old name holds null under `now`, and the one with the new name holds null under `was`.
+
 The entries of `added` are of the kind `new-intent` or `new-claim`.
 
 The lists `before` and `now` hold every promise at the two commits, also the ones that stayed the same. These fields help you to show one to a person:
@@ -497,7 +499,7 @@ The command still ends with an error when something differs, so your script has 
 ```json
 {
   "version": 1,
-  "trueupRelease": "0.18.0",
+  "trueupRelease": "0.19.0",
   "compared": false,
   "problems": [
     {
@@ -519,7 +521,7 @@ Take care when you send the answer through a pipe. With the shell option `pipefa
 
 It hides every error of the first command. So let your program refuse an empty text, and an answer where `compared` is false.
 
-A later release can add a field or a kind. Please treat a kind your script does not know as a difference, because somebody still has to look at it. The `version` goes up only when a field goes away or gets another meaning. To see which release of `trueup-intents` wrote the answer, read `trueupRelease`.
+A later release can add a field or a kind. Please treat a kind your script does not know as a difference, because somebody still has to look at it. The `version` goes up only when a field goes away or gets another meaning. To see which release of `trueup-intents` wrote the answer, read `trueupRelease`. It stands once at the top and goes for every promise in the answer.
 
 ### What the comparison cannot see
 
