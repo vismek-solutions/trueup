@@ -334,6 +334,8 @@ Vitest also reads its settings from a Vite config, so a file such as `vite.confi
 
 A new claim never fails the command. Neither does moving an intent file or a test to another folder, nor moving the code of a feature when its covers list moves along.
 
+A new intent passes as well. Nobody may have agreed to its goal yet, so the command adds a hint to show it to the person who decides about the feature.
+
 ### Running it on every pull request
 
 Give the command a job of its own, so that a red result always means the same thing:

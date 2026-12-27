@@ -129,10 +129,17 @@ const untestedIn = (now: Promises): readonly string[] =>
     .flatMap(({ id, claims }) => claims.filter(({ check }) => check === "test").map((claim) => tagOf(id, claim.id)))
     .filter((tag) => testCountOf(now, tag) === 0);
 
+const hintLines = (one: Addition, untested: readonly string[]): readonly string[] => {
+  if (one.kind === "new-intent") {
+    return ["       this goal is new, so show it to the person who decides about the feature"];
+  }
+  return untested.includes(subjectOf(one)) ? ["       found no test that names this claim"] : [];
+};
+
 const additionLines = (one: Addition, untested: readonly string[]): readonly string[] => [
   `added  ${subjectOf(one)}`,
   `       ${one.says}`,
-  ...(untested.includes(subjectOf(one)) ? ["       found no test that names this claim"] : []),
+  ...hintLines(one, untested),
   "",
 ];
 
