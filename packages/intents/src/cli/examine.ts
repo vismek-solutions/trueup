@@ -5,13 +5,14 @@ import type { Intent, Problem, Term } from "../intent/model.ts";
 import { covering } from "../status/changes.ts";
 import { judgeIntent } from "../status/judge.ts";
 import type { JudgedIntent, Status } from "../status/model.ts";
-import { unknownTags } from "../status/unknown.ts";
+import { type FilesByName, unheldNames, unknownTags } from "../status/unknown.ts";
 import { holdsPromises, isIntentFile, promisesIn, type WrittenPromises } from "./promises.ts";
 
 export interface Examined {
   readonly invalid: readonly Problem[];
   readonly untrusted: readonly Problem[];
   readonly unread: Problem | undefined;
+  readonly unheld: FilesByName;
   readonly intents: readonly JudgedIntent[];
   readonly terms: readonly Term[];
 }
@@ -90,6 +91,7 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
     invalid: [...invalid, ...unexplained, ...overlong],
     untrusted: doubted(recorded, { intents, invalid }),
     unread: recorded.unread,
+    unheld: invalid.length > 0 ? new Map() : unheldNames(intents, namedIn),
     intents: judged,
     terms,
   };

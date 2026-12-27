@@ -12,6 +12,7 @@ import {
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
 import { tagOf } from "../status/tags.ts";
 import { termsIn } from "../status/terms.ts";
+import { type FilesByName, halfRight } from "../status/unknown.ts";
 import { type Comparison, shortName } from "./comparison.ts";
 import type { Examined } from "./examine.ts";
 
@@ -59,9 +60,18 @@ export const unreadLines = (intents: readonly JudgedIntent[], { file, says, fix 
     ? [
         "A claim with a test shows as not run, because no test results were read.",
         `  ${file}: ${says}`,
-        `  fix: ${fix}`,
+        `  To see how its tests went, ${fix}.`,
       ]
     : [];
+
+export const misnamedLines = (intents: readonly JudgedIntent[], unheld: FilesByName): readonly string[] => {
+  const found = [...halfRight(intents, unheld)].flatMap(([tag, files]) =>
+    [...new Set(files)].map((file) => `  ${file}: ${tag}`),
+  );
+  return found.length === 0
+    ? []
+    : ["These files name a claim that no intent holds, so a test title may hold a typing mistake.", ...found, ""];
+};
 
 const passing = (intents: readonly JudgedIntent[]): number =>
   claimsOf(intents).filter(({ status }) => status === "passes").length;
@@ -148,7 +158,10 @@ export const comparedLines = (comparison: Comparison): readonly string[] => {
 
 const asJson = (answer: object): string => JSON.stringify(answer, null, 2);
 
-export const checkedJson = ({ invalid, untrusted, intents }: Examined, blocked: boolean): string =>
+export const checkedJson = (
+  { invalid, untrusted, intents }: Pick<Examined, "invalid" | "untrusted" | "intents">,
+  blocked: boolean,
+): string =>
   asJson({
     blocked,
     problems: [...invalid, ...untrusted],
@@ -179,13 +192,12 @@ const meaningsIn = (side: Promises): readonly object[] => {
 
 export const comparedJson = (comparison: Comparison): string => {
   const writer = { version: COMPARISON_VERSION, trueupRelease: RELEASE };
-  const problems = comparison.kind === "refused" ? comparison.problems : comparison.overlong;
-  if (comparison.kind === "refused" || problems.length > 0) return asJson({ ...writer, compared: false, problems });
+  if (comparison.kind === "refused") return asJson({ ...writer, compared: false, problems: comparison.problems });
 
-  const { commit, compared, before, now } = comparison;
+  const { commit, compared, before, now, overlong } = comparison;
   return asJson({
     ...writer,
-    compared: true,
+    ...(overlong.length === 0 ? { compared: true } : { compared: false, problems: overlong }),
     commit,
     ...compared,
     before: describedIn(before),

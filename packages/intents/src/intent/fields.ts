@@ -11,7 +11,7 @@ export const isText = (value: unknown): value is string => typeof value === "str
 export const readFields = (text: string, refuse: Refuse): Fields | undefined => {
   const document = parseDocument(text);
   for (const { message } of document.errors) {
-    refuse(`it is not valid YAML: ${message.split("\n")[0]}`, "correct the line it names");
+    refuse(`it is not valid YAML: ${message.replace(/:?\n.*/s, "")}`, "correct the line it names");
   }
   if (document.errors.length > 0) return undefined;
 
