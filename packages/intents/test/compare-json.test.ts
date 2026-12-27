@@ -120,8 +120,23 @@ claims:
     expect(read("origin/main")).toEqual(refused("origin/main"));
     changeIn(project, INTENT, ["check: person", "check: nobody"]);
     expect(read()).toEqual(refused(INTENT));
-    changeIn(project, INTENT, ["is easy to find", "is easy to find ".repeat(70)]);
-    expect(read()).toEqual(refused(INTENT));
+  });
+
+  it("compares also when a sentence is too long, and is no accepted comparison until it is short enough", () => {
+    const long = `The total ${"is easy to find ".repeat(70).trim()}.`;
+    changeIn(project, INTENT, [judged.says, long]);
+
+    expect(read()).toMatchObject({
+      exit: 1,
+      answer: {
+        compared: false,
+        problems: [{ file: INTENT, says: expect.stringContaining("1000 at most") }],
+        commit: project.git("rev-parse", "HEAD"),
+        differences: [{ kind: "reworded", claim: "judged", was: judged.says, now: long }],
+        before: [sample],
+        now: [{ ...sample, claims: [clean, { ...judged, says: long }] }],
+      },
+    });
   });
 
   it("names the words of each sentence, also one that only the explanation of another word uses", () => {

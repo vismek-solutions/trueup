@@ -25,6 +25,10 @@ const dies = { onTestRunStart: () => process.exit(1) };
 export default { test: { reporters: [new IntentsReporter({ outputFile: "results.json" }), dies] } };
 `;
 
+const BESIDE_THE_DEFAULT = `import IntentsReporter from "../../../src/reporter.ts";
+export default { test: { reporters: ["default", new IntentsReporter({ outputFile: "results.json" })] } };
+`;
+
 const LEAVES_A_STRAY_ERROR = `import { expect, it } from "vitest";
 it("passes beside an error nobody handles", async () => {
   Promise.reject(new Error("stray"));
@@ -213,6 +217,19 @@ describe("results older than the code", () => {
     project.write("dies.config.ts", DIES_AS_IT_STARTS);
     project.runTests("--config=dies.config.ts");
 
+    expect(project.check()).toMatchObject({ exit: 1, said: expect.stringContaining("no recorded test results") });
+  });
+
+  it("lets the tests run when git cannot read the project, and says that it recorded nothing", () => {
+    project.write(".git/config", "[");
+    project.write("both.config.ts", BESIDE_THE_DEFAULT);
+    const printed = project.runTests("--config=both.config.ts");
+    project.write(".git/config", "");
+
+    expect(printed).toMatch(/Tests.*1 passed/);
+    expect(printed).toMatch(
+      /did not record this test run\.\n.*reads the project through git: .*config.*\n.*To record it, run it in a repository/,
+    );
     expect(project.check()).toMatchObject({ exit: 1, said: expect.stringContaining("no recorded test results") });
   });
 });

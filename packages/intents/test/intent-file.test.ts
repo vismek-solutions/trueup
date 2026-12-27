@@ -88,7 +88,7 @@ describe("reading an intent file", () => {
     expect(project.check().said).not.toContain("the exclamation mark");
     expect(refusalsOf(`owner: me\n${VALID}`)).toEqual(['"owner" is not a key it can hold']);
     expect(refusalsOf(VALID.replace("goal: ", "goal: ["))).toContainEqual(
-      expect.stringMatching(/^it is not valid YAML: .+$/),
+      expect.stringMatching(/^it is not valid YAML: .+ at line \d+, column \d+$/),
     );
   });
 
@@ -132,7 +132,7 @@ claims:
     expect(refusalsOfTerms("basket:\n")).toEqual(['"basket" has no sentence that explains it']);
     expect(refusalsOfTerms("- basket: What a shopper is about to buy.\n")).toEqual(["it explains no word"]);
     expect(refusalsOfTerms("basket: One thing.\nbasket: Another thing.\n")).toEqual([
-      expect.stringMatching(/^it is not valid YAML: .+$/),
+      expect.stringMatching(/^it is not valid YAML: .+ at line \d+, column \d+$/),
     ]);
 
     project.remove(".intents/terms.yaml");
@@ -194,12 +194,32 @@ A shopper sees what the basket costs.
     expect(said).toContain(`
 A claim with a test shows as not run, because no test results were read.
   --results: no file was given
-  fix: add --results=<path>, with the file the trueup-intents reporter wrote`);
+  To see how its tests went, add --results=<path>, with the file the trueup-intents reporter wrote.`);
     expect(project.ask("show", "sample", "--results=notes.json").said).toContain(
       "  notes.json: it was not written by this version of the reporter\n",
     );
     expect(project.ask("show", "planned").said).not.toContain("no test results were read");
     expect(project.ask("show", "sample", "--results=results.json").said).not.toContain("no test results were read");
+  });
+
+  it("names a test file whose claim no intent holds, when half of the name fits a claim without a test", () => {
+    const naming = (...tags: string[]) => tags.map((tag) => `it("${tag} is a title", () => {});\n`).join("");
+    const note = "no intent holds, so a test title may hold a typing mistake.";
+    project.write("test/other.test.ts", naming("[sample/untestd]", "[sample/untestd]", "[smaple/untested]", "[shop/later]"));
+    project.write(".intents/planned.yaml", `${INTENT.replace("sample", "planned").replace("clean", "soon")}    check: test\n`);
+
+    const { exit, said } = project.ask("show", "sample", "--results=results.json");
+    expect(exit).toBe(0);
+    expect(said).toMatch(/no test +untested/);
+    expect(said.endsWith(`
+These files name a claim that ${note}
+  test/other.test.ts: [sample/untestd]
+  test/other.test.ts: [smaple/untested]
+`)).toBe(true);
+    expect(project.ask("show", "planned").said).not.toContain(note);
+
+    project.write(".intents/planned.yaml", "intent: smaple\n");
+    expect(project.ask("show", "sample").said).not.toContain(note);
   });
 
   it("prints what the feature is about, and explains the words it uses and no others", () => {

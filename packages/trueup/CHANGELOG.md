@@ -6,15 +6,21 @@
 
 - The JSON answer of `trueup intents compare` holds what a script needs to show a promise to a person. Each promise comes with the number of tests that name it and the words it uses, and each word with its explanation at both commits. A changed Vitest settings file has an id for its old and its new content. Before, a script could not tell one edit of that file from a later one. The answer also names the release that wrote it. The format is still version 1, because every older field stays as it was.
 - The guard tells the agent when an edit causes a finding in another file. That happens when a new import changes who reads a shared file. The edit still lands, and a note names the finding and says what to do next. Before, it landed in silence, and only the full check reported the finding. A check named in `deferAtWrite` causes no note.
+- The guard also tells the agent when a new import closes a cycle between zones, or pulls one more zone into it. No single file holds that finding, so only the full check reported it. In the JSON report, the finding now lists its zones under `symbols` and the files whose imports form the cycle under `readers`.
+- `trueup intents show` points at a typing mistake in the title of a test. The claim showed as having no test, and nothing said that a title held almost the same name. An agent then wrote a second test. The new note needs no test results and does not change the exit code.
+- The JSON answer of `trueup intents compare` holds the differences also when a name or a sentence is too long. It held the problem alone, although the text answer showed both. The field `compared` is still false then, so a script that refuses such an answer keeps doing so.
 
 ### Changed
 
+- The note of `trueup intents show` about missing test results says how to see them. It called that a fix, as if something were broken.
 - `trueup intents compare` words the line under a changed settings file in a new way. It says that the file is not the same, and that Vitest can take its settings from it. Before, it said that the Vitest settings were not the same. That was wrong for a Vite config where only the port of the dev server had changed. Such a change is still an error, because the command compares the whole file.
 - The advice of the colocation check says what to do when the reader that does not count is a test. Only the move is left then, and the test imports the value from its new place. The advice also offered to give the logic of that reader another home, which makes no sense for a test.
 - The guard counts the files that import a new file already. It took every new file as one that nobody uses yet, so a finding about its readers came one step late, from the full check. The guard can now refuse a shared file while only one of its readers exists, or code that only its test imports. Write the other reader first, or let the check wait through `deferAtWrite`.
 
 ### Fixed
 
+- The Vitest reporter of `trueup-intents` no longer stops your tests where git cannot read the project. In a copy without its repository, the whole run ended before the first test. The tests run now, and the reporter says that it recorded nothing. The old results file goes away, so `trueup intents check` still ends with an error.
+- An error about invalid YAML in an intent file no longer ends with a stray colon.
 - `trueup intents compare` says when no test names a new promise. A promise with a new name whose test kept the old one looked like a harmless rename. The command also passed over a typing mistake in the title of the test. The new line is a hint, and the exit code is the same as before.
 - `trueup intents compare` reports a changed settings file once when git no longer tracks it and it is still on the disk. It printed the same change twice and counted two differences.
 

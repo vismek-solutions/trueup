@@ -2,14 +2,26 @@ import { relative } from "node:path";
 import type { ClaimResult, Finding, Report } from "../report/model.ts";
 import { nested } from "./nesting.ts";
 
-const telling = (listed: string, remedies: string): string =>
-  `This edit goes through, but it causes a finding in another file.
+type Telling = (listed: string, remedies: string) => string;
+
+const inAnotherFile: Telling = (listed, remedies) => `This edit goes through, but it causes a finding in another file.
 
 ${nested(listed)}
 
 Do this next:
 - If this edit is one step of a move, or another reader follows, go on.
 - If not, settle it now. Until then, the full check fails and any other edit of that file is refused.
+
+To see the remedy, run:
+${nested(remedies)}`;
+
+const inNoSingleFile: Telling = (listed, remedies) => `This edit goes through, but it causes a finding that no single file holds.
+
+${nested(listed)}
+
+Do this next:
+- If this edit is one step of a move, go on.
+- If not, settle it now. Until then, the full check fails.
 
 To see the remedy, run:
 ${nested(remedies)}`;
@@ -34,7 +46,7 @@ export interface ElsewhereInput {
   readonly reportBefore: () => Promise<Report>;
 }
 
-export async function noteOnOtherFiles({
+export async function notesOnFindingsElsewhere({
   report,
   path,
   root,
@@ -56,11 +68,20 @@ export async function noteOnOtherFiles({
   const caused = keepingFindings(standing, (finding, claim) =>
     keysOf(claim, finding).some((key) => !before.has(key)),
   );
-  if (caused.length === 0) return [];
+  const notesOn = (claims: readonly ClaimResult[], telling: Telling): readonly string[] => {
+    if (claims.length === 0) return [];
 
-  const listed = caused.flatMap(({ claim, findings }) =>
-    findings.map(({ file, message }) => `${claim}  ${relative(root, file ?? "")}\n${nested(message)}`),
-  );
-  const remedies = caused.map(({ claim }) => `${command} --next=${claim}`);
-  return [telling(listed.join("\n"), remedies.join("\n"))];
+    const listed = claims.flatMap(({ claim, findings }) =>
+      findings.map(({ file, message }) =>
+        [file === null ? claim : `${claim}  ${relative(root, file)}`, nested(message)].join("\n"),
+      ),
+    );
+    const remedies = claims.map(({ claim }) => `${command} --next=${claim}`);
+    return [telling(listed.join("\n"), remedies.join("\n"))];
+  };
+
+  return [
+    ...notesOn(keepingFindings(caused, ({ file }) => file !== null), inAnotherFile),
+    ...notesOn(keepingFindings(caused, ({ file }) => file === null), inNoSingleFile),
+  ];
 }

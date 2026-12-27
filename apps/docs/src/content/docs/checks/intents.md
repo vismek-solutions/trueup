@@ -119,7 +119,7 @@ it("[checkout/discount-once] takes a code off once when it is entered twice", ()
 
 Several tests may name the same claim, and then all of them have to pass.
 
-Names joined by a slash, inside square brackets, are always read as a claim. When no intent holds that claim, the [check command](#reading-the-answer) ends with an error, so a typing mistake cannot hide a promise. The [compare command](#noticing-when-a-promise-changes) does not look for such a name, so please run both.
+Names joined by a slash, inside square brackets, are always read as a claim. When no intent holds that claim, the [check command](#reading-the-answer) ends with an error, so a typing mistake cannot hide a promise. It finds the name in a recorded test run, which the next section sets up. The [compare command](#noticing-when-a-promise-changes) does not look for such a name and cannot replace that check.
 
 ## Recording a test run
 
@@ -141,6 +141,8 @@ export default defineConfig({
 The requireAssertions setting makes Vitest fail a test that never calls expect. A pass recorded without it does not count here, because it may come from an empty test.
 
 Every run replaces the results file, so add it to your .gitignore.
+
+The reporter reads your project through git. Where git cannot do that, such as in a copy without its repository, your tests still run. The reporter then removes the old results file and says why it recorded nothing.
 
 ### In a workspace
 
@@ -242,6 +244,22 @@ terms
 The list of terms explains a refund too, and no promise here mentions one, so that term stays out. Leave the name out to see every feature.
 
 Without results, the command cannot know how a test went. Every claim with a test then shows as not run, and a note at the end says why.
+
+Sometimes a claim shows no test although you wrote one. A typing mistake in the title is the usual reason, and the command points at it:
+
+```
+checkout
+A shopper pays the price they were shown.
+
+  no test     discount-once: A discount code is taken off once, however often it is entered.
+  no test     empty-basket: An empty basket cannot be paid for.
+  not signed  clear-refusal: The message for a refused card tells the shopper what to do next.
+
+These files name a claim that no intent holds, so a test title may hold a typing mistake.
+  test/checkout.test.ts: [checkout/discount-onec]
+```
+
+It lists a name only when its intent or its claim matches a promise that has no test. The check command finds every wrong name.
 
 ### Reading it from a script
 
@@ -472,7 +490,7 @@ To find out whether a promise is still the same, compare its `says` and its `che
 
 Your script may remember which change of a settings file somebody agreed to. Store `was` together with `now` then. Another branch can reach the same new content from a different start, and nobody has looked at that step.
 
-The command still ends with an error when something differs, so your script has to read the output in that case too. It also ends with an error when it could not compare at all. Look at `compared` to tell the two apart. When it is false, the object holds the reasons and no differences:
+The command still ends with an error when something differs, so your script has to read the output in that case too. It also ends with an error when something has to be repaired first. Look at `compared` to tell the two apart. When it is false, `problems` holds the reasons:
 
 ```json
 {
@@ -488,6 +506,8 @@ The command still ends with an error when something differs, so your script has 
   ]
 }
 ```
+
+Most problems leave nothing to compare. A name or a sentence that is too long is different, because the command can still read it. The object then holds `problems` beside all the other fields. Your script can show the differences, and should refuse the change until the text is shorter.
 
 Take care when you send the answer through a pipe. With the shell option `pipefail`, which some build servers set for you, the whole line fails when any command in it does. A difference then stops the step, even though the program behind the pipe accepted it. This form leaves the verdict to that program:
 

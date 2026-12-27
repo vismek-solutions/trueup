@@ -9,15 +9,25 @@ Do this:
 
 Not the fix: adding a boundary rule. The imports are what has to change.`;
 
+interface Crossing {
+  readonly from: string;
+  readonly fromZone: string;
+  readonly declaredZone: string;
+}
+
+const crossingsIn = (project: Project): readonly Crossing[] =>
+  project
+    .reaches()
+    .flatMap(({ from, fromZone, declaredZone }) =>
+      fromZone === null || declaredZone === null || fromZone === declaredZone ? [] : [{ from, fromZone, declaredZone }],
+    );
+
 type Reaches = ReadonlyMap<string, ReadonlySet<string>>;
 
-const reachesOf = (project: Project): Reaches => {
+const reachesOf = (crossings: readonly Crossing[]): Reaches => {
   const reaches = new Map<string, Set<string>>();
 
-  for (const entry of project.reaches()) {
-    const { fromZone, declaredZone } = entry;
-    if (fromZone === null || declaredZone === null || fromZone === declaredZone) continue;
-
+  for (const { fromZone, declaredZone } of crossings) {
     const targets = reaches.get(fromZone) ?? new Set<string>();
     targets.add(declaredZone);
     reaches.set(fromZone, targets);
@@ -25,6 +35,14 @@ const reachesOf = (project: Project): Reaches => {
 
   return reaches;
 };
+
+const readersIn = (cycle: readonly string[], crossings: readonly Crossing[]): readonly string[] => [
+  ...new Set(
+    crossings
+      .filter(({ fromZone, declaredZone }) => cycle.includes(fromZone) && cycle.includes(declaredZone))
+      .map(({ from }) => from),
+  ),
+];
 
 const reachedFrom = (start: string, reaches: Reaches): ReadonlySet<string> => {
   const seen = new Set<string>();
@@ -68,13 +86,18 @@ const listed = (zones: readonly string[]): string =>
 
 export const cycleClaim: Claim = {
   name: "no-zones-form-a-cycle",
-  check: ({ project }) => ({
-    findings: cyclesIn(reachesOf(project)).map((cycle) => ({
-      severity: "error" as const,
-      message: `zones ${listed(cycle)} form an import cycle`,
-      file: null,
-      start: null,
-    })),
-    guidance: GUIDANCE,
-  }),
+  check: ({ project }) => {
+    const crossings = crossingsIn(project);
+    return {
+      findings: cyclesIn(reachesOf(crossings)).map((cycle) => ({
+        severity: "error" as const,
+        message: `zones ${listed(cycle)} form an import cycle`,
+        file: null,
+        start: null,
+        symbols: cycle,
+        readers: readersIn(cycle, crossings),
+      })),
+      guidance: GUIDANCE,
+    };
+  },
 };

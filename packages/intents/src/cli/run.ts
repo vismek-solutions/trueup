@@ -4,7 +4,16 @@ import type { Problem } from "../intent/model.ts";
 import { BLOCKS } from "../status/model.ts";
 import { type Comparison, compareWith } from "./comparison.ts";
 import { type Examined, examine } from "./examine.ts";
-import { checkedJson, checkedLines, comparedJson, comparedLines, problemLines, shownLines, unreadLines } from "./render.ts";
+import {
+  checkedJson,
+  checkedLines,
+  comparedJson,
+  comparedLines,
+  misnamedLines,
+  problemLines,
+  shownLines,
+  unreadLines,
+} from "./render.ts";
 
 export interface IntentsInput {
   readonly cwd: string;
@@ -64,11 +73,11 @@ const misused = ({ write }: IntentsInput, complaint: string): number => {
 const show = ({ input, results, names }: Asked): number => {
   if (names.length > 1) return misused(input, `show takes one intent, not ${names.join(" ")}`);
 
-  const { invalid, unread, intents, terms } = examine(input.cwd, results);
+  const { invalid, unread, unheld, intents, terms } = examine(input.cwd, results);
   const [name] = names;
   const chosen = name === undefined ? intents : intents.filter(({ id }) => id === name);
-  const unreadNote = unread === undefined ? [] : unreadLines(chosen, unread);
-  for (const line of [...problemLines(invalid), ...shownLines(chosen, terms), ...unreadNote]) input.write(line);
+  const notes = [...misnamedLines(chosen, unheld), ...(unread === undefined ? [] : unreadLines(chosen, unread))];
+  for (const line of [...problemLines(invalid), ...shownLines(chosen, terms), ...notes]) input.write(line);
   if (name !== undefined && chosen.length === 0) input.write(`no intent is called "${name}"`);
 
   return invalid.length > 0 || (name !== undefined && chosen.length === 0) ? EXIT_ERRORS : EXIT_CLEAN;
@@ -100,7 +109,7 @@ const compare = ({ input, since, json, names }: Asked): number => {
 };
 
 const unexaminedLines = (invalid: readonly Problem[], json: boolean): readonly string[] =>
-  json ? [checkedJson({ invalid, untrusted: [], unread: undefined, intents: [], terms: [] }, true)] : problemLines(invalid);
+  json ? [checkedJson({ invalid, untrusted: [], intents: [] }, true)] : problemLines(invalid);
 
 const answerThroughGit = ({ answer, refusal }: Command, asked: Asked): number => {
   try {

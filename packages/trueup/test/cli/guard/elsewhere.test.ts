@@ -68,6 +68,35 @@ describe("an edit that causes a finding in another file", () => {
     );
   });
 
+  it("is told of a cycle between zones when an import closes it or takes in one more zone", async () => {
+    const TOTAL = 'import { total } from "../cart/total.js";\n';
+    const PAGE = 'import { page } from "../orders/page.js";\n';
+    const rate = "\nexport const rate = 1;\n";
+    const CYCLE = "form an import cycle";
+
+    const { additionalContext } = JSON.parse(await writing("src/shared/rate.ts", TOTAL + rate)).hookSpecificOutput;
+    expect(additionalContext).toContain("another file.\n\n  no-value-is-declared-away-from-its-only-consumer  src/cart/total.ts\n");
+    expect(additionalContext).toContain(
+      [
+        "\n\nThis edit goes through, but it causes a finding that no single file holds.",
+        "",
+        "  no-zones-form-a-cycle",
+        `    zones cart and shared ${CYCLE}`,
+        "",
+        "Do this next:",
+        "- If this edit is one step of a move, go on.",
+        "- If not, settle it now. Until then, the full check fails.",
+        "",
+        "To see the remedy, run:",
+        "  trueup --next=no-zones-form-a-cycle",
+      ].join("\n"),
+    );
+
+    expect(await writing("src/orders/page.ts", ORDERS_READING.replaceAll("orderLabel", "cartLabel"))).toBe("");
+    expect(await writing("src/shared/rate.ts", TOTAL + PAGE + rate)).toContain(`zones cart, orders and shared ${CYCLE}`);
+    expect(await writing("src/shared/rate.ts", PAGE + rate)).toBe("");
+  });
+
   it("stays silent when the finding stood before, or came from a reader that left", async () => {
     await writing("src/orders/page.ts", ORDERS_READING);
     expect(await writing("src/orders/page.ts", `${ORDERS_READING}export const more = 1;\n`)).toBe("");

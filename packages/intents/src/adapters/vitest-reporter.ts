@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
 import type { Reporter, TestCase, TestModule, TestRunEndReason, TestSuite, Vitest } from "vitest/node";
 import { FORMAT, type RecordedFile, type RecordedTest, type Results, type Sources } from "../evidence/results.ts";
-import { repositoryRoot, sourcesIn } from "./repository.ts";
+import { GitFailed, repositoryRoot, sourcesIn } from "./repository.ts";
 
 export interface IntentsReporterOptions {
   readonly outputFile: string;
@@ -30,11 +30,30 @@ const recordedFile = (root: string, module: TestModule): RecordedFile => ({
   tests: Array.from(module.children.allTests(), recordedTest),
 });
 
+interface Start {
+  readonly root: string;
+  readonly sources: Sources;
+}
+
+const startIn = (directory: string): Start | GitFailed => {
+  try {
+    const root = repositoryRoot(directory);
+    return { root, sources: sourcesIn(root) };
+  } catch (error) {
+    if (error instanceof GitFailed) return error;
+    throw error;
+  }
+};
+
+const notRecorded = ({ message, fix }: GitFailed): string =>
+  ["The trueup-intents reporter did not record this test run.", `  ${message}`, `  To record it, ${fix}.`].join("\n");
+
 export class IntentsReporter implements Reporter {
   readonly #options: IntentsReporterOptions;
+  #directory = "";
   #outputFile = "";
-  #root = "";
-  #sources: Sources = {};
+  #warn: (text: string) => void = () => {};
+  #start: Start | GitFailed = { root: "", sources: {} };
 
   constructor(options: IntentsReporterOptions) {
     if (typeof options?.outputFile !== "string") {
@@ -43,14 +62,15 @@ export class IntentsReporter implements Reporter {
     this.#options = options;
   }
 
-  onInit(vitest: Vitest): void {
-    this.#outputFile = resolve(vitest.config.root, this.#options.outputFile);
-    this.#root = repositoryRoot(vitest.config.root);
+  onInit({ config, logger }: Vitest): void {
+    this.#directory = config.root;
+    this.#outputFile = resolve(config.root, this.#options.outputFile);
+    this.#warn = (text) => logger.warn(text);
   }
 
   onTestRunStart(): void {
     rmSync(this.#outputFile, { force: true });
-    this.#sources = sourcesIn(this.#root);
+    this.#start = startIn(this.#directory);
   }
 
   onTestRunEnd(
@@ -58,12 +78,18 @@ export class IntentsReporter implements Reporter {
     unhandledErrors: readonly unknown[],
     reason: TestRunEndReason,
   ): void {
+    const start = this.#start;
+    if (start instanceof GitFailed) {
+      this.#warn(notRecorded(start));
+      return;
+    }
+
     const results: Results = {
       format: FORMAT,
       interrupted: reason === "interrupted",
       unhandledErrors: unhandledErrors.length,
-      sources: this.#sources,
-      files: modules.map((module) => recordedFile(this.#root, module)),
+      sources: start.sources,
+      files: modules.map((module) => recordedFile(start.root, module)),
     };
     mkdirSync(dirname(this.#outputFile), { recursive: true });
     writeFileSync(this.#outputFile, JSON.stringify(results, null, 1));

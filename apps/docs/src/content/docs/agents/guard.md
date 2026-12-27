@@ -188,7 +188,7 @@ These edits go through:
 - **An edit the guard cannot make sense of.** That is an edit it cannot read, a missing config, or a file type you do not analyse.
 - **Every edit while a rulebook cannot be read.** The guard says so on each one, and [names the mistake](#when-a-rulebook-cannot-be-read).
 - **An edit that only your linter would object to.** Tools that trueup starts for you run in the full check, not on every edit.
-- **An edit that causes a finding in another file.** The agent gets [a note about it](#when-an-edit-causes-a-finding-in-another-file) at once.
+- **An edit that causes a finding in another file, or a cycle between zones.** The agent gets [a note about it](#when-an-edit-causes-a-finding-in-another-file) at once.
 
 ### When an edit causes a finding in another file
 
@@ -214,6 +214,22 @@ The edit still lands, because the next one often settles the finding. A move or 
 - **A finding is announced once.** If it stood before the edit, the agent hears nothing.
 - **An edit that takes a reader away brings no note.** The file it stops reading may still get a finding, and the full check reports that.
 - **The edit has to be checked before the write.** The guard cannot tell what an edit caused when it [sees the file only afterwards](#why-the-guard-runs-before-and-after).
+
+An import can also close a [cycle between zones](/concepts/boundaries/#zones-that-depend-on-each-other), or pull one more zone into it. No single file holds that finding, so it gets a note of its own:
+
+```
+This edit goes through, but it causes a finding that no single file holds.
+
+  no-zones-form-a-cycle
+    zones catalog and checkout form an import cycle
+
+Do this next:
+- If this edit is one step of a move, go on.
+- If not, settle it now. Until then, the full check fails.
+
+To see the remedy, run:
+  trueup --next=no-zones-form-a-cycle
+```
 
 A check that [waits for the full check](#claims-that-can-wait-for-the-full-check) causes no note either, so that is how you switch the note off.
 
