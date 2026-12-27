@@ -180,6 +180,8 @@ Only findings on the file being written can block it. A violation somewhere else
 
 The guard judges the whole file as it would be after the edit. A finding that was in the file before blocks the edit too, and the refusal says that it is not new. Fix it in the same edit or in one before it.
 
+A new file is judged with the files that import it already, so a finding about who reads it can block the write that creates it. The guard matches those imports by their path. It misses one that goes through `exports` or `imports` in a package.json, or through a path alias without a star. The full check sees those as well.
+
 These edits go through:
 
 - **An edit that leaves a recorded problem where it was.** The [baseline](/agents/baseline/) lists the problems you have agreed to live with for now.
@@ -201,12 +203,13 @@ The full check still reports them, so the work cannot be called done while one i
 
 Deferring an import has one cost worth knowing. An import that does not resolve gives the analysis no edge, so the boundary and isolation rules have nothing to judge in it. Once the file it names exists, those findings show at the full check rather than at the write.
 
-Two more checks depend on the order of the edits:
+Three more checks depend on the order of the edits:
 
-- **The [colocation check](/checks/placement/#colocation-code-with-only-one-customer) counts readers.** It refuses an edit to shared code whose second reader is not written yet.
+- **The [colocation check](/checks/placement/#colocation-code-with-only-one-customer) counts readers.** It refuses shared code that has one reader so far, also in a new file. Write the second reader first.
+- **The [check on exports for tests](/checks/placement/#exports-that-exist-only-for-a-test) counts them too.** It refuses code that only its test imports so far. Write the code that calls it first.
 - **The [duplication check](/checks/duplication/#the-order-when-the-guard-is-installed) compares files.** It refuses a copy in a file that exists already, while the old one still stands.
 
-Name both, and an agent can add the new copy first, change the imports, and delete the old copy last. The code works after every step.
+Any of the three can wait as well. With colocation and duplication on the list, an agent can add the new copy first, change the imports, and delete the old copy last. The code works after every step.
 
 ```ts
 deferAtWrite: ["no-value-is-declared-away-from-its-only-consumer", "no-declaration-is-written-twice"]

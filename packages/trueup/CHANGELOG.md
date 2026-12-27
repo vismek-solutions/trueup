@@ -10,6 +10,7 @@
 
 - `trueup intents compare` words the line under a changed settings file in a new way. It says that the file is not the same, and that Vitest can take its settings from it. Before, it said that the Vitest settings were not the same. That was wrong for a Vite config where only the port of the dev server had changed. Such a change is still an error, because the command compares the whole file.
 - The advice of the colocation check says what to do when the reader that does not count is a test. Only the move is left then, and the test imports the value from its new place. The advice also offered to give the logic of that reader another home, which makes no sense for a test.
+- The guard counts the files that import a new file already. It took every new file as one that nobody uses yet, so a finding about its readers came one step late, from the full check. The guard can now refuse a shared file while only one of its readers exists, or code that only its test imports. Write the other reader first, or let the check wait through `deferAtWrite`.
 
 ### Fixed
 
