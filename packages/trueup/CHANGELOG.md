@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- A plain call to `require` is read as an edge onto the whole module, as an awaited import is. It made no edge before. So a project that loads its own files this way got an ok from every boundary, and an agent could get around a refused import with it. Such a project can see new findings after the update. A call that leads nowhere is left out and not reported, because a package that may be missing is loaded this way.
+
 ### Changed
 
 - The colocation check no longer reports a value that a `shared` zone reads itself. When one feature read it too, the finding asked to move the value into that feature, where the shared zone could not reach it. An agent then wrote the helper a second time. In a zone without the mark the finding stays.

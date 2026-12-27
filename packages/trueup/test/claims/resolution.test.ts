@@ -85,6 +85,11 @@ describe("a file that passes on what is not there", () => {
     expect(await passing('export { one, two } from "./nowhere.js";\n', RESOLVES)).toEqual(missing);
   });
 
+  it("stays quiet about a plain require, which is how a package that may be missing is loaded", async () => {
+    expect(await passing('try {\n  require("no-such-package");\n} catch {}\n', RESOLVES)).toEqual([]);
+    expect(await passing('const late = await import("no-such-package");\n', RESOLVES)).toHaveLength(1);
+  });
+
   it("is reported where it passes the name on, before any other file imports it", async () => {
     expect(await passing('export { gone, one } from "./alpha.js";\n', EXPORTED)).toEqual([
       "imports gone from ./alpha.js, which does not export it",

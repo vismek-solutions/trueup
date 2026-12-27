@@ -131,8 +131,36 @@ describe("what a type or a require assignment that names a module binds", () => 
     ]);
   });
 
-  it("reaches nothing with a shorter name for something in the file, nor with a plain call to require", () => {
-    expect(importsIn('import Cart = Shop.Cart;\nconst late = require("./a.ts");\n')).toEqual([]);
+  it("reaches nothing with a shorter name for something in the file", () => {
+    expect(importsIn("import Cart = Shop.Cart;\n")).toEqual([]);
+  });
+});
+
+describe("what a plain call to require reaches", () => {
+  it("reaches the whole module under no local name, and may lead nowhere", () => {
+    const whole = { imported: "*", local: "", kind: "value" };
+    const statement = { form: "import", specifier: "./a.ts", mayLeadNowhere: true };
+
+    expect(importsIn('const { one } = require("./a.ts");\n')).toEqual([
+      { ...statement, start: 16, bindings: [{ ...whole, start: 24 }] },
+    ]);
+    expect(importsIn("const late = () => require(`./a.ts`);\n")).toEqual([
+      { ...statement, start: 19, bindings: [{ ...whole, start: 27 }] },
+    ]);
+  });
+
+  it("reaches nothing when no path is written out, or when something else is called", () => {
+    const reaching = [
+      "require();",
+      "require(name);",
+      'require("./" + name);',
+      `require(\`./\${name}\`);`,
+      'require.resolve("./a.ts");',
+      'jest.requireActual("./a.ts");',
+      'load("./a.ts");',
+    ].filter((line) => importsIn(`${line}\n`).length > 0);
+
+    expect(reaching).toEqual([]);
   });
 });
 

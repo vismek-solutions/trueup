@@ -1,4 +1,4 @@
-import { NAMESPACE, type ModuleRecord } from "../ports/module-record.ts";
+import { NAMESPACE, type ImportStatement, type ModuleRecord } from "../ports/module-record.ts";
 import type { Resolution, ResolveSpecifier } from "../ports/resolve.ts";
 import { createExportResolver, type ResolveExport } from "./exports.ts";
 import type { SymbolGraph, SymbolImportEdge, UnresolvedImport } from "./model.ts";
@@ -23,6 +23,11 @@ const targetOf = (resolution: Located, imported: string, known: Known): SymbolIm
   return known.resolveExport(resolution.path, imported);
 };
 
+const unresolvedImportsOf = (from: string, statement: ImportStatement, reason: string): UnresolvedImport[] => {
+  const { specifier, start, mayLeadNowhere } = statement;
+  return mayLeadNowhere === true ? [] : [{ from, specifier, start, reason }];
+};
+
 export function buildSymbolGraph({ modules, resolve }: BuildSymbolGraphDeps): SymbolGraph {
   const byPath = new Map(modules.map((record) => [record.path, record]));
   const resolveExport = createExportResolver({ modules: byPath, resolve });
@@ -36,12 +41,7 @@ export function buildSymbolGraph({ modules, resolve }: BuildSymbolGraphDeps): Sy
       const resolution = resolve(record.path, statement.specifier);
 
       if (resolution.kind === "unresolved") {
-        unresolvedImports.push({
-          from: record.path,
-          specifier: statement.specifier,
-          start: statement.start,
-          reason: resolution.reason,
-        });
+        unresolvedImports.push(...unresolvedImportsOf(record.path, statement, resolution.reason));
         continue;
       }
 
