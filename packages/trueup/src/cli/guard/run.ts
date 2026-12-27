@@ -8,7 +8,7 @@ import { loadConfig, type LoadedConfig, messageOf, resolveInclude } from "../../
 import type { ResolvedConfig } from "../../config/model.ts";
 import type { Root } from "../../config/roots.ts";
 import { decideOnProposal, type ReasonOf } from "../../guard/decide.ts";
-import { noteOnOtherFiles } from "../../guard/elsewhere.ts";
+import { notesOnFindingsElsewhere } from "../../guard/elsewhere.ts";
 import { unreadNotice } from "../../guard/unread.ts";
 import type { Baseline } from "../../ports/baseline.ts";
 import type { Decision, HookRequest } from "../../ports/proposal.ts";
@@ -62,7 +62,7 @@ const withNote = async (
 ): Promise<Decision> => {
   if (decision.verdict !== "allow" || request.kind !== "propose") return decision;
 
-  const noted = await noteOnOtherFiles({
+  const noted = await notesOnFindingsElsewhere({
     report,
     path: request.proposal.path,
     root,
