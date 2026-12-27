@@ -11,6 +11,7 @@ export interface Finding {
   readonly accepted?: boolean | undefined;
   readonly reworded?: boolean | undefined;
   readonly symbols?: readonly string[] | undefined;
+  readonly readers?: readonly string[] | undefined;
   readonly specifier?: string | undefined;
 }
 

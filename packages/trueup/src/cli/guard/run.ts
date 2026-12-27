@@ -8,6 +8,7 @@ import { loadConfig, type LoadedConfig, messageOf, resolveInclude } from "../../
 import type { ResolvedConfig } from "../../config/model.ts";
 import type { Root } from "../../config/roots.ts";
 import { decideOnProposal, type ReasonOf } from "../../guard/decide.ts";
+import { noteOnOtherFiles } from "../../guard/elsewhere.ts";
 import { unreadNotice } from "../../guard/unread.ts";
 import type { Baseline } from "../../ports/baseline.ts";
 import type { Decision, HookRequest } from "../../ports/proposal.ts";
@@ -47,6 +48,29 @@ const withReach = (decision: Decision, path: string | null, { root, config }: Si
 
   const footer = tagged("reach", items(placement.mayReach), { from: placement.zone }).join("\n");
   return { ...decision, reasons: [...decision.reasons, footer] };
+};
+
+interface Judged extends Site {
+  readonly report: Report;
+  readonly reportBefore: () => Promise<Report>;
+}
+
+const withNote = async (
+  decision: Decision,
+  request: HookRequest,
+  { root, config, report, reportBefore }: Judged,
+): Promise<Decision> => {
+  if (decision.verdict !== "allow" || request.kind !== "propose") return decision;
+
+  const noted = await noteOnOtherFiles({
+    report,
+    path: request.proposal.path,
+    root,
+    command: config.command ?? DEFAULT_COMMAND,
+    deferred: config.deferAtWrite,
+    reportBefore,
+  });
+  return { ...decision, reasons: [...decision.reasons, ...noted] };
 };
 
 const taggedReason: ReasonOf = ({ claim, file, findings, guidance }) =>
@@ -180,13 +204,15 @@ async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<
       reasonOf: taggedReason,
     });
 
+  const reportBefore = (): Promise<Report> => checkWith(new Map());
   const first = decide(judged);
   const edits = request.kind === "propose" && !arriving;
   const decision =
     first.verdict === "deny" && edits
-      ? decide(markingWhatStood({ report: judged, before: await checkWith(new Map()), root }, ALREADY))
+      ? decide(markingWhatStood({ report: judged, before: await reportBefore(), root }, ALREADY))
       : first;
-  const reach = withReach(decision, checked, { root, config });
+  const told = await withNote(decision, request, { root, config, report: judged, reportBefore });
+  const reach = withReach(told, checked, { root, config });
   return answerTo({ request, decision: reach, spread, host, notes: noticesIn(report) });
 }
 
