@@ -9,9 +9,11 @@
 - `trueup intents compare` prints the lines that changed in a Vitest settings file. It named the file alone, so the person who decides had to find the change themselves. The JSON answer is the same as before.
 - The guide says that the colocation and duplication checks can wait for the full check through `deferAtWrite`. Moving shared code is then possible in steps that leave the code working. It named only the two import checks, so an agent deleted the old code first and left the project broken in between.
 - The guide shows how a pull request that changes your rules waits on GitHub until you approve it. It also says how to merge an agreed change of a promise on GitLab, where no one can merge past a red job.
+- The advice of the colocation check names one more way out for a value that its own zone reads too. A zone of its own, which both readers may reach, closes the finding when the value needs nothing from the zone it leaves. When a move was not allowed, the advice only offered to work the value out inside the other reader, and that writes shared code twice.
 
 ### Fixed
 
+- `explain` gives the true reason when any home for a new file would close a cycle. It named every zone you asked about, also one that has no part in the loop. When a zone both imports the file and is imported by it, the answer says so. If another zone imports it too, the advice is now to split the file along its readers.
 - `explain` asks the colocation check itself which imports become findings once a value has moved. It counted the readers on its own, and missed a finding when another zone reads the import only as a type. It also warned when the check is switched off, and when separate directories read an import from a shared zone.
 - `explain` says that a name has nowhere to land when no other zone counts as its reader. It said that more than one zone reads the name, which was wrong there.
 - `explain` lists every import that moves along with an export. It left out a module that the code awaits, and one that a type names in place. An agent then moved the code and kept a path that no longer fits.

@@ -65,7 +65,7 @@ no-value-is-declared-away-from-its-only-consumer  2 errors
     src/domain/receipt.ts  declares lineFor, used only by server/routes.ts, and by this file as well
 ```
 
-- **Inside its zone as well.** Another file of the domain zone uses isSettled. After a move to the server, that file would reach across a boundary, which is a second finding. Check what the zone may reach before you move anything. Often it is better to work the value out inside its one outside customer, and then there is nothing left to place.
+- **Inside its zone as well.** Another file of the domain zone uses isSettled. After a move to the server, that file would reach across a boundary, which is a second finding. Check what the zone may reach before you move anything. Often it is better to work the value out inside its one outside customer, and then there is nothing left to place. When both sides really need the same code, give it a small zone of its own that both may reach. That works as long as the code needs nothing from the zone it leaves.
 - **By this file as well.** Another declaration in the same file uses lineFor, and would have to import it straight back. Move that declaration along with it, or leave both where they are.
 
 A finding can say both. The zone then often reads the value through that neighbour in the file. Moving the two together does not help in that case, since the zone would reach across the boundary for the neighbour instead.

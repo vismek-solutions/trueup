@@ -270,6 +270,8 @@ this is two files rather than one: split it along the zones it reaches
 </new-file>
 ```
 
+A loop also closes when one zone stands on both sides, so the file imports from it and serves it. The answer names that zone. When another zone reads the file too, it asks you to split along the readers, so each of them keeps its own part.
+
 The colocation check can be the reason as well, when it would report the file in every zone your boundaries allow. The answer then says whether a new zone helps, or what to change about the readers first.
 
 ## When a zone needs more
