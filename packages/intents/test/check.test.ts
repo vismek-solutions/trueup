@@ -139,6 +139,7 @@ A shopper sees what the basket costs.
     });
     expect(JSON.parse(project.ask("compare", "--since=HEAD", "--json").said)).toEqual({
       version: 1,
+      trueupRelease: expect.any(String),
       compared: false,
       problems: [{ file: ".git", says: expect.stringContaining("through git"), fix: expect.stringContaining("git init") }],
     });

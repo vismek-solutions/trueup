@@ -1,6 +1,14 @@
-import type { Intent, Problem, Term } from "../intent/model.ts";
+import { RELEASE } from "../adapters/release.ts";
+import type { Problem, Term } from "../intent/model.ts";
 import type { LineChange } from "../status/changes.ts";
-import type { Addition, Difference } from "../status/compare.ts";
+import {
+  type Addition,
+  type Difference,
+  type Promises,
+  sentencesIn,
+  testCountOf,
+  wordsIn,
+} from "../status/compare.ts";
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
 import { tagOf } from "../status/tags.ts";
 import { termsIn } from "../status/terms.ts";
@@ -94,12 +102,27 @@ const lineChangeLines = ({ gone, added }: LineChange): readonly string[] => {
     : ["       no line is new or gone, so only their order, the space around them or the file's permissions changed"];
 };
 
+const sideLines = (one: Difference): readonly string[] => [
+  ...("was" in one ? [`       was: ${asText(one.was)}`] : []),
+  ...("now" in one ? [`       now: ${asText(one.now)}`] : []),
+];
+
 const differenceLines = (one: Difference, linesIn: (file: string) => LineChange): readonly string[] => [
   `error  ${subjectOf(one)}`,
   `       ${SAYS[one.kind]}`,
-  ...("was" in one ? [`       was: ${asText(one.was)}`] : []),
-  ...("now" in one ? [`       now: ${asText(one.now)}`] : []),
-  ...("file" in one ? lineChangeLines(linesIn(one.file)) : []),
+  ...("file" in one ? lineChangeLines(linesIn(one.file)) : sideLines(one)),
+  "",
+];
+
+const untestedIn = (now: Promises): readonly string[] =>
+  now.intents
+    .flatMap(({ id, claims }) => claims.filter(({ check }) => check === "test").map((claim) => tagOf(id, claim.id)))
+    .filter((tag) => testCountOf(now, tag) === 0);
+
+const additionLines = (one: Addition, untested: readonly string[]): readonly string[] => [
+  `added  ${subjectOf(one)}`,
+  `       ${one.says}`,
+  ...(untested.includes(subjectOf(one)) ? ["       found no test that names this claim"] : []),
   "",
 ];
 
@@ -109,10 +132,11 @@ export const comparedLines = (comparison: Comparison): readonly string[] => {
   const { compared, overlong, linesIn } = comparison;
   const { differences, added } = compared;
   const commit = shortName(comparison.commit);
+  const untested = untestedIn(comparison.now);
   return [
     ...problemLines(overlong),
     ...differences.flatMap((one) => differenceLines(one, linesIn)),
-    ...added.flatMap((one) => [`added  ${subjectOf(one)}`, `       ${one.says}`, ""]),
+    ...added.flatMap((one) => additionLines(one, untested)),
     ...(differences.length === 0
       ? [`No promise differs from ${commit}. Nobody has checked whether the tests still ask the same.`]
       : [
@@ -136,14 +160,36 @@ export const checkedJson = ({ invalid, untrusted, intents }: Examined, blocked: 
 
 const COMPARISON_VERSION = 1;
 
-const promisesOf = (intents: readonly Intent[]): readonly Pick<Intent, "id" | "goal" | "claims">[] =>
-  intents.map(({ id, goal, claims }) => ({ id, goal, claims }));
+const describedIn = (side: Promises): readonly object[] =>
+  side.intents.map(({ id, goal, claims }) => ({
+    id,
+    goal,
+    goalWords: wordsIn([goal], side.terms),
+    claims: claims.map((claim) => ({
+      ...claim,
+      testCount: testCountOf(side, tagOf(id, claim.id)),
+      words: wordsIn([claim.says], side.terms),
+    })),
+  }));
+
+const meaningsIn = (side: Promises): readonly object[] => {
+  const used = new Set(wordsIn(sentencesIn(side), side.terms));
+  return side.terms.filter(({ name }) => used.has(name)).map(({ name, means }) => ({ word: name, means }));
+};
 
 export const comparedJson = (comparison: Comparison): string => {
-  const version = COMPARISON_VERSION;
+  const writer = { version: COMPARISON_VERSION, trueupRelease: RELEASE };
   const problems = comparison.kind === "refused" ? comparison.problems : comparison.overlong;
-  if (comparison.kind === "refused" || problems.length > 0) return asJson({ version, compared: false, problems });
+  if (comparison.kind === "refused" || problems.length > 0) return asJson({ ...writer, compared: false, problems });
 
   const { commit, compared, before, now } = comparison;
-  return asJson({ version, compared: true, commit, ...compared, before: promisesOf(before), now: promisesOf(now) });
+  return asJson({
+    ...writer,
+    compared: true,
+    commit,
+    ...compared,
+    before: describedIn(before),
+    now: describedIn(now),
+    meanings: { before: meaningsIn(before), now: meaningsIn(now) },
+  });
 };

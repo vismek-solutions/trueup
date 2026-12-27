@@ -11,8 +11,14 @@ export interface Promises {
   readonly namedIn: ReadonlyMap<string, readonly string[]>;
 }
 
+export interface ChangedFile {
+  readonly file: string;
+  readonly was: string | null;
+  readonly now: string | null;
+}
+
 export interface ProjectFiles {
-  readonly changed: readonly string[];
+  readonly changedSettings: readonly ChangedFile[];
   readonly present: readonly string[];
 }
 
@@ -24,7 +30,7 @@ export type Difference =
   | Readonly<{ kind: "goal-changed"; intent: string; was: string; now: string }>
   | Readonly<{ kind: "covers-less"; intent: string; was: readonly string[]; now: readonly string[] }>
   | Readonly<{ kind: "word-changed"; word: string; was: string | null; now: string | null }>
-  | Readonly<{ kind: "settings-changed"; file: string }>;
+  | Readonly<{ kind: "settings-changed" } & ChangedFile>;
 
 export type Addition =
   | Readonly<{ kind: "new-intent"; intent: string; says: string }>
@@ -45,9 +51,7 @@ interface Promised extends Omit<Claim, "id"> {
   readonly claim: string;
 }
 
-const VITEST_SETTINGS = /(?:^|\/)vite(?:st)?(?:\.[\w-]+)?\.config\.[^/]+$/;
-
-export const isVitestSettings = (file: string): boolean => VITEST_SETTINGS.test(file);
+export const testCountOf = ({ namedIn }: Promises, tag: string): number => namedIn.get(tag)?.length ?? 0;
 
 const claimsIn = ({ intents }: Promises): ReadonlyMap<string, Promised> =>
   new Map(
@@ -68,8 +72,8 @@ const claimDifferences = ({ before, now }: Versions): readonly Difference[] => {
     const still = claims.get(tag);
     if (still === undefined) return [{ kind: "removed", intent, claim, was: says }];
 
-    const had = before.namedIn.get(tag)?.length ?? 0;
-    const has = now.namedIn.get(tag)?.length ?? 0;
+    const had = testCountOf(before, tag);
+    const has = testCountOf(now, tag);
     return [
       ...differing({ kind: "reworded" as const, intent, claim, was: says, now: still.says }),
       ...differing({ kind: "check-changed" as const, intent, claim, was: check, now: still.check }),
@@ -100,14 +104,17 @@ const coverDifferences = ({ before, now }: Versions, present: readonly string[])
   });
 };
 
-const wordsIn = (sentences: readonly string[], terms: readonly Term[]): readonly string[] =>
+export const sentencesIn = ({ intents }: Promises): readonly string[] =>
+  intents.flatMap(({ goal, claims }) => [goal, ...claims.map(({ says }) => says)]);
+
+export const wordsIn = (sentences: readonly string[], terms: readonly Term[]): readonly string[] =>
   sentences.flatMap((sentence) => termsIn(sentence, terms)).map(({ name }) => name);
 
 const meaningsIn = ({ terms }: Promises): ReadonlyMap<string, string> =>
   new Map(terms.map(({ name, means }) => [name, means]));
 
 const wordDifferences = ({ before, now }: Versions): readonly Difference[] => {
-  const promised = before.intents.flatMap(({ goal, claims }) => [goal, ...claims.map(({ says }) => says)]);
+  const promised = sentencesIn(before);
   const used = new Set([...wordsIn(promised, before.terms), ...wordsIn(promised, now.terms)]);
   const had = meaningsIn(before);
   const has = meaningsIn(now);
@@ -117,9 +124,9 @@ const wordDifferences = ({ before, now }: Versions): readonly Difference[] => {
   );
 };
 
-const settingsDifferences = ({ before }: Versions, changed: readonly string[]): readonly Difference[] => {
+const settingsDifferences = ({ before }: Versions, changed: readonly ChangedFile[]): readonly Difference[] => {
   if (claimsIn(before).size === 0) return [];
-  return changed.filter(isVitestSettings).map((file) => ({ kind: "settings-changed", file }));
+  return changed.map((settings) => ({ kind: "settings-changed", ...settings }));
 };
 
 const additions = ({ before, now }: Versions): readonly Addition[] => {
@@ -143,7 +150,7 @@ export const comparePromises = (before: Promises, now: Promises, files: ProjectF
       ...coverDifferences(versions, files.present),
       ...claimDifferences(versions),
       ...wordDifferences(versions),
-      ...settingsDifferences(versions, files.changed),
+      ...settingsDifferences(versions, files.changedSettings),
     ],
     added: additions(versions),
   };

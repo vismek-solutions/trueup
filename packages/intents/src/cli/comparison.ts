@@ -1,7 +1,16 @@
-import { changedSince, filesIn, repositoryRoot, sharedCommits, textsAt, textsIn } from "../adapters/repository.ts";
-import type { Intent, Problem } from "../intent/model.ts";
+import {
+  changedSince,
+  contentIdAt,
+  contentIdIn,
+  filesIn,
+  repositoryRoot,
+  sharedCommits,
+  textsAt,
+  textsIn,
+} from "../adapters/repository.ts";
+import type { Problem } from "../intent/model.ts";
 import { type LineChange, lineChange } from "../status/changes.ts";
-import { type Compared, comparePromises, isVitestSettings } from "../status/compare.ts";
+import { type Compared, comparePromises, type Promises } from "../status/compare.ts";
 import { holdsPromises, promisesIn, type WrittenPromises } from "./promises.ts";
 
 export type Comparison =
@@ -9,8 +18,8 @@ export type Comparison =
   | {
       readonly kind: "compared";
       readonly commit: string;
-      readonly before: readonly Intent[];
-      readonly now: readonly Intent[];
+      readonly before: Promises;
+      readonly now: Promises;
       readonly compared: Compared;
       readonly overlong: readonly Problem[];
       readonly linesIn: (file: string) => LineChange;
@@ -43,6 +52,10 @@ const startOf = (root: string, since: string): string | Omit<Problem, "file"> =>
   return others.length === 0 ? commit : SEVERAL;
 };
 
+const VITEST_SETTINGS = /(?:^|\/)vite(?:st)?(?:\.[\w-]+)?\.config\.[^/]+$/;
+
+const isVitestSettings = (file: string): boolean => VITEST_SETTINGS.test(file);
+
 const isCompared = (file: string): boolean => holdsPromises(file) || isVitestSettings(file);
 
 export const compareWith = (cwd: string, since: string): Comparison => {
@@ -61,13 +74,19 @@ export const compareWith = (cwd: string, since: string): Comparison => {
     return { kind: "refused", problems: [...unread, ...overlong, ...unreadBefore] };
   }
 
-  const files = { changed: changedSince(root, commit), present: filesIn(root) };
+  const changedSettings = changedSince(root, commit)
+    .filter(isVitestSettings)
+    .map((file) => ({
+      file,
+      was: had.has(file) ? contentIdAt(root, commit, file) : null,
+      now: has.has(file) ? contentIdIn(root, file) : null,
+    }));
   return {
     kind: "compared",
     commit,
-    before: before.intents,
-    now: now.intents,
-    compared: comparePromises(before, now, files),
+    before,
+    now,
+    compared: comparePromises(before, now, { changedSettings, present: filesIn(root) }),
     overlong,
     linesIn: (file) => lineChange(had.get(file) ?? "", has.get(file) ?? ""),
   };

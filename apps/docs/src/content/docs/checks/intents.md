@@ -280,12 +280,15 @@ error  [checkout/empty-basket]
 
 added  [checkout/free-delivery]
        A basket over 50 euros is delivered for free.
+       found no test that names this claim
 
-Differences from 49dddf9: 2.
+Differences from 376ce4c: 2.
 Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.
 ```
 
 An error does not mean that the change is wrong. Promises do change, and the command makes sure that somebody decides it. Once that person agrees, merge while the job is still red. The next pull request is compared with the new main branch, so the job is green again.
+
+The last line under the added promise is a hint, not an error. Its test may still be missing, or the title may hold a typing mistake. It can also be an old promise under a new name, whose test still carries the old one.
 
 Please do not put the claim into the title of an unrelated test to bring the number back. The error goes away, and so does the only sign that a promise lost its test.
 
@@ -362,13 +365,14 @@ A build step or another tool can read the comparison as one JSON object. Add the
 npx trueup intents compare --since=origin/main --json
 ```
 
-Here somebody shortened the only promise of a small project:
+Here somebody shortened the only promise of a small project and changed its Vitest settings:
 
 ```json
 {
   "version": 1,
+  "trueupRelease": "0.18.0",
   "compared": true,
-  "commit": "2e5929b318ee6e57ed931c5c490fd9c20941a4ab",
+  "commit": "5ca5f0b29f11a0a11f4a53e3237fffed9281ac5a",
   "differences": [
     {
       "kind": "reworded",
@@ -376,6 +380,12 @@ Here somebody shortened the only promise of a small project:
       "claim": "discount-once",
       "was": "A discount code is taken off once, however often it is entered.",
       "now": "A discount code is taken off the price."
+    },
+    {
+      "kind": "settings-changed",
+      "file": "vitest.config.ts",
+      "was": "ff8b4c56321a3362fc00224b01800f62466f9a1f",
+      "now": "f830516e3898182334fa7e7caff1f12f1584d472"
     }
   ],
   "added": [],
@@ -383,11 +393,16 @@ Here somebody shortened the only promise of a small project:
     {
       "id": "checkout",
       "goal": "A shopper pays the price they were shown.",
+      "goalWords": [],
       "claims": [
         {
           "id": "discount-once",
           "says": "A discount code is taken off once, however often it is entered.",
-          "check": "test"
+          "check": "test",
+          "testCount": 1,
+          "words": [
+            "discount code"
+          ]
         }
       ]
     }
@@ -396,19 +411,38 @@ Here somebody shortened the only promise of a small project:
     {
       "id": "checkout",
       "goal": "A shopper pays the price they were shown.",
+      "goalWords": [],
       "claims": [
         {
           "id": "discount-once",
           "says": "A discount code is taken off the price.",
-          "check": "test"
+          "check": "test",
+          "testCount": 1,
+          "words": [
+            "discount code"
+          ]
         }
       ]
     }
-  ]
+  ],
+  "meanings": {
+    "before": [
+      {
+        "word": "discount code",
+        "means": "A word the shopper types in to pay less."
+      }
+    ],
+    "now": [
+      {
+        "word": "discount code",
+        "means": "A word the shopper types in to pay less."
+      }
+    ]
+  }
 }
 ```
 
-The lists `before` and `now` hold every promise at the two commits, also the ones that stayed the same. Each entry of `differences` has a `kind`:
+Each entry of `differences` has a `kind`:
 
 | kind | what it holds |
 |---|---|
@@ -419,15 +453,29 @@ The lists `before` and `now` hold every promise at the two commits, also the one
 | `goal-changed` | the intent, with its old and its new goal |
 | `covers-less` | the intent, with both lists of covered paths |
 | `word-changed` | the word, with both explanations, or null where it had none |
-| `settings-changed` | the Vitest settings file |
+| `settings-changed` | the Vitest settings file, with the id git gives to its old and to its new content, or null where there was no file |
 
 The entries of `added` are of the kind `new-intent` or `new-claim`.
+
+The lists `before` and `now` hold every promise at the two commits, also the ones that stayed the same. These fields help you to show one to a person:
+
+| field | what it holds |
+|---|---|
+| `testCount` | how many places in your code name the claim |
+| `words` | the words from `terms.yaml` that the sentence uses, and those that the explanation of such a word uses |
+| `goalWords` | the same for the goal |
+| `meanings` | what each of these words means, at both commits |
+
+To find out whether a promise is still the same, compare its `says` and its `check`. The fields of the table can change while the promise stays as it was.
+
+Your script may remember which change of a settings file somebody agreed to. Store `was` together with `now` then. Another branch can reach the same new content from a different start, and nobody has looked at that step.
 
 The command still ends with an error when something differs, so your script has to read the output in that case too. It also ends with an error when it could not compare at all. Look at `compared` to tell the two apart. When it is false, the object holds the reasons and no differences:
 
 ```json
 {
   "version": 1,
+  "trueupRelease": "0.18.0",
   "compared": false,
   "problems": [
     {
@@ -447,10 +495,10 @@ Take care when you send the answer through a pipe. With the shell option `pipefa
 
 It hides every error of the first command. So let your program refuse an empty text, and an answer where `compared` is false.
 
-A later release can add a field or a kind. Please treat a kind your script does not know as a difference, because somebody still has to look at it. The `version` goes up only when a field goes away or gets another meaning.
+A later release can add a field or a kind. Please treat a kind your script does not know as a difference, because somebody still has to look at it. The `version` goes up only when a field goes away or gets another meaning. To see which release of `trueup-intents` wrote the answer, read `trueupRelease`.
 
 ### What the comparison cannot see
 
-- **Whether a changed test still asks the same.** The comparison counts the places in your code that name a claim, comments included. A test rewritten to check less goes unnoticed, so read the changed tests yourself.
+- **Whether a changed test still asks the same.** The comparison counts the places in your code that name a claim, comments included. It misses a name that a title puts together from parts. A test rewritten to check less goes unnoticed, so read the changed tests yourself.
 - **Whether the comparison itself was changed.** A pull request can edit the workflow that runs it, or a file that your Vitest settings load. Read those changes with the same care.
 - **Who approved a change.** The command records no approval. The pull request is the place to write it down.

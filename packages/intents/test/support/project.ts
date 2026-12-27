@@ -9,7 +9,7 @@ import type { JudgedClaim } from "../../src/status/model.ts";
 
 const FIXTURES = fileURLToPath(new URL("../fixtures", import.meta.url));
 const VITEST = join(dirname(createRequire(import.meta.url).resolve("vitest/package.json")), "vitest.mjs");
-const COMMITTER = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
+const COMMITTER = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "-c", "core.safecrlf=false"];
 
 export interface Answer {
   readonly exit: number;

@@ -105,6 +105,13 @@ export const changedSince = (root: string, commit: string): readonly string[] =>
   ...entriesOf(git(root, ["ls-files", "-z", "--others", "--exclude-standard"])),
 ];
 
+const idFrom = (root: string, args: readonly string[]): string => git(root, args).toString("utf8").trim();
+
+export const contentIdAt = (root: string, commit: string, file: string): string =>
+  idFrom(root, ["rev-parse", "--verify", "--end-of-options", `${commit}:${file}`]);
+
+export const contentIdIn = (root: string, file: string): string => idFrom(root, ["hash-object", "--", file]);
+
 export const textsAt = (root: string, commit: string, wanted: (file: string) => boolean): Texts => {
   const blobs = entriesOf(git(root, ["ls-tree", "-r", "-z", commit])).flatMap((entry) => {
     const [, blob, file = ""] = /^\d+ blob (\S+)\t(.*)$/s.exec(entry) ?? [];

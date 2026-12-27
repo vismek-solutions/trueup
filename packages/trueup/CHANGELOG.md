@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The JSON answer of `trueup intents compare` holds what a script needs to show a promise to a person. Each promise comes with the number of tests that name it and the words it uses, and each word with its explanation at both commits. A changed Vitest settings file has an id for its old and its new content. Before, a script could not tell one edit of that file from a later one. The answer also names the release that wrote it. The format is still version 1, because every older field stays as it was.
+
+### Fixed
+
+- `trueup intents compare` says when no test names a new promise. A promise with a new name whose test kept the old one looked like a harmless rename. The command also passed over a typing mistake in the title of the test. The new line is a hint, and the exit code is the same as before.
+
 ## 0.18.0
 
 ### Changed

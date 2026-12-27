@@ -1,38 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type Answer, type Project, projectFrom } from "./support/project.ts";
+import type { Answer, Project } from "./support/project.ts";
+import { COMMITTED, changeIn, INTENT, promisedProject, TERMS, TESTS } from "./support/promised.ts";
 
-const INTENT = ".intents/sample.yaml";
-const TERMS = ".intents/terms.yaml";
-const TESTS = "test/price.test.ts";
-
-const PROMISES = `intent: sample
-goal: A shopper sees what the basket costs in €.
-covers: ["src/**"]
-claims:
-  - id: clean
-    says: The prices are added up.
-    check: test
-  - id: judged
-    says: The total is easy to find.
-    check: person
-`;
-
-const EXPLAINED = "price: What one item costs.\nrefund: Money given back.\n";
-
-const TESTED = `it("[sample/clean] adds two prices", () => {});
-it("[sample/clean] adds no price", () => {});
-`;
-
-const COMMITTED = { [INTENT]: PROMISES, [TERMS]: EXPLAINED, [TESTS]: TESTED };
+const { [INTENT]: PROMISES, [TERMS]: EXPLAINED, [TESTS]: TESTED } = COMMITTED;
 
 let project: Project;
 
 const commit = (): void => project.commit();
 
 beforeEach(() => {
-  project = projectFrom("clean");
-  for (const [file, text] of Object.entries(COMMITTED)) project.write(file, text);
-  commit();
+  project = promisedProject();
 });
 
 afterEach(() => project.discard());
@@ -45,10 +22,8 @@ const isError = (...texts: readonly string[]): void => {
   for (const text of texts) expect(said).toContain(text);
 };
 
-const changing = (file: keyof typeof COMMITTED, from: string, to: string): void => {
-  expect(COMMITTED[file]).toContain(from);
-  project.write(file, COMMITTED[file].replace(from, to));
-};
+const changing = (file: keyof typeof COMMITTED, from: string, to: string): void =>
+  changeIn(project, file, [from, to]);
 
 describe("comparing the promises with an earlier commit", () => {
   it("[kept-promises/reworded] is an error when a claim says something else, committed or not", () => {
@@ -203,8 +178,10 @@ Show each one to the person who decides about the feature, and merge only when t
   it("[kept-promises/added] lists new claims and new intents, and does not call them an error", () => {
     const refunds = 'intent: refunds\ngoal: A shopper gets money back.\ncovers: ["src/**"]\nclaims:\n';
     const paid = "  - id: paid\n    says: The money arrives.\n    check: test\n";
+    const quick = "  - id: quick\n    says: The money arrives soon.\n    check: person\n";
     project.write(INTENT, `${PROMISES}${paid}`);
-    project.write(".intents/shop/refunds.yaml", `${refunds}${paid}`);
+    project.write(".intents/shop/refunds.yaml", `${refunds}${paid}${quick}`);
+    project.write(TESTS, `${TESTED}it("[refunds/paid] pays back", () => {});\n`);
     commit();
 
     expect(compare("HEAD~1")).toEqual({
@@ -214,9 +191,13 @@ Show each one to the person who decides about the feature, and merge only when t
 
 added  [sample/paid]
        The money arrives.
+       found no test that names this claim
 
 added  [refunds/paid]
        The money arrives.
+
+added  [refunds/quick]
+       The money arrives soon.
 
 No promise differs from ${project.git("rev-parse", "--short=7", "HEAD~1")}. Nobody has checked whether the tests still ask the same.`,
     });
@@ -299,98 +280,5 @@ No promise differs from ${project.git("rev-parse", "--short=7", "HEAD~1")}. Nobo
     changing(INTENT, "are added up", "are listed");
 
     isError("error  [sample/clean]\n       this claim says something else", ": 1.");
-  });
-});
-
-describe("the comparison another program reads", () => {
-  const read = (since = "HEAD"): { readonly exit: number; readonly answer: unknown } => {
-    const { exit, said } = project.ask("compare", `--since=${since}`, "--json");
-    return { exit, answer: JSON.parse(said) };
-  };
-
-  const goal = "A shopper sees what the basket costs in €.";
-  const clean = { id: "clean", says: "The prices are added up.", check: "test" };
-  const judged = { id: "judged", says: "The total is easy to find.", check: "person" };
-  const sample = { id: "sample", goal, claims: [clean, judged] };
-
-  it("names each kind of difference and addition, and holds the promises of both commits", () => {
-    const paid = { id: "paid", says: "The total is refunded.", check: "test" };
-    const listed = { id: "clean", says: "The prices are listed.", check: "person" };
-    project.write(
-      INTENT,
-      `intent: sample
-goal: A shopper sees a number.
-covers: ["src/another-*", "test/**"]
-claims:
-  - id: clean
-    says: ${listed.says}
-    check: person
-`,
-    );
-    project.write(
-      ".intents/refunds.yaml",
-      `intent: refunds
-goal: A shopper gets money back.
-covers: ["src/**"]
-claims:
-  - id: paid
-    says: ${paid.says}
-    check: test
-`,
-    );
-    project.write(TERMS, "total: Any number.\n");
-    changing(TESTS, "[sample/clean] adds no price", "adds no price");
-    project.write("vitest.config.ts", "export default {};\n");
-
-    expect(read()).toEqual({
-      exit: 1,
-      answer: {
-        version: 1,
-        compared: true,
-        commit: project.git("rev-parse", "HEAD"),
-        differences: [
-          { kind: "goal-changed", intent: "sample", was: goal, now: "A shopper sees a number." },
-          { kind: "covers-less", intent: "sample", was: ["src/**"], now: ["src/another-*", "test/**"] },
-          { kind: "reworded", intent: "sample", claim: "clean", was: clean.says, now: listed.says },
-          { kind: "check-changed", intent: "sample", claim: "clean", was: "test", now: "person" },
-          { kind: "fewer-tests", intent: "sample", claim: "clean", was: 2, now: 1 },
-          { kind: "removed", intent: "sample", claim: "judged", was: judged.says },
-          { kind: "word-changed", word: "price", was: "What one item costs.", now: null },
-          { kind: "word-changed", word: "total", was: null, now: "Any number." },
-          { kind: "settings-changed", file: "vitest.config.ts" },
-        ],
-        added: [
-          { kind: "new-intent", intent: "refunds", says: "A shopper gets money back." },
-          { kind: "new-claim", intent: "refunds", claim: "paid", says: paid.says },
-        ],
-        before: [sample],
-        now: [
-          { id: "refunds", goal: "A shopper gets money back.", claims: [paid] },
-          { id: "sample", goal: "A shopper sees a number.", claims: [listed] },
-        ],
-      },
-    });
-  });
-
-  it("holds the promises also when nothing differs, and says apart when nothing could be compared", () => {
-    const head = project.git("rev-parse", "HEAD");
-    expect(read()).toEqual({
-      exit: 0,
-      answer: { version: 1, compared: true, commit: head, differences: [], added: [], before: [sample], now: [sample] },
-    });
-
-    const refused = (file: string): object => ({
-      exit: 1,
-      answer: {
-        version: 1,
-        compared: false,
-        problems: [{ file, says: expect.any(String), fix: expect.any(String) }],
-      },
-    });
-    expect(read("origin/main")).toEqual(refused("origin/main"));
-    changing(INTENT, "check: person", "check: nobody");
-    expect(read()).toEqual(refused(INTENT));
-    changing(INTENT, "is easy to find", "is easy to find ".repeat(70));
-    expect(read()).toEqual(refused(INTENT));
   });
 });
