@@ -13,6 +13,7 @@
 - The guard no longer repeats a finding that you accepted into the baseline and that names no file, such as a zone without files. It told the agent about each of them after every edit. An entry that is no longer needed is still named.
 - The advice for a zone without files says what to do when the zone was planned and its code is still to come. A person accepts the finding into the baseline, and the run asks to drop the entry once the first file is there. Before, the advice only offered to fix the zone or remove it. The guide on zones shows the steps.
 - `trueup intents compare` asks to show the goal of a new intent to the person who decides about the feature. It listed the goal like any new claim, so an agent could set one that nobody had agreed to, and nothing pointed at it. The new line is a hint, and the exit code and the JSON answer are the same as before.
+- The guides are about a quarter shorter, on the site and in `trueup docs`. They repeated what a finding already says. Two long guides are now two pages each. How the rulebook is protected stands under `agents/protection`, and `trueup intents compare` is explained under `checks/promise-changes`.
 
 ## 0.19.0
 

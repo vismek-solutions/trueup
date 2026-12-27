@@ -47,33 +47,13 @@ Each line after that is one claim. When it does not hold, the places stand under
 
 ### What counts as an edge
 
-An edge is one name that one file imports or passes on. So each of these lines is two edges rather than one:
+An edge is one name that one file imports or passes on. So this line is two edges:
 
 ```ts
 import { a, b } from "./x"
-export { a, b } from "./x"
 ```
 
-A statement that names nothing inside a module is one edge onto the module itself:
-
-```ts
-import * as x from "./x"
-import "./x"
-export * from "./x"
-await import("./x")
-import x = require("./x")
-const x = require("./x")
-```
-
-A type can name its module right where it is used. That is one edge as well, onto the name behind the module:
-
-```ts
-type Total = import("./price").Price
-```
-
-A specifier the program builds as it runs names no file, so nothing about it can be checked.
-
-The first line of the report counts the edges by what they reach:
+An import of a whole module, with a star or a plain call to `require`, is one edge onto that module. The first line of the report counts the edges by what they reach:
 
 | | |
 |---|---|
@@ -82,15 +62,11 @@ The first line of the report counts the edges by what they reach:
 | `external` | anything outside your source: a package, a stylesheet, an image |
 | `builtin` | a `node:` module |
 
-These cases stand outside that table:
+Some ways to reach a file are not counted, so no rule can judge them:
 
-- **An import that leads nowhere is no edge.** It is counted as `unresolved` instead.
-- **A plain call to `require` that leads nowhere is left out.** Code often loads a package this way when it may not be installed, so the report does not mention it.
-- **A name that the module does not export, or that two modules supply, is an edge without a kind.** The run reports it as an error. The kinds then add up to less than the number of edges.
-
-### How long a run takes
-
-The time grows with the number of files, and the linters that trueup starts for you add their own. What trueup learned from a file is [kept between runs](/agents/guard/#what-the-guard-keeps-between-edits), so a file is parsed again only after it changed.
+- **A path that stands anywhere else than in an import, an export or a plain `require`.** A test that mocks a module by its path is one example, and a worker started from a URL is another.
+- **A path the program builds as it runs.**
+- **A plain call to `require` that leads nowhere.** Code often loads a package this way when it may not be installed.
 
 ## Exit codes
 
@@ -116,21 +92,6 @@ npx trueup --dots
 One character per claim and the counts, then nothing else unless something failed. That suits an agent that checks after every change it makes.
 
 ```
-<marks>...........</marks>
-<coverage>3 files, 0 edges, 0 unresolved</coverage>
-
-<summary>11 claims, 0 errors, 0 warnings</summary>
-```
-
-| | |
-|---|---|
-| `.` | a claim that holds |
-| `!` | a claim with warnings only, such as findings in [the baseline](/agents/baseline/) |
-| `E` | a claim with errors |
-
-Only the claims with errors are explained, and only their errors. Warnings stay in the tally.
-
-```
 <marks>....!...E..</marks>
 <coverage>5 files, 2 edges, 0 unresolved</coverage>
 <baseline>2 known, 0 stale</baseline>
@@ -146,6 +107,14 @@ Code in one zone reached a symbol declared in a zone it may not reach. …
 
 <summary>11 claims, 1 error, 2 warnings</summary>
 ```
+
+| | |
+|---|---|
+| `.` | a claim that holds |
+| `!` | a claim with warnings only, such as findings in [the baseline](/agents/baseline/) |
+| `E` | a claim with errors |
+
+Only the claims with errors are explained. Warnings stay in the tally.
 
 ### When you want one thing to fix
 
@@ -170,11 +139,9 @@ The same declaration is written in more than one file. …
 </claim>
 ```
 
-Findings that share one cause arrive together, because you cannot fix one copy of a duplicated declaration without seeing the others. Everything else is one finding, one problem.
+Findings that share one cause arrive together, because you cannot fix one copy of a duplicated declaration without seeing the others.
 
-Problems arrive in the order the claims run, so the checks about the analysis itself come first. While an import fails to resolve, every other answer has a hole in it.
-
-Once nothing fails, it goes on to the problems recorded in [the baseline](/agents/baseline/), one at a time. After those it says that nothing is left to fix.
+Once nothing fails, it goes on to the problems recorded in [the baseline](/agents/baseline/), one at a time.
 
 ### When something else has to read it
 
@@ -200,21 +167,10 @@ The whole report, claims in the order they ran, each with its findings.
       ]
     }
   ],
-  "coverage": {
-    "files": 5,
-    "edges": 4,
-    "symbolEdges": 0,
-    "externalEdges": 0,
-    "builtinEdges": 0,
-    "namespaceEdges": 2,
-    "unresolvedImports": 0,
-    "filesByZone": { "pricing": 3, "checkout": 2 },
-    "unclassifiedFiles": 0
-  }
-}
+  …
 ```
 
-A claim that holds keeps its entry, with an empty list of findings and no guidance. The file path is absolute, and the start is a character offset into that file.
+A claim that holds keeps its entry, with an empty list of findings and no guidance. The file path is absolute, and the start is a character offset into that file. The counts of the first two lines follow under `coverage`.
 
 ### On a GitLab merge request
 
@@ -238,21 +194,7 @@ architecture:
 
 The part to get right is the line that keeps the artifact on every run. Without it, the artifact is dropped on exactly the runs that had something to say.
 
-Each finding is one entry in that file, with the guidance in its description:
-
-```json
-[
-  {
-    "description": "is web/pages and may not reach lib/domain: isSettled from packages/lib/src/domain/order.ts — Code in one zone reached a symbol declared in a zone it may not reach.\n\nlib has an api zone, so every other package reaches it through lib/api and nowhere else. That closes lib/domain.\n\nDo this:\n- Move the code to a zone that may reach the target. …",
-    "check_name": "every-import-respects-its-zone-boundary",
-    "fingerprint": "a6336074136ec154dc9fcaa5bf72dacab993d46e2b1fe6d2ad64dd52a09be576",
-    "severity": "major",
-    "location": { "path": "apps/web/src/cart.ts", "lines": { "begin": 2 } }
-  }
-]
-```
-
-An error is major and a warning is minor. GitLab renders an annotation only on lines the merge request touched, so a finding anywhere else shows in the widget instead. The rest is [the same as on GitHub](#what-the-gitlab-and-github-reports-share).
+GitLab shows a finding on its line only when the merge request touched that line. A finding anywhere else shows in the widget instead. The rest is [the same as on GitHub](#what-the-gitlab-and-github-reports-share).
 
 ### On a GitHub pull request
 
@@ -284,17 +226,13 @@ jobs:
           sarif_file: trueup.sarif
 ```
 
-Two lines there matter more than the rest. The write permission is what lets the upload through, and the always condition is what keeps the upload on a run that failed.
-
-A clean run still writes a file, holding a run with no results. Uploading that is how GitHub learns the alerts are gone, so run this on every branch rather than only where you expect a failure.
-
-The upload needs code scanning. A public repository has it, and a private one only if your GitHub plan includes it. Without it the upload step fails, while the check itself still runs and still fails the job.
-
-The rest is [the same as on GitLab](#what-the-gitlab-and-github-reports-share).
+- **The write permission** is what lets the upload through.
+- **The always condition** keeps the upload on a run that failed.
+- **Run it on every branch.** A clean run uploads a file without results, and that is how GitHub learns the alerts are gone.
+- **The upload needs code scanning.** A public repository has it, and a private one only if your GitHub plan includes it. Without it the upload step fails, while the check itself still runs and still fails the job.
 
 ### What the GitLab and GitHub reports share
 
 - **A recorded problem ranks lower than a new one.** What [the baseline](/agents/baseline/) already holds arrives as a warning, so it stays visible without competing with what this branch broke.
 - **A finding without a file lands on the config it came from.** An empty zone is one, and so is a pattern nothing matches.
-- **Reformatting a file does not bring a finding back.** A finding is recognised by its claim, its path and its message, never by its line number.
 - **The exit code decides whether the job passes.** Please do not let the widget or the alert list decide it instead.

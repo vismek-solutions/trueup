@@ -18,7 +18,7 @@ A passing test shows that the code works. It does not show that the test would f
 
 ### Reading a report
 
-A report opens on the list of source files. Pick a file to see its code, with the mistakes no test noticed underlined. The boxes over the code bring in the others. Pick an underlined place to see the change and the tests that ran it.
+A report opens on the list of source files. Pick a file to see its code, with the mistakes no test noticed underlined. Pick an underlined place to see the change and the tests that ran it.
 
 | status | what happened |
 |---|---|

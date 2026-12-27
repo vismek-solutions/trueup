@@ -108,11 +108,11 @@ If your first run finds more than you can fix now, [record those problems](/agen
 
 ## Reading that config
 
-The zones say this project has seven kinds of file, and their names are yours to invent. For a first pass, take one zone per top level folder inside your source directory, plus one for tests. Then merge any two zones you would never write a rule between.
+**The zones** say this project has seven kinds of file, and their names are yours to invent. Start with one zone for each top level folder inside your source directory, plus one for tests. Then merge any two zones you would never write a rule between.
 
-[Their order matters](/concepts/zones/). The test zone stands first, so a test inside the components folder counts as a test. The app zone covers the whole source directory, so it stands after the zones for single folders in it.
+**[Their order matters](/concepts/zones/).** A file belongs to the first zone that matches it. The test zone stands first, so a test inside the components folder counts as a test. The app zone covers the whole source directory, so it stands after the zones for single folders in it.
 
-The boundaries say that components may reach hooks and the api, hooks may reach the api, and the api may reach no other zone. A zone with no rule of its own is unrestricted, and here those are spec, domain, app and server. So you can add rules one zone at a time.
+**The boundaries** say which zones a zone may reach. Here the api may reach no other zone. A zone with no rule of its own is unrestricted, so you can add rules one zone at a time.
 
 Ask about any file, and you see its zone and what it may reach:
 
@@ -136,19 +136,7 @@ npx trueup explain src/components/CartRow.tsx
 
 ### If you use path aliases or import stylesheets
 
-**Path aliases work on their own.** If your tsconfig.json maps a prefix to a folder, an import written with that prefix resolves, with or without a file extension.
-
-```ts
-import { Button } from "@/components/Button";
-```
-
-**Imports of things that are not code are fine.** A stylesheet, an image, a data file: each of these counts as coming from outside your source. It is reported only when the file does not exist.
-
-```ts
-import "./App.css";
-import logo from "./logo.svg";
-import data from "./config.json";
-```
+Both work with no setting. An import with a prefix from your tsconfig.json is followed to its file. A stylesheet, an image or a data file counts as something outside your code, and is reported only when the file does not exist.
 
 An import that fails to resolve is usually a typo or a package that is not installed. If your build tool makes up the name, [declare it](/concepts/boundaries/#imports-your-build-tool-supplies).
 
@@ -162,6 +150,6 @@ Run that script as a step in your pipeline. It fails whenever there is something
 
 ## What to do next
 
-- [Zones](/concepts/zones/), which is the one idea everything else is built on.
-- [The write time guard](/agents/guard/), if an agent writes code in this repository. It is the only part that stops a violation instead of reporting it.
+- [Blocking a bad edit](/agents/guard/), if an agent writes code in this repository. It is the only part that stops a violation instead of reporting it.
+- [What it checks](/checks/), to see what else you can turn on.
 - [Your existing linter](/integrations/linters/), so that one command and one exit code cover everything.
