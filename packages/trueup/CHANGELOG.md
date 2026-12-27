@@ -5,6 +5,7 @@
 ### Changed
 
 - The colocation check no longer reports a value that a `shared` zone reads itself. When one feature read it too, the finding asked to move the value into that feature, where the shared zone could not reach it. An agent then wrote the helper a second time. In a zone without the mark the finding stays.
+- The duplication check lets a test keep its expected value in a constant when the code holds the same value. The advice says to write that value out in the test, and the check then reported the test that did so. This goes for a value written out whole, such as a text or a list, with no call and no other name in it. Copies in two tests are still reported. If you accepted such a finding, your next run calls the entry stale, and `trueup --update-baseline` takes it out.
 
 ## 0.19.0
 

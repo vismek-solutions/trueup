@@ -102,24 +102,40 @@ describe("finding the same declaration written twice", () => {
     expect(guidance).toContain("Do this:\n- Keep one copy where every caller may reach it, and delete the rest.");
   });
 
+  const across = (copy: string, files: readonly string[]): Promise<Report> =>
+    check({
+      root: ROOT,
+      zones: [
+        { name: "app", patterns: ["src/**"] },
+        { name: "tests", patterns: ["test/**"], role: "tests" },
+      ],
+      duplication: 40,
+      overlay: new Map(files.map((file) => [`${ROOT}/${file}`, copy])),
+    });
+
   it("tells a test to write its expected value out rather than import what it checks", async () => {
     const copy = 'const fingerprint = (key: string) => createHash("sha256").update(key).digest("hex");\n';
-    const across = async (...files: string[]): Promise<string> =>
-      guidanceIn(
-        await check({
-          root: ROOT,
-          zones: [
-            { name: "app", patterns: ["src/**"] },
-            { name: "tests", patterns: ["test/**"], role: "tests" },
-          ],
-          duplication: 40,
-          overlay: new Map(files.map((file) => [`${ROOT}/${file}`, copy])),
-        }),
-      );
+    const said = async (...files: string[]): Promise<string> => guidanceIn(await across(copy, files));
 
-    expect(await across("src/keys.ts", "test/keys.test.ts")).toContain(
+    expect(await said("src/keys.ts", "test/keys.test.ts")).toContain(
       "Do this:\n- A copy in a test and one in the code: never import it to work out an expected value,",
     );
-    expect(await across("test/keys.test.ts", "test/door.test.ts")).not.toContain("A copy in a test");
+    expect(await said("test/keys.test.ts", "test/door.test.ts")).not.toContain("A copy in a test");
+  });
+
+  it("lets a test keep its expected value in a constant, and compares such constants only with each other", async () => {
+    const copy = 'const REFUSED = "The door stays shut, because this key was handed back last week.";\n';
+    const said = async (...files: string[]): Promise<readonly string[]> =>
+      messagesIn(await across(copy, files), CLAIM).filter((message) => message.includes("REFUSED"));
+
+    expect(await said("src/door.ts", "test/door.test.ts")).toEqual([]);
+    expect(await said("src/door.ts", "src/keys.ts", "test/door.test.ts")).toEqual([
+      "declares REFUSED, which is written the same way in src/keys.ts",
+      "declares REFUSED, which is written the same way in src/door.ts",
+    ]);
+    expect(await said("src/door.ts", "test/door.test.ts", "test/keys.test.ts")).toEqual([
+      "declares REFUSED, which is written the same way in test/keys.test.ts",
+      "declares REFUSED, which is written the same way in test/door.test.ts",
+    ]);
   });
 });

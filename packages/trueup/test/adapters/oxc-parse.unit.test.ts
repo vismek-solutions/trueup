@@ -295,6 +295,17 @@ describe("the declarations a file makes", () => {
     expect(declaredIn("const { a } = obj;\n")).toEqual([]);
   });
 
+  it("tells a value written out whole from one the code works out", () => {
+    const literalIn = (value: string) => declaredIn(`const value = ${value};\n`)[0]?.literal;
+    const written = ['"a"', "-1", "null", "`a`", '("a" + "b")', '[1, , "a"]', "{ a: [1], 'b': 2, [`c`]: 3 } as const"];
+    const workedOut = ["a", "a()", `\`a\${b}\``, '"a" + b', "[1, a]", "[...a]", "{ a }", "{ [a]: 1 }", "{ a() {} }", "() => 1", "/a/u"];
+
+    expect(written.filter((value) => literalIn(value) !== true)).toEqual([]);
+    expect(literalIn("{ a: 1 } satisfies Kind")).toBe(true);
+    expect(workedOut.filter((value) => literalIn(value) !== false)).toEqual([]);
+    expect(declaredIn("let later: string;\nfunction fn() {}\n").map(({ literal }) => literal)).toEqual([false, false]);
+  });
+
   it("reads past an export that carries no declaration, rather than tripping over it", () => {
     expect(declaredIn("const a = 1;\nexport { a };\n").map((found) => found.name)).toEqual(["a"]);
   });

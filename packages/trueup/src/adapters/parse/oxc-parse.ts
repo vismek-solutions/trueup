@@ -8,6 +8,7 @@ import type {
   ParseSources,
 } from "../../ports/module-record.ts";
 import { commentsOf } from "./comments.ts";
+import { isWrittenOut } from "./oxc-literal.ts";
 import { type AstNode, unlistedReachOf } from "./oxc-reaches.ts";
 import { recordOf } from "./oxc-record.ts";
 
@@ -106,7 +107,8 @@ const namedOf = (node: AstNode, text: string): Declaration | null => {
   const span = spanOf(node);
   if (body === null || span === null) return null;
   const kind = TYPE_ONLY_DECLARATIONS.has(node.type as string) ? "type" : "value";
-  return { name: id.name as string, kind, text: body, start: span.start, end: span.end };
+  const literal = node.type === "VariableDeclarator" && isWrittenOut(node.init);
+  return { name: id.name as string, kind, literal, text: body, start: span.start, end: span.end };
 };
 
 const unwrapped = (node: AstNode): AstNode => {

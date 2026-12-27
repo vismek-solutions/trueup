@@ -22,6 +22,7 @@ const SOURCE = [
   "// the greeting a player sees",
   'export function greet(name: string) { return "hello " + name; }',
   "const twice = greet;",
+  'const greeting = "hello";',
   "interface Greeting { readonly text: string }",
   "",
 ].join("\n");

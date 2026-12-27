@@ -26,7 +26,7 @@ interface PlannedEdge {
   readonly name: string | null;
 }
 
-const NOT_WRITTEN = { text: "", start: 0, end: 0 };
+const NOT_WRITTEN = { literal: false, text: "", start: 0, end: 0 };
 
 export function withPlannedFiles(project: Project, planned: readonly PlannedFile[]): Project {
   const plans = new Map(planned.map((plan) => [plan.path, plan]));
