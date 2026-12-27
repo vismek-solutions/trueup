@@ -99,7 +99,7 @@ const answerTo = ({ request, decision, spread, host, notes = [], notice = null }
 const noticesIn = (report: Report): string[] =>
   report.claims.flatMap((claim) =>
     claim.findings
-      .filter((finding) => finding.severity === "warning" && finding.file === null)
+      .filter(({ severity, file, accepted }) => severity === "warning" && file === null && accepted !== true)
       .map((finding) => `${claim.claim}\n  ${finding.message}`),
   );
 
