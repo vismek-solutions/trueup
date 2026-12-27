@@ -63,12 +63,16 @@ export default defineConfig({
         },
         {
           label: "Feature promises",
-          items: [{ label: "What a feature promises", link: "/checks/intents/" }],
+          items: [
+            { label: "What a feature promises", link: "/checks/intents/" },
+            { label: "When a promise changes", link: "/checks/promise-changes/" },
+          ],
         },
         {
           label: "Working with an agent",
           items: [
             { label: "Blocking a bad edit", link: "/agents/guard/" },
+            { label: "Protecting the rules", link: "/agents/protection/" },
             { label: "Teaching the agent", link: "/agents/instructions/" },
             { label: "Starting on existing code", link: "/agents/baseline/" },
           ],

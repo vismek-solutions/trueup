@@ -26,9 +26,7 @@ The promises come in a second package, and [their guide](https://vismek-solution
 
 A linter reads one file at a time and tells you about that file. A variable nobody uses. A keyword you forgot.
 
-trueup looks at the lines between files instead. Which parts of your project are allowed to know about which other parts. Where a file should live. Whether a folder has quietly turned into a junk drawer. None of that can be seen from inside any single file, which is why the shape of a project drifts for months and nobody notices.
-
-You describe the shape once. Every run after that answers a single question: is this still true?
+trueup looks at the lines between files. You write down which parts of your project may use which others, and it checks every import against that. It also sees when a folder has quietly turned into a junk drawer. No single file shows that, so the shape of a project drifts for months and nobody notices.
 
 ## Getting started
 
@@ -44,7 +42,7 @@ Let it write a first draft of the rules by reading your folders:
 npx trueup init
 ```
 
-That draft gives you zones, which are names for groups of files. What it will not guess is which zones may reach which, because a folder layout cannot say which direction the dependencies are meant to run. That part is yours:
+That draft gives you zones, which are names for groups of files. It leaves out which zones may reach which, because no folder layout can say that. That part is yours:
 
 ```ts
 // trueup.config.ts
@@ -131,7 +129,7 @@ Claude Code can run a command before it writes a file and cancel the write if th
 }
 ```
 
-Nothing lands on disk, and no trip through you is needed. The rules themselves are protected too, because an agent told to make the build pass will widen a rule as readily as fix the code.
+[The rules themselves are protected too](https://vismek-solutions.github.io/trueup/agents/protection/), because an agent told to make the build pass will widen a rule as readily as fix the code.
 
 A shell command cannot be refused this way. With [a few more entries](https://vismek-solutions.github.io/trueup/agents/guard/#setting-up-the-hook) in the same file, the guard tells you when one changed a rule.
 
@@ -158,39 +156,25 @@ The first is GitLab Code Quality, the second is SARIF for GitHub code scanning. 
 
 ## Full documentation
 
-The guides ship with the package, so you can read them without leaving the terminal and without a browser:
+Every guide is at [vismek-solutions.github.io/trueup](https://vismek-solutions.github.io/trueup/). Good places to start:
+
+- [Getting started](https://vismek-solutions.github.io/trueup/start/getting-started/), the same steps in more detail
+- [Zones](https://vismek-solutions.github.io/trueup/concepts/zones/), the one idea everything else is built on
+- [Everything it checks](https://vismek-solutions.github.io/trueup/checks/), claim by claim
+- [What a feature promises](https://vismek-solutions.github.io/trueup/checks/intents/), and which promises have a passing test
+- [Starting on code you already have](https://vismek-solutions.github.io/trueup/agents/baseline/)
+- [Configuration](https://vismek-solutions.github.io/trueup/reference/config/), every key and every command
+
+The guides also ship with the package. This lists them in the terminal, and the name of a page or of a claim prints one:
 
 ```sh
 npx trueup docs
-```
-
-That lists every page with a line about each. Name one to read it, and a claim name from a failing run works in the same place:
-
-```sh
 npx trueup docs seams
 ```
 
-The same guides are published at [vismek-solutions.github.io/trueup](https://vismek-solutions.github.io/trueup/), and cover the parts this page only mentions.
-
-- [Getting started](https://vismek-solutions.github.io/trueup/start/getting-started/), the same ten minutes in more detail
-- [Zones](https://vismek-solutions.github.io/trueup/concepts/zones/), the one idea everything else is built on
-- [Boundaries](https://vismek-solutions.github.io/trueup/concepts/boundaries/), including why barrels defeat other tools
-- [Reading a report](https://vismek-solutions.github.io/trueup/start/reports/), and the quieter output modes
-- [Everything it checks](https://vismek-solutions.github.io/trueup/checks/), claim by claim
-- [What a feature promises](https://vismek-solutions.github.io/trueup/checks/intents/), and which promises have a passing test
-- [The write time guard](https://vismek-solutions.github.io/trueup/agents/guard/), in full
-- [Starting on code you already have](https://vismek-solutions.github.io/trueup/agents/baseline/)
-- [Keeping the linter you already have](https://vismek-solutions.github.io/trueup/integrations/linters/)
-- [Monorepos](https://vismek-solutions.github.io/trueup/concepts/monorepos/), where each package keeps its own rules
-- [Configuration](https://vismek-solutions.github.io/trueup/reference/config/), every key and every command
-
 ## How this is tested
 
-The suite is checked with [Stryker](https://stryker-mutator.io), which changes one thing in the source at a time and runs the tests again. A test that executes a branch without asserting anything about it lets the change through, so it counts as a gap here rather than as coverage.
-
-That is the same failure this tool exists to catch between files, turned back on the tests themselves.
-
-[The full reports](https://vismek-solutions.github.io/trueup/reference/testing/) are published with the guides. They show every change that was tried, and the ones no test noticed.
+[Stryker](https://stryker-mutator.io) puts one small mistake at a time into the source and runs the tests again. A mistake no test notices is a gap in the tests. [The full reports](https://vismek-solutions.github.io/trueup/reference/testing/) show every mistake that was tried, and the ones nobody noticed.
 
 ## Cost
 

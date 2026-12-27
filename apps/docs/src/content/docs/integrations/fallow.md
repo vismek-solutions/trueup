@@ -13,13 +13,13 @@ You do not need fallow to use trueup, and nothing on this page is setup. Read it
 
 Neither tool needs the other turned off. [A runner](/integrations/linters/) starts fallow for you and puts its findings into the same report.
 
-Declare your [zones](/concepts/zones/) in trueup only. fallow does its other work without them, and nothing keeps two lists in sync. If you do keep both, let trueup's config be the source of truth. fallow's zones carry no roles, its config inheritance replaces arrays instead of merging them, and a package cannot contribute zones upward.
+Declare your [zones](/concepts/zones/) in trueup only. fallow does its other work without them, and nothing would keep two lists the same.
 
 ## The overlap is the vocabulary, not the analysis
 
-Both tools describe a project as named zones of file globs, first match wins, and both check that every file lands in one. Both have rules about which zone may reach which. Written down, the two configs look alike.
+Both tools describe a project as named zones, and both have rules about which zone may reach which. Written down, the two configs look alike.
 
-They part company on what a rule attaches to. In fallow a violation is a pair of files and the import text between them. In trueup the rule follows the re-exports and sits on [the declaring file](/concepts/boundaries/#why-barrels-break-other-tools), the one where the thing is actually written.
+They differ in what a rule attaches to. In fallow a violation is a pair of files and the import text between them. In trueup the rule sits on [the declaring file](/concepts/boundaries/#why-barrels-break-other-tools), the one where the thing is really written.
 
 ## What only trueup does
 
@@ -55,4 +55,4 @@ None of that is reimplemented here. The runner brings in the dead code findings,
 
 **Suppression comments.** fallow can silence a finding with a comment in the code. Here [the baseline](/agents/baseline/#why-there-are-no-suppression-comments) is the only way to accept one.
 
-**Severities on completeness checks.** In fallow every built-in rule takes error, warn or off, unresolved imports included. Set that one to off and every other analysis keeps running on a graph with holes in it, and keeps reporting clean. Here an import that does not resolve is always an error. So is a run that matches no files, and a pattern that matches nothing.
+**An off switch for imports that do not resolve.** In fallow you can turn that rule off, and every other analysis then runs on a graph with holes in it. Here an import that does not resolve is always an error. So is a run that matches no files, and a pattern that matches nothing.

@@ -76,7 +76,7 @@ The files in `.intents` say in plain sentences what trueup must do. The tests th
 it("[unread-rulebook/agent-told] tells the agent the reason before the edit, whichever tool makes it", async () => {
 ```
 
-You can change how such a test works, as long as it still asks for the same thing. When your change needs a different sentence, edit the sentence and explain why in the pull request. The check called promises then turns red, and a maintainer decides. [The guide on promises](https://vismek-solutions.github.io/trueup/checks/intents/) explains the rest.
+You can change how such a test works, as long as it still asks for the same thing. When your change needs a different sentence, edit the sentence and explain why in the pull request. The check called promises then turns red, and a maintainer decides. [The guide on changed promises](https://vismek-solutions.github.io/trueup/checks/promise-changes/) explains the rest.
 
 ## If an agent does the work
 

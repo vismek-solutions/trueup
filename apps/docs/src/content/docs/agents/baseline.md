@@ -19,9 +19,9 @@ That writes trueup.baseline.json next to your config. The file is your baseline,
 
 ## When you fix one
 
-If you fix a violation that is in the baseline, the next run ends with exit code 2 and tells you to update the file. Nothing has gone wrong. The list has grown shorter, and the record needs to catch up.
+When you fix a violation that is in the baseline, the next run ends with exit code 2 and asks you to update the file. Nothing has gone wrong. The record only needs to get shorter too.
 
-Fix any new finding first, because the update accepts everything it finds. Then run the same command again. It says what it dropped:
+Fix any new finding first, because the update accepts everything it finds. Then run the same command again:
 
 ```
 accepted 0 findings into trueup.baseline.json · 1 retired
@@ -29,19 +29,9 @@ accepted 0 findings into trueup.baseline.json · 1 retired
 every-import-respects-its-zone-boundary     1 retired
 ```
 
-The run fails here on purpose. Otherwise a baseline slowly turns into a list of permanent exemptions nobody dares delete.
+The run fails here on purpose. Otherwise the baseline slowly fills with exemptions nobody dares to delete.
 
-### What the run says it accepted
-
-The first run has nothing to compare against, so it counts what it took, one line per claim:
-
-```
-accepted 1 finding into trueup.baseline.json · the first baseline
-
-every-import-respects-its-zone-boundary     1 new
-```
-
-Every run after that names each entry it added:
+Every update after the first names each entry it added:
 
 ```
 accepted 2 findings into trueup.baseline.json · 1 new
@@ -50,15 +40,11 @@ every-import-respects-its-zone-boundary     1 new
     src/engine/report.ts  is engine and may not reach domain: thing from src/domain/thing.ts
 ```
 
-A baseline that grows is a decision to live with something new, and this list lets whoever reads the commit see what it was. When the run accepts only what the file already held, it says so in one line:
-
-```
-accepted 2 findings into trueup.baseline.json · nothing changed
-```
+A baseline that grows is a decision to live with something new. Please read that list before you commit the file.
 
 ### What an entry remembers
 
-An entry is keyed on three things: the [claim](/start/reports/), the file and the message.
+An entry is matched by three things: the [claim](/start/reports/), the file and the message.
 
 ```json
 {
@@ -77,15 +63,12 @@ An entry is keyed on three things: the [claim](/start/reports/), the file and th
 }
 ```
 
-- **A line number is never part of the key.** You can move code around in a file and its entries still match.
-- **An entry answers for one finding.** Where a claim says the same thing twice about one file, the list holds two identical entries. A third finding of that shape fails until it is recorded too.
-- **A few claims are keyed on the file alone.** They report at most one thing about a file, such as a directory that holds too many. The message spells out the current detail, and that changes while the problem stands. The entry stays accepted until the finding is gone.
-- **Three claims are never recorded.** They are the-analysis-reached-files, every-delegated-tool-ran and no-change-outgrows-its-review. So a broken config that analyses nothing cannot be accepted by accident.
+- **The line number does not count.** You can move code around in a file and its entries still match.
+- **An entry answers for one finding.** When a claim says the same thing twice about one file, the list holds two identical entries. A third finding of that kind fails.
+- **Two claims look only at the file.** They are no-directory-holds-too-many-files and no-file-serves-two-readerships. A folder you recorded can go on growing, and the run stays green.
+- **Three claims are never recorded.** They are the-analysis-reached-files, every-delegated-tool-ran and no-change-outgrows-its-review. So nobody can accept a broken run by accident.
 
-Sometimes an entry stops matching although nothing was fixed. Upgrading trueup can change how a claim words a finding, and the message is part of the key. The run tells the two cases apart for you:
-
-- **The claim no longer reports this.** You fixed it, and the update drops the entry.
-- **The claim still reports on this file in other words.** It may be the same problem, so read that finding first. The update records the new wording.
+After an upgrade of trueup, an entry can stop matching because the claim words its finding differently. The run then says that the claim still reports on this file in other words. Read that finding before you update the baseline, since it may be the same problem or a new one.
 
 ## Why there are no suppression comments
 

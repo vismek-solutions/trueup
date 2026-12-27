@@ -35,7 +35,7 @@ every-import-respects-its-zone-boundary     1 error
     Not the fix: widening the rule so the edge becomes legal.
 ```
 
-The tool follows the chain of re-exports back to the declaring file, which is where the thing you imported is actually written. The rule is judged there. Here shared only passes priceOf on, and the engine may not reach domain, where it is written.
+trueup follows the re-exports back to the file where the name is really written, and judges the rule there. Here shared only passes priceOf on. It is written in domain, which the engine may not reach.
 
 ### What counts as reaching
 
@@ -54,24 +54,15 @@ A tool that reads import statements sees the module a statement names, and nothi
 import { Warrant } from "@app/shared"
 ```
 
-Every consumer of that package then looks identical. A rule saying that components may not touch warrants matches all of those imports or none of them, and neither is the truth.
+Every file that imports from that package then looks the same. A rule saying that components may not touch warrants matches all of those imports or none of them, and both answers are wrong.
 
-On a real monorepo, the same rule written both ways:
-
-| anchored on | result |
-|---|---|
-| the file that declares the symbol | the four component files that reach `warrants.ts` |
-| the module the import statement named | nothing at all |
-
-The second row is where import-graph tools sit, including the ones that resolve the barrel perfectly well.
-
-Between the packages of a monorepo trueup turns this around on purpose, and the rule is [judged on the module](/concepts/monorepos/#judged-on-the-module-you-imported).
+Between the packages of a monorepo, trueup judges [the module you import](/concepts/monorepos/#what-a-member-may-reach) on purpose.
 
 ## Zones that depend on each other
 
 This check needs no configuration, and it runs whether or not you wrote a single boundary.
 
-Say catalog imports from checkout, and checkout imports back from catalog. Neither one can then be read, tested, moved or deleted on its own. The same tangle can close through a third zone or a fourth, where no single pair of them looks wrong.
+Say catalog imports from checkout, and checkout imports back from catalog. Neither one can then be tested, moved or deleted on its own. The same circle can close through a third or a fourth zone, where no pair of them looks wrong.
 
 ```
 no-zones-form-a-cycle                     2 errors
@@ -92,9 +83,8 @@ boundaries: [
 ]
 ```
 
-The first, ignoreTypeOnly, lets an import through when it is marked with the word type. A component that mentions an order type in a function signature costs nothing when the program runs. One that calls a function from your business rules does, and that is still refused.
-
-The second sets the anchor to the imported module. The rule then judges the file that the import statement names, and not the file where the name is written. Use it to close off a whole zone, barrel and all, such as a sibling app.
+- **ignoreTypeOnly** lets an import through when it is marked with the word type. Such an import costs nothing when the program runs. An import of real code is still refused.
+- **anchor** with the value shown judges the file that the import statement names, and not the file where the name is written. Use it to close off a whole zone, barrel and all, such as a sibling app.
 
 Neither option reaches a package from npm. Such a package lies in no zone, so no boundary can refuse it.
 
@@ -140,9 +130,9 @@ Read the first list from the top, since the heaviest traffic comes first. An edg
 
 ### Imports your build tool supplies
 
-Frameworks invent import names that exist only at build time. The name astro:content is not on disk and never will be, so it fails every-import-resolves the way any typo would.
+Some frameworks supply import names that exist only at build time, such as astro:content. There is no file behind such a name, so it fails every-import-resolves the way a typo would.
 
-Name it here and it counts as external instead, meaning it comes from outside your code and is not expected to resolve to a file.
+Name it here, and trueup no longer expects a file:
 
 ```ts
 externals: ["astro:*", "virtual:*", "#imports"]
@@ -150,6 +140,5 @@ externals: ["astro:*", "virtual:*", "#imports"]
 
 - **Most projects need none of this.** Path aliases from tsconfig.json are followed automatically, and stylesheets, images and JSON already count as external.
 - **A star matches any run of characters, slashes included.** These are import names rather than paths, so virtual:* covers virtual:site/heading too.
-- **An import that starts with a dot or a slash is never external**, whatever the pattern says.
-- **An import that leads to a real file is never hidden.** It is checked as usual, even when a pattern matches your own path alias.
-- **Keep each pattern narrow.** A typo behind your alias leads to no file, so a pattern that matches the alias lets the typo pass.
+- **An import that starts with a dot or a slash is never external**, and one that leads to a real file is always checked.
+- **Keep each pattern narrow.** When a pattern also matches your own path alias, a typo behind that alias passes.

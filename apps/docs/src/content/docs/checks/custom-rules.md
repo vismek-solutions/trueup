@@ -3,9 +3,9 @@ title: Rules you write yourself
 description: Anything the config does not cover, written as a plain TypeScript function over your project.
 ---
 
-Config covers direction and vocabulary. Anything else is a plain TypeScript function over the project, and you write it.
+Some rules fit only your project: a naming convention, a package that one place alone may import, an entry point everything goes through. You write such a rule as a TypeScript function over the project.
 
-A rule goes in the rules key of your config, so the whole file reads:
+It goes in the rules key of your config. This one says that the domain is entered through its index file:
 
 ```ts
 import { defineConfig, defineRule } from "@vismek-solutions/trueup";
@@ -30,11 +30,7 @@ export default defineConfig({
 });
 ```
 
-Return a list of issues. A message on its own is enough. Add file and at to place the caret. The severity is error unless you set it to warning.
-
-## When to write one instead of asking for a feature
-
-Write a rule when the constraint is specific to your project: a naming convention, an entry point everything goes through, a package importable from one place only.
+A rule returns a list of issues, and an empty list means it passed. Only the message is required. Add file and at to show where the problem is. An issue counts as an error unless you set its severity to warning.
 
 ## What an import gives you
 
@@ -97,7 +93,7 @@ A rule can also read the text of a file. Ask the project for it with sourceOf, a
 
 ### Files that are read but never parsed
 
-A rule sometimes needs a file the parser never sees. A stylesheet is the usual case, because the classes in it constrain your components and no import connects the two.
+A rule sometimes needs a file that is not code. A stylesheet is the usual case, because your components depend on its classes and no import shows it.
 
 Name those files and the run reads them as text:
 
@@ -105,9 +101,9 @@ Name those files and the run reads them as text:
 assets: ["**/*.css"]
 ```
 
-They stay apart from the code. They carry no imports, need no zone, and are absent from the list of files. [Leaving a folder out](/checks/prose/#leaving-a-folder-out) works as it does for prose.
+They need no zone, and they are not in the list of files. You can [leave a folder out](/checks/prose/#leaving-a-folder-out) the same way as for prose.
 
-A rule asks for them together:
+This rule reads all of them:
 
 ```ts
 defineRule(
@@ -139,17 +135,4 @@ defineRule(
 )
 ```
 
-### A remedy that depends on what was found
-
-A rule that reports more than one kind of problem can give each kind its own remedy. Pass a function in place of the string, and it receives the issues the rule just returned:
-
-```ts
-defineRule(
-  "domain-is-entered-through-its-index",
-  (project) => /* the same function as above */,
-  (issues) =>
-    issues.length === 1
-      ? "Export what this caller needs from the domain's index and import it from there."
-      : "Several callers reach past the index. Work out what the index should publish, then move every caller onto it in one go.",
-)
-```
+A rule can also find more than one kind of problem. Then pass a function in place of the text. It receives the issues the rule returned and gives back the text that fits them.

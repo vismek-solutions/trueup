@@ -20,15 +20,13 @@ CLAUDE.md is the file in your project root that Claude Code reads at the start o
 
 ## Handing an agent the whole shape
 
-The hook runs the command that prints everything in force:
+The hook runs a command that prints every zone, what each zone may reach, and which settings are switched on:
 
 ```sh
 npx trueup activate
 ```
 
-You get every zone with the number of files in it, the reach each zone has left once all the rules have been combined, and which settings are switched on.
-
-Put it into .claude/settings.json and your agent is handed all of that at the start of every session. If the file already has a hooks key, add this entry to it.
+Put it into .claude/settings.json. If the file already has a hooks key, add this entry to it.
 
 ```json
 {
@@ -80,22 +78,20 @@ them rather than reverting a change that was right.
 
 ### The guides travel with the package
 
-An agent that meets a rule it has not seen before can read the page about it without leaving the terminal. These guides are installed alongside the tool, so they describe the version your project has.
+These guides are installed with the tool, so an agent can read them in the terminal, in the version your project has. This lists every page with one line about each:
 
 ```sh
 npx trueup docs
 ```
 
-That lists every page with one line about each. Name one to read it, or several in one call.
+Name one page to read it, or several in one call. The name of a claim works in the same place:
 
 ```sh
 npx trueup docs seams
 ```
 
-You get the part everyone needs first. The special cases are listed under it by name, and each name prints in the same way:
+You get the part everyone needs, and the special cases listed by name. Each name prints its own part:
 
 ```sh
 npx trueup docs checks/seams#where-the-vocabulary-comes-from
 ```
-
-The name of a claim works in the same place and prints the section that explains it. Any other word is looked up in the text of the pages. Where more than one section has it, you get those sections listed rather than a guess.

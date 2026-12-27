@@ -61,7 +61,7 @@ Turn it on when you have a layer meant to be reusable: an engine, a renderer or 
 
 The words are worked out from your sources on every run. A new type is covered from the moment it exists, and a deleted one stops being covered.
 
-To see the words one file may not use, [ask about that file](/concepts/zones/):
+To see the words one file may not use, ask about that file:
 
 ```sh
 npx trueup explain src/components/StatusBadge.tsx

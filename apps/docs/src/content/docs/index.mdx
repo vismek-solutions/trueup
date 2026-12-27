@@ -95,7 +95,7 @@ Start with either one, because each works without the other. The promises come i
 
 A linter reads one file at a time and tells you about that file: a variable nobody uses, a keyword you forgot.
 
-trueup looks at the lines *between* files. Which parts of your project are allowed to know about which other parts. Where a file should live. Whether a folder has quietly turned into a junk drawer.
+trueup looks at the lines *between* files. You write down which parts of your project may use which others, and it checks every import against that. It also sees when a folder has quietly turned into a junk drawer.
 
 It also follows every import to the file where the name is actually written. Many projects have one file that gathers up a folder and passes it along. A tool that stops at that file sees everybody importing the same thing, and [cannot tell them apart](/concepts/boundaries/#why-barrels-break-other-tools).
 
@@ -110,4 +110,4 @@ New here? [Getting started](/start/getting-started/) sets it up on an ordinary p
 ### What it leaves to you
 
 - **Whether a test asks the right question.** trueup knows that a test passed. It prints the promise and the title of the test together, so that you can compare them.
-- **What an agent may run on your machine.** trueup is not a sandbox. It can refuse an edit, but not a shell command. In Claude Code it tells you when a command changed the rulebook, and the change stays until you undo it. Please look at changes to that file before you merge, because the full check follows the rulebook it is given.
+- **What an agent may run on your machine.** trueup is not a sandbox. It can refuse an edit, but not a shell command. Please look at changes to the rulebook before you merge, because the full check follows the rulebook it is given. [Protecting the rules](/agents/protection/) shows what helps.
