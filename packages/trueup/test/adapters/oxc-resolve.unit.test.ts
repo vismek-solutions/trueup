@@ -163,6 +163,43 @@ describe("specifiers the project says something else supplies", () => {
   });
 });
 
+describe("a file that is proposed and not on the disk yet", () => {
+  const reading = (proposed: string) => {
+    const root = planted();
+    const resolve = createResolver({ externals: ["@*"], proposed: [join(root, proposed)] });
+
+    return (specifier: string, from = "src/from.ts") => {
+      const found = resolve(join(root, from), specifier);
+      return found.kind === "path" ? found.path.slice(root.length + 1) : found.kind;
+    };
+  };
+
+  it("is found by every way of writing its path that works for a file on the disk", () => {
+    const labels = reading("src/shared/labels.ts");
+    for (const specifier of ["./shared/labels.ts", "./shared/labels.js", "./shared/labels"]) {
+      expect(labels(specifier), specifier).toBe("src/shared/labels.ts");
+    }
+
+    expect(labels("../shared/labels.ts", "src/cart/cart.ts")).toBe("src/shared/labels.ts");
+    expect(reading("src/shared/index.ts")("./shared")).toBe("src/shared/index.ts");
+    expect(reading("src/fresh.mts")("./fresh.mjs")).toBe("src/fresh.mts");
+  });
+
+  it("is found through a path alias, in a folder that is as new as the file too", () => {
+    expect(reading("aliased/labels.ts")("@alias/labels")).toBe("aliased/labels.ts");
+    expect(reading("aliased/fresh/deep/labels.ts")("@alias/fresh/deep/labels.js")).toBe("aliased/fresh/deep/labels.ts");
+  });
+
+  it("is not taken for another file that is missing", () => {
+    const labels = reading("src/shared/labels.ts");
+
+    expect(labels("./shared/label.ts")).toBe("unresolved");
+    expect(labels("./labels.ts")).toBe("unresolved");
+    expect(labels("@alias/labels")).toBe("external");
+    expect(labels("labels")).toBe("unresolved");
+  });
+});
+
 describe("asking the same question twice", () => {
   it("answers from the first answer, so a file written afterwards is not seen", () => {
     const root = bareProject();

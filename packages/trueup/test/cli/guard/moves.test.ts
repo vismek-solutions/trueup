@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runCli } from "../../../src/cli/main.ts";
@@ -23,11 +23,12 @@ afterEach(() => {
 const proposing = (path: string, content: string) =>
   guardFor(PROJECT)({ tool_name: "Write", tool_input: { file_path: join(PROJECT, path), content } });
 
-const deferring = (claims: readonly string[]): void => {
+const setting = (line: string): void => {
   const config = join(PROJECT, "trueup.config.ts");
-  const deferral = `  deferAtWrite: ${JSON.stringify(claims)},\n});`;
-  writeFileSync(config, readFileSync(config, "utf8").replace("});", deferral));
+  writeFileSync(config, readFileSync(config, "utf8").replace("});", `  ${line},\n});`));
 };
+
+const deferring = (claims: readonly string[]): void => setting(`deferAtWrite: ${JSON.stringify(claims)}`);
 
 const refusalFor = async (path: string, content: string): Promise<string> => {
   const { output } = await proposing(path, content);
@@ -94,6 +95,22 @@ describe("a declaration on its way from one file to another", () => {
 
   it("holds every other rule over the new file, so this is one claim and not a way in", async () => {
     expect(await refusalFor("src/shared.ts", GAP)).toContain("every-import-resolves");
+  });
+});
+
+describe("a new file that other files import already", () => {
+  it("is judged with those readers at the write, not one step later by the full check", async () => {
+    setting("readerships: true");
+    for (const reader of ["cart", "orders"]) {
+      mkdirSync(join(PROJECT, "src", reader));
+      const page = `import { ${reader} } from "../labels.js";\n\nexport const page = ${reader};\n`;
+      writeFileSync(join(PROJECT, "src", reader, "page.ts"), page);
+    }
+
+    const reason = await refusalFor("src/labels.ts", "export const cart = 1;\nexport const orders = 2;\n");
+
+    expect(reason).toContain("no-file-serves-two-readerships");
+    expect(reason).toContain("cart from src/cart");
   });
 });
 

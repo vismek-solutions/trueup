@@ -48,7 +48,8 @@ export const analyseProject = (options: InspectOptions) => {
   const { sources, assets } = readSets({ root, ...roughly, assets: options.assets }, overlay);
   const facts = parseSources(sources);
   const modules = [...facts.values()].map((parsed) => parsed.record);
-  const graph = buildSymbolGraph({ modules, resolve: createResolver({ externals }) });
+  const resolve = createResolver({ externals, proposed: overlay?.keys() });
+  const graph = buildSymbolGraph({ modules, resolve });
   const assignment = assignZones({ root, files: [...graph.files], zones });
   const lexicon = buildLexicon({ facts, sources, readProse });
 
