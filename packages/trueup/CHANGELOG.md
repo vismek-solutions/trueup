@@ -4,6 +4,7 @@
 
 ### Changed
 
+- `trueup intents show` says when it read no test results. Without them, every claim with a test shows as not run, even right after its test passed, and that looked like a fault. A note at the end names the reason and what to add. It also names a results file that is missing or cannot be used, which the command passed over in silence.
 - `trueup intents compare` prints the lines that changed in a Vitest settings file. It named the file alone, so the person who decides had to find the change themselves. The JSON answer is the same as before.
 - The guide says that the colocation and duplication checks can wait for the full check through `deferAtWrite`. Moving shared code is then possible in steps that leave the code working. It named only the two import checks, so an agent deleted the old code first and left the project broken in between.
 - The guide shows how a pull request that changes your rules waits on GitHub until you approve it. It also says how to merge an agreed change of a promise on GitLab, where no one can merge past a red job.

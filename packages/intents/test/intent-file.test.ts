@@ -180,8 +180,26 @@ A shopper sees what the basket costs.
   not signed  judged: The total is easy to find.
 `,
     });
-    expect(project.ask("show").said).toMatch(/not run +clean/);
     expect(project.ask("show", "smaple")).toMatchObject({ exit: 1, said: 'no intent is called "smaple"' });
+  });
+
+  it("says why claims with a test show as not run when it read no results", () => {
+    const untested = `${INTENT.replace("sample", "planned").replace("clean", "later")}    check: test\n`;
+    project.write(".intents/planned.yaml", untested);
+    project.write("notes.json", "{}");
+
+    const { exit, said } = project.ask("show");
+    expect(exit).toBe(0);
+    expect(said).toMatch(/not run +clean/);
+    expect(said).toContain(`
+A claim with a test shows as not run, because no test results were read.
+  --results: no file was given
+  fix: add --results=<path>, with the file the trueup-intents reporter wrote`);
+    expect(project.ask("show", "sample", "--results=notes.json").said).toContain(
+      "  notes.json: it was not written by this version of the reporter\n",
+    );
+    expect(project.ask("show", "planned").said).not.toContain("no test results were read");
+    expect(project.ask("show", "sample", "--results=results.json").said).not.toContain("no test results were read");
   });
 
   it("prints what the feature is about, and explains the words it uses and no others", () => {
@@ -189,14 +207,14 @@ A shopper sees what the basket costs.
     project.write(".intents/sample.yaml", `${INTENT.replace("covers:", `${about}covers:`)}    check: test\n`);
     project.write(".intents/terms.yaml", TERMS);
 
-    expect(project.ask("show", "sample")).toEqual({
+    expect(project.ask("show", "sample", "--results=results.json")).toEqual({
       exit: 0,
       said: `sample
 A shopper sees what the basket costs.
 
 Two Bags can hold the same thing.
 
-  not run     clean: The prices are added up.
+  passes      clean: The prices are added up.
 
 terms
   bag: What holds a basket on the way home.

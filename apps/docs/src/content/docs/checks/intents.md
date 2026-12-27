@@ -119,7 +119,7 @@ it("[checkout/discount-once] takes a code off once when it is entered twice", ()
 
 Several tests may name the same claim, and then all of them have to pass.
 
-Names joined by a slash, inside square brackets, are always read as a claim. When no intent holds that claim it is an error, so a typing mistake cannot hide a promise.
+Names joined by a slash, inside square brackets, are always read as a claim. When no intent holds that claim, the [check command](#reading-the-answer) ends with an error, so a typing mistake cannot hide a promise. The [compare command](#noticing-when-a-promise-changes) does not look for such a name, so please run both.
 
 ## Recording a test run
 
@@ -240,6 +240,8 @@ terms
 ```
 
 The list of terms explains a refund too, and no promise here mentions one, so that term stays out. Leave the name out to see every feature.
+
+Without results, the command cannot know how a test went. Every claim with a test then shows as not run, and a note at the end says why.
 
 ### Reading it from a script
 
