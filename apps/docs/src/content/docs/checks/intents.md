@@ -88,6 +88,8 @@ it("[checkout/discount-once] takes a code off once when it is entered twice", ()
 });
 ```
 
+Write the whole name out. A title put together from parts, such as one that `test.each` fills in, passes the check command, but the [comparison of promises](/checks/promise-changes/) does not find it.
+
 Several tests may name the same claim, and then all of them have to pass. When the title of a test that ran names a claim that no intent holds, the [check command](#reading-the-answer) ends with an error. A typing mistake cannot hide a promise that way.
 
 Keep the name out of other places. The command looks for it in every JavaScript and TypeScript file, because that shows when a test file was left out of the run. So when another file holds the name in a comment, in an example text or in a Playwright test, the claim shows as not run.
