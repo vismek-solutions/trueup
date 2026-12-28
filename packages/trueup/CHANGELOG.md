@@ -11,6 +11,7 @@
 
 - The guide on the guard says that the check for a file serving two audiences can wait for the full check through `deferAtWrite`. In work over several files, the guard can refuse a shared file before the file that reads both halves exists. The guide left this check out, so an agent did not learn that it can write that file first, or that you can let the check wait.
 - The advice for a file in no zone names `ignoreDirectories`, the setting that leaves out a folder that is not part of the project. A run also reads folders that git ignores, so a folder of private notes with old scripts in it can turn the check red. The advice only offered to move the files or to give them a zone. The guide on zones shows the setting, and how to keep the default list in it.
+- The advice of `trueup intents check` no longer sends you to the wrong place. For a claim name in a comment or in a Playwright test it only asked to run that file, and now it also offers to take the name out. For a failed test it told you to correct the code, although the test itself can be empty. It now points to the error that Vitest prints. The guide says where a name counts, and where `requireAssertions` must stand in a workspace.
 
 ### Fixed
 

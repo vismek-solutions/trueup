@@ -207,7 +207,7 @@ describe("results older than the code", () => {
         {
           file: "test/extra.test.ts",
           says: expect.stringContaining("not in the results"),
-          fix: "run the tests with this file included",
+          fix: expect.stringMatching(/run the tests with this file included, or take the name out/),
         },
       ],
     });
