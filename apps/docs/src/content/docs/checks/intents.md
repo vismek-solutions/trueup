@@ -88,7 +88,9 @@ it("[checkout/discount-once] takes a code off once when it is entered twice", ()
 });
 ```
 
-Several tests may name the same claim, and then all of them have to pass. When a title names a claim that no intent holds, the [check command](#reading-the-answer) ends with an error, so a typing mistake cannot hide a promise. It reads the titles of the recorded run, so a file that did not run is not looked at.
+Several tests may name the same claim, and then all of them have to pass. When the title of a test that ran names a claim that no intent holds, the [check command](#reading-the-answer) ends with an error. A typing mistake cannot hide a promise that way.
+
+Keep the name out of other places. The command looks for it in every JavaScript and TypeScript file, because that shows when a test file was left out of the run. So when another file holds the name in a comment, in an example text or in a Playwright test, the claim shows as not run.
 
 ## Recording a test run
 
@@ -109,7 +111,9 @@ export default defineConfig({
 
 The requireAssertions setting makes Vitest fail a test that never calls expect. A pass recorded without it does not count here, because it may come from an empty test. The same goes for a test file that switches the setting off for itself.
 
-Every run replaces the results file, so add it to your .gitignore. The command reads one such file. In a workspace, record a single Vitest run that holds every test naming a claim.
+Every run replaces the results file, so add it to your .gitignore. The command reads one such file.
+
+In a workspace, record a single Vitest run that holds every test naming a claim. Packages that `projects` lists by path do not take over the settings of the root config. Set requireAssertions in the Vitest config of each package, or its claims show as not run.
 
 ## Reading the answer
 
@@ -180,7 +184,7 @@ The paragraph under the goal is the text from `about`. Leave the name out to see
 
 ## What it cannot tell you
 
-The command knows that a test passed. It cannot know that the test asks the right question. The claim and the test title are printed together so that you can compare them.
+The command knows that a test passed. It cannot know that the test asks the right question. The claim and the test title are printed together so that you can compare them. An empty test can pass too, when a `beforeEach` around it calls `expect`, because Vitest counts the calls of both together.
 
 A pass also does not notice these changes:
 

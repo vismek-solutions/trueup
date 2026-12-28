@@ -25,6 +25,7 @@ interface Ran {
 type Verdict = Pick<Finding, "status" | "says" | "fix">;
 
 const RUN_AGAIN = "run the tests again";
+const OR_TAKE_IT_OUT = "or take the name out if no Vitest test in this file proves the claim";
 
 const WEAKNESSES: readonly { readonly when: (ran: Ran) => boolean; readonly verdict: (ran: Ran) => Verdict }[] = [
   {
@@ -45,7 +46,11 @@ const WEAKNESSES: readonly { readonly when: (ran: Ran) => boolean; readonly verd
   },
   {
     when: ({ test }) => test.state === "failed",
-    verdict: () => ({ status: "fails", says: "this test failed", fix: "correct the code until the test passes" }),
+    verdict: () => ({
+      status: "fails",
+      says: "this test failed",
+      fix: "correct the error Vitest prints for the test, and do not make the test check less",
+    }),
   },
   {
     when: ({ test }) => test.hookErrors > 0,
@@ -114,14 +119,19 @@ const missedIn = (file: string, { tag, evidence }: Asked): readonly Finding[] =>
 
   const runs = evidence.results.files.filter((run) => run.file === file);
   if (runs.length === 0) {
-    return [missing(file, "this file names the claim and is not in the results", "run the tests with this file included")];
+    const fix = `run the tests with this file included, ${OR_TAKE_IT_OUT}`;
+    return [missing(file, "this file names the claim and is not in the results", fix)];
   }
 
   return runs
     .filter(({ tests }) => !tests.some(({ title }) => title.includes(tag)))
     .map(({ loaded }) =>
       loaded
-        ? missing(file, "this file names the claim, and no test with that title ran", "put the claim in the title of a test")
+        ? missing(
+            file,
+            "this file names the claim, and no test with that title ran",
+            `put the claim in the title of a test here, ${OR_TAKE_IT_OUT}`,
+          )
         : missing(file, "this file did not load, so its tests never ran", "correct the error Vitest prints for the file"),
     );
 };

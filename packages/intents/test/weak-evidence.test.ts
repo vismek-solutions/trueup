@@ -81,7 +81,9 @@ describe("evidence recorded by the real Vitest", () => {
   });
 
   it("shows a claim as not run when its file loaded without declaring the test", () => {
-    expect(statusOf("conditional")).toBe("not run");
+    expect(project.claim("conditional")?.findings).toMatchObject([
+      { status: "not run", fix: expect.stringContaining("or take the name out") },
+    ]);
   });
 
   it("[intents-checker/retried] shows a claim as unstable when its test needed a second try", () => {
@@ -114,7 +116,9 @@ describe("evidence recorded by the real Vitest", () => {
 
 describe("a test that never calls expect", () => {
   it("[intents-checker/no-expect] never passes, with requireAssertions on or off", () => {
-    expect(statusOf("no-expect")).toBe("fails");
+    expect(project.claim("no-expect")?.findings).toMatchObject([
+      { status: "fails", fix: expect.stringContaining("the error Vitest prints") },
+    ]);
 
     const lax = projectFrom("weak");
     try {
