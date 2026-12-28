@@ -58,6 +58,8 @@ Code in one zone reached a symbol declared in a zone it may not reach. …
 
 The entries for shell commands are there for one reason: they notice when a command [changes your rulebook](/agents/protection/#when-a-shell-command-changes-a-rulebook).
 
+If you set a review budget, the guard can also tell the agent [when a change grows too large](/checks/#how-big-a-change-can-be-reviewed). That needs a longer matcher under PostToolUse.
+
 To stay quick, the guard keeps what it has read in a .trueup-cache folder at the project root. Git never shows that folder, and deleting it is always safe.
 
 ### If you use Serena
