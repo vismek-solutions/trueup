@@ -80,6 +80,8 @@ every-file-belongs-to-a-zone                1 error
     Do this:
     - Move it under an existing zone.
     - Or declare a zone that covers it.
+    - Or leave its folder out with `ignoreDirectories`, when the folder is not part of this project.
+      The key replaces the default list, so spread `IGNORED_DIRECTORIES` into it.
     - Run `trueup explain <file>` to see what a location would allow.
 
 every-zone-has-a-file                       ok
