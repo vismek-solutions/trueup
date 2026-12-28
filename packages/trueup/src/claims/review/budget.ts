@@ -100,6 +100,7 @@ const budgetFindings = (budget: ReviewBudget, changed: ChangeSet): readonly Find
 export function reviewClaim(budget: ReviewBudget, changes: Changes): Claim {
   return {
     name: REVIEW_CLAIM,
+    aboutChange: true,
     check: ({ root }) => {
       const changed = changes.since(root, budget.base ?? DEFAULT_BASE);
 

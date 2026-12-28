@@ -89,20 +89,28 @@ interface Answer {
   readonly spread: boolean;
   readonly host: Host;
   readonly notes?: readonly string[] | undefined;
+  readonly failing?: boolean;
   readonly notice?: string | null;
 }
 
-const answerTo = ({ request, decision, spread, host, notes = [], notice = null }: Answer): string | null =>
+const answerTo = ({ request, decision, spread, host, notes = [], failing = false, notice = null }: Answer): string | null =>
   request.kind === "review"
-    ? contextFor(decision, { spread, notes, notice, host })
+    ? contextFor(decision, { spread, failing, notes, notice, host })
     : verdictFor(decision, { notice, host });
 
-const noticesIn = (report: Report): string[] =>
-  report.claims.flatMap((claim) =>
-    claim.findings
-      .filter(({ severity, file, accepted }) => severity === "warning" && file === null && accepted !== true)
-      .map((finding) => `${claim.claim}\n  ${finding.message}`),
-  );
+const noticesIn = (report: Report, spread: boolean): Pick<Answer, "notes" | "failing"> => {
+  const told = report.claims.flatMap(({ claim, aboutChange, findings }) => {
+    // a spread review already lists every error
+    const tellsErrors = aboutChange === true && !spread;
+
+    return findings
+      .filter(({ file, accepted }) => file === null && accepted !== true)
+      .filter(({ severity }) => severity === "warning" || tellsErrors)
+      .map(({ severity, message }) => ({ severity, note: `${claim}\n  ${message}` }));
+  });
+
+  return { notes: told.map(({ note }) => note), failing: told.some(({ severity }) => severity === "error") };
+};
 
 const analysed = (site: Analysable, path: string | null): boolean =>
   path === null || unanalysed(site, path) === null;
@@ -217,7 +225,7 @@ async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<
       : first;
   const told = await withNote(decision, request, { root, config, report: judged, reportBefore });
   const reach = withReach(told, checked, { root, config });
-  return answerTo({ request, decision: reach, spread, host, notes: noticesIn(report) });
+  return answerTo({ request, decision: reach, spread, host, ...noticesIn(report, spread) });
 }
 
 export async function runGuard({ stdin, ...at }: RunGuardInput): Promise<number> {

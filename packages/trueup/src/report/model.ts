@@ -20,6 +20,7 @@ export interface ClaimResult {
   readonly setting?: string | undefined;
   readonly guidance: string;
   readonly onePerFile?: boolean | undefined;
+  readonly aboutChange?: boolean | undefined;
   readonly findings: readonly Finding[];
 }
 

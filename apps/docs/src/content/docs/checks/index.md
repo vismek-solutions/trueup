@@ -136,5 +136,4 @@ no-change-outgrows-its-review
   +340 / -0 against main, nearing the +400 / -400 a review can hold; heaviest: src/checkout/prices.ts +340/-0
 ```
 
-- **Leave the severity at warning for this.** With error, the guard says nothing once the change is over the budget, and only the full check reports it.
-- **Add it only with a review budget.** The guard then runs twice for every edit, once before it and once after it.
+Use this longer matcher only with a review budget, because the guard then runs twice for every edit, once before it and once after it.
