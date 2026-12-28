@@ -205,7 +205,8 @@ A claim with a test shows as not run, because no test results were read.
   it("names a test file whose claim no intent holds, when half of the name fits a claim without a test", () => {
     const naming = (...tags: string[]) => tags.map((tag) => `it("${tag} is a title", () => {});\n`).join("");
     const note = "no intent holds, so a test title may hold a typing mistake.";
-    project.write("test/other.test.ts", naming("[sample/untestd]", "[sample/untestd]", "[smaple/untested]", "[shop/later]"));
+    const misnamed = ["[sample/untestd]", "[sample/untestd]", "[smaple/untested]"];
+    project.write("test/other.test.ts", naming(...misnamed, "[smaple/clean]", "[shop/later]"));
     project.write(".intents/planned.yaml", `${INTENT.replace("sample", "planned").replace("clean", "soon")}    check: test\n`);
 
     const { exit, said } = project.ask("show", "sample", "--results=results.json");
@@ -216,6 +217,7 @@ These files name a claim that ${note}
   test/other.test.ts: [sample/untestd]
   test/other.test.ts: [smaple/untested]
 `)).toBe(true);
+    expect(project.ask("show", "--results=results.json").said).toContain(note);
     expect(project.ask("show", "planned").said).not.toContain(note);
 
     project.write(".intents/planned.yaml", "intent: smaple\n");
@@ -257,6 +259,7 @@ terms
       "compare reads every intent, so it does not take sample": ["compare", "sample", "--since=HEAD"],
       "compare does not take --results": ["compare", "--since=HEAD", "--results=results.json"],
       "unrecognised: --result=x": ["check", "--result=x"],
+      "unrecognised: --jsonl": ["check", "--jsonl"],
       "unrecognised: prove": ["prove"],
     };
 
