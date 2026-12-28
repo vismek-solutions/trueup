@@ -38,12 +38,9 @@ Anything else that should come to you first, you can name.
 protect: [".github/workflows/**", "CLAUDE.md"]
 ```
 
-You still edit all of these yourself, directly. The hook only sees the tools an agent works with.
+You still edit all of these yourself, directly. The hook only sees the tools an agent works with, and [the tools of Serena](/agents/guard/#if-you-use-serena) only when its matcher names them.
 
-Two kinds of change cannot be refused:
-
-- **A change by a shell command.** A command does not reliably say which files it will touch. So the guard compares the protected files before and after it, and [shows you what changed](#when-a-shell-command-changes-a-rulebook).
-- **A change by most tools of [Serena](/agents/guard/#if-you-use-serena).** The guard sees it only after the write, and asks the agent to tell you. A replacement across many files is not noticed at all.
+A change by a shell command cannot be refused, because a command does not reliably say which files it will touch. So the guard compares the protected files before and after it, and [shows you what changed](#when-a-shell-command-changes-a-rulebook).
 
 ### Opening single files
 

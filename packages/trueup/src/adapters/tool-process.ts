@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import type { Runner, RunnerOutcome } from "../ports/runner.ts";
-import { readSource } from "./node-files.ts";
+import { sourceOrNull } from "./node-files.ts";
 import { objectOf, summarize } from "./tool-output.ts";
 
 const MAX_BUFFER = 64 * 1024 * 1024;
@@ -122,23 +122,14 @@ export interface RepairPlan {
   readonly invoke: (root: string) => ToolInvocation;
 }
 
-// a tool also names a path to say that it could not be read
-const contentOf = (path: string): string | null => {
-  try {
-    return readSource(path);
-  } catch {
-    return null;
-  }
-};
-
 export const withRepair = (runner: Runner, { fixing = [], invoke }: RepairPlan): Runner => {
   if (fixing.length === 0) return runner;
 
   const repair = async (root: string, files: readonly string[]): Promise<boolean> => {
-    const found = files.map(contentOf);
+    const found = files.map(sourceOrNull);
     const call = invoke(root);
     await awaitTool({ ...call, args: [...fixing, ...call.args] });
-    return files.some((file, at) => contentOf(file) !== found[at]);
+    return files.some((file, at) => sourceOrNull(file) !== found[at]);
   };
   return { ...runner, repair };
 };

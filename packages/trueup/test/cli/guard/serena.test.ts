@@ -46,6 +46,67 @@ describe("guarding a replacement proposed through Serena", () => {
   });
 });
 
+const beforeTool = (tool: string, input: Record<string, unknown>) => ({
+  hook_event_name: "PreToolUse",
+  tool_name: `mcp__serena__${tool}`,
+  tool_input: input,
+});
+
+describe("asking before Serena changes a protected file", () => {
+  it("rules on every tool that edits the file it names, and lets it edit a source file", async () => {
+    const tools = [
+      "replace_symbol_body",
+      "insert_after_symbol",
+      "insert_before_symbol",
+      "rename_symbol",
+      "safe_delete_symbol",
+    ];
+
+    await Promise.all(
+      tools.map(async (tool) => {
+        const { output } = await guard(beforeTool(tool, { relative_path: "trueup.config.ts" }));
+        expect(JSON.parse(output).hookSpecificOutput.permissionDecision, tool).toBe("ask");
+        expect((await guard(beforeTool(tool, { relative_path: RUNNER }))).output, tool).toBe("");
+      }),
+    );
+  });
+
+  it("does not take a tool that only reads for an edit", async () => {
+    const { output } = await guard(beforeTool("find_symbol", { relative_path: "trueup.config.ts" }));
+    expect(output).toBe("");
+  });
+
+  const sweeping = (input: Record<string, unknown>) =>
+    beforeTool("replace_in_files", { needle: "engine", repl: "motor", mode: "literal", ...input });
+
+  it("asks once about all protected files a replacement would change, and says how to spare them", async () => {
+    const { output } = await guardFor(fixtureAt("federated-extras"))(sweeping({ needle: "define" }));
+    const { permissionDecision, permissionDecisionReason: reason } = JSON.parse(output).hookSpecificOutput;
+
+    expect(permissionDecision).toBe("ask");
+    expect(reason).toContain(
+      "no-edit-changes-the-rules-themselves  trueup.config.ts, packages/core/trueup.config.ts, packages/ui/trueup.config.ts\n",
+    );
+    expect(reason.split("An agent is asking")).toHaveLength(2);
+    expect(reason).toContain("paths_exclude_glob");
+  });
+
+  it("refuses it when the session asks nobody", async () => {
+    const { output } = await guard({ ...sweeping({}), permission_mode: "auto" });
+    expect(JSON.parse(output).hookSpecificOutput.permissionDecision).toBe("deny");
+  });
+
+  it("lets a replacement run that leaves the protected files as they are", async () => {
+    const sparing = [{ needle: "thing" }, { relative_path: "src" }, { dry_run: true }];
+
+    await Promise.all(
+      sparing.map(async (input) => {
+        expect((await guard(sweeping(input))).output, JSON.stringify(input)).toBe("");
+      }),
+    );
+  });
+});
+
 const afterTool = (tool: string, input: Record<string, unknown>) => ({
   hook_event_name: "PostToolUse",
   tool_name: `mcp__serena__${tool}`,

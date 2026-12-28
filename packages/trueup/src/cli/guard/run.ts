@@ -1,5 +1,5 @@
 import { baselinePathIn, readBaseline } from "../../adapters/baseline-file.ts";
-import { contextFor, type Host, hostOf, verdictFor } from "../../adapters/claude-code-hook.ts";
+import { contextFor, type Host, hostOf, sweepIn, verdictFor } from "../../adapters/claude-code-hook.ts";
 import { commandIn } from "../../adapters/commands/hook.ts";
 import { readSource } from "../../adapters/node-files.ts";
 import type { ParsingIn } from "../command.ts";
@@ -21,6 +21,7 @@ import { claimTag } from "../reports/tagged.ts";
 import { askedIn, type Start, targetOf } from "./asked.ts";
 import { commandAnswer } from "./command.ts";
 import { forgivingReWordings } from "./prior.ts";
+import { sweepAnswer } from "./sweep.ts";
 
 const ALREADY = "already there before this edit: ";
 
@@ -166,6 +167,9 @@ type At = Omit<RunGuardInput, "stdin">;
 async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<string | null> {
   const command = commandIn(payload);
   if (command !== null) return commandAnswer(start, command);
+
+  const sweep = sweepIn(payload);
+  if (sweep !== null) return sweepAnswer(start, sweep);
 
   const asked = await askedIn(start, payload);
   if (asked === null) return null;

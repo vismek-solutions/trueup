@@ -7,15 +7,17 @@ const ROOT = "/project";
 const CONFIG = join(ROOT, "trueup.config.ts");
 const BASELINE = join(ROOT, ".trueup-baseline.json");
 
-const decide = (path: string, protect?: Protection, mode = "default") =>
+const decideAll = (names: readonly string[], protect?: Protection, mode = "default") =>
   protectionOf({
     root: ROOT,
-    path: join(ROOT, path),
+    paths: names.map((name) => join(ROOT, name)),
     always: [CONFIG, BASELINE],
     protect,
     mode,
     written: false,
   });
+
+const decide = (path: string, protect?: Protection, mode?: string) => decideAll([path], protect, mode);
 
 describe("deciding whether a file is the agent's to change", () => {
   it("leaves an ordinary source file alone", () => {
@@ -86,6 +88,12 @@ describe("deciding whether a file is the agent's to change", () => {
     expect(decide(".claude/settings.json", ["**/settings.json"]).reasons[0]).toContain(
       ".claude/settings.json",
     );
+  });
+
+  it("names only the protected ones of several files", () => {
+    const [header] = (decideAll(["src/thing.ts", "trueup.config.ts", ".trueup-baseline.json"]).reasons[0] ?? "").split("\n");
+
+    expect(header).toBe("no-edit-changes-the-rules-themselves  trueup.config.ts, .trueup-baseline.json");
   });
 
   it("refuses instead of asking when the session will ask nobody", () => {
