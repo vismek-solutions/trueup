@@ -159,10 +159,11 @@ deferAtWrite: ["every-import-resolves", "every-imported-name-is-exported"]
 
 The full check still reports them, so the work cannot be called done while one is left. While an import does not resolve, the boundary rules have nothing to judge in it, so they also speak up only later.
 
-Three more checks depend on the order of the edits:
+More checks depend on the order of the edits:
 
 - **The [colocation check](/checks/placement/#colocation-code-with-only-one-customer)** refuses shared code that has one reader so far. Write the second reader first.
 - **The [check on exports for tests](/checks/placement/#exports-that-exist-only-for-a-test)** refuses code that only its test imports so far. Write the code that calls it first.
+- **The [check for a file serving two audiences](/checks/placement/#one-file-answering-to-two-audiences)** refuses a shared file while its exports have separate readers. If another file will read both, write that one first.
 - **The [duplication check](/checks/duplication/#the-order-when-the-guard-is-installed)** refuses a copy in a file that exists already, while the old one still stands.
 
 Any of them can wait as well:
@@ -171,6 +172,7 @@ Any of them can wait as well:
 deferAtWrite: [
   "no-value-is-declared-away-from-its-only-consumer",
   "no-export-exists-only-for-a-test",
+  "no-file-serves-two-readerships",
   "no-declaration-is-written-twice",
 ]
 ```
