@@ -24,6 +24,20 @@ export default {
 };
 `;
 
+const BLOB_TOO = `import IntentsReporter from "../../../src/reporter.ts";
+export default {
+  test: {
+    expect: { requireAssertions: true },
+    reporters: ["blob", new IntentsReporter({ outputFile: "results.json" })],
+  },
+};
+`;
+
+const SWITCH_OFF = "vi.setConfig({ expect: { requireAssertions: false } });\n";
+
+const findingsByTitle = (asked: Project) =>
+  Object.fromEntries((asked.claim("clean")?.findings ?? []).map((finding) => [finding.title, finding]));
+
 const LOADS_IN_ONE = `import { expect, it } from "vitest";
 if (process.env.BREAKS === "yes") throw new Error("this file does not load here");
 it("[sample/clean] adds the prices", () => expect(1).toBe(1));
@@ -118,6 +132,42 @@ describe("a test that never calls expect", () => {
     }
   });
 
+  it("[intents-checker/no-expect] never passes when the test or its file switches requireAssertions off", () => {
+    const switched = projectFrom("clean");
+    try {
+      switched.write("test/file.test.ts", `${SWITCH_OFF}it("[sample/clean] file", () => {});\n`);
+      switched.write("test/body.test.ts", `it("[sample/clean] body", () => {\n${SWITCH_OFF}});\n`);
+      switched.runTests("--globals");
+
+      const off = { status: "not run", fix: expect.stringContaining("vi.setConfig") };
+      expect(findingsByTitle(switched)).toMatchObject({
+        "[sample/clean] adds the prices": { status: "passes" },
+        "[sample/clean] file": off,
+        "[sample/clean] body": off,
+      });
+    } finally {
+      switched.discard();
+    }
+  });
+
+  it("[intents-checker/no-expect] never passes in merged results that were recorded without the reporter", () => {
+    const merged = projectFrom("clean");
+    try {
+      merged.runTests("--reporter=blob");
+      merged.runTests("--merge-reports");
+      expect(merged.claim("clean")?.findings).toMatchObject([
+        { status: "not run", fix: expect.stringContaining("every run you merge") },
+      ]);
+
+      merged.write("both.config.ts", BLOB_TOO);
+      merged.runTests("--config=both.config.ts");
+      merged.runTests("--merge-reports");
+      expect(merged.claim("clean")?.status).toBe("passes");
+    } finally {
+      merged.discard();
+    }
+  });
+
   it("never passes as a type test, which Vitest compiles and does not run", () => {
     const typed = projectFrom("clean");
     try {
@@ -125,10 +175,10 @@ describe("a test that never calls expect", () => {
       typed.write("test/price.test-d.ts", 'import { it } from "vitest";\nit("[sample/clean] is typed", () => {});\n');
       typed.runTests("--typecheck.enabled");
 
-      expect(typed.claim("clean")?.findings).toMatchObject([
-        { title: "[sample/clean] adds the prices", status: "passes" },
-        { title: "[sample/clean] is typed", status: "not run" },
-      ]);
+      expect(findingsByTitle(typed)).toMatchObject({
+        "[sample/clean] adds the prices": { status: "passes" },
+        "[sample/clean] is typed": { status: "not run", says: expect.stringContaining("type test") },
+      });
     } finally {
       typed.discard();
     }

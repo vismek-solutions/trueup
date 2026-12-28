@@ -107,7 +107,7 @@ export default defineConfig({
 });
 ```
 
-The requireAssertions setting makes Vitest fail a test that never calls expect. A pass recorded without it does not count here, because it may come from an empty test.
+The requireAssertions setting makes Vitest fail a test that never calls expect. A pass recorded without it does not count here, because it may come from an empty test. The same goes for a test file that switches the setting off for itself.
 
 Every run replaces the results file, so add it to your .gitignore. The command reads one such file. In a workspace, record a single Vitest run that holds every test naming a claim.
 

@@ -36,14 +36,6 @@ const WEAKNESSES: readonly { readonly when: (ran: Ran) => boolean; readonly verd
     }),
   },
   {
-    when: ({ file }) => !file.requiresAssertions,
-    verdict: () => ({
-      status: "not run",
-      says: "this test ran without requireAssertions, so a pass may hide a test that checks nothing",
-      fix: "set test.expect.requireAssertions to true in the Vitest config, then run the tests again",
-    }),
-  },
-  {
     when: ({ test }) => test.expectedFailure,
     verdict: () => ({
       status: "fails",
@@ -69,6 +61,22 @@ const WEAKNESSES: readonly { readonly when: (ran: Ran) => boolean; readonly verd
       status: "not run",
       says: "this test was skipped",
       fix: "remove the skip, the only or the filter that left it out, then run the tests again",
+    }),
+  },
+  {
+    when: ({ test }) => test.requiresAssertions === false,
+    verdict: () => ({
+      status: "not run",
+      says: "this test ran without requireAssertions, so a pass may hide a test that checks nothing",
+      fix: "set test.expect.requireAssertions to true in the Vitest config of its package, remove any vi.setConfig that turns it off, then run the tests again",
+    }),
+  },
+  {
+    when: ({ test }) => test.requiresAssertions === undefined,
+    verdict: () => ({
+      status: "not run",
+      says: "this is a type test, or a result from a run without the trueup-intents reporter, so a pass may hide a test that checks nothing",
+      fix: "name the claim in a test that runs, with the reporter in every run you merge",
     }),
   },
   {
