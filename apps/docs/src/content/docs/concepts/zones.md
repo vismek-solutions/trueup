@@ -34,11 +34,27 @@ A file in no zone is an error, because no rule can govern it. Three [claims](/ch
 
 | claim | what it believes | what to do when it fails |
 |---|---|---|
-| `every-file-belongs-to-a-zone` | every file matches a zone | Move the file under a zone, or declare a zone that covers it. |
+| `every-file-belongs-to-a-zone` | every file matches a zone | Move the file under a zone, or declare a zone that covers it. A folder that is not part of your project can be [left out](#folders-that-are-not-part-of-your-project). |
 | `every-zone-has-a-file` | no zone is empty | Correct the zone's patterns, or remove the zone. |
 | `every-zone-pattern-matches-a-file` | no pattern is dead | See whether a zone written before it takes the files. If not, correct the pattern or delete it. |
 
 An empty zone or a dead pattern usually means a directory was renamed and a rule quietly stopped applying. Nothing else in the run shows it.
+
+### Folders that are not part of your project
+
+The run also reads folders that git ignores, such as a folder of private notes with old scripts in it. Name such a folder in the rulebook at the root, and the run passes over it:
+
+```ts
+import { defineConfig, IGNORED_DIRECTORIES } from "@vismek-solutions/trueup";
+
+export default defineConfig({
+  ignoreDirectories: [...IGNORED_DIRECTORIES, "notes"],
+  // your zones and boundaries
+});
+```
+
+- **Keep the first entry.** Your list replaces the default one, which leaves out node_modules and the usual build folders.
+- **Pick a name no other folder has.** The name counts at any depth, so a folder src/notes would lose its rules too, and no line of the report would say so.
 
 ### Planning zones before their code
 

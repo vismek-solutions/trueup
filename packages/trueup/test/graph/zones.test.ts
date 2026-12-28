@@ -144,6 +144,8 @@ describe("a check run", () => {
 
     expect(unzoned).toContain("A file matches no zone, so no boundary or seam rule applies to it.");
     expect(unzoned).toContain("- Move it under an existing zone.");
+    expect(unzoned).toContain("- Or leave its folder out with `ignoreDirectories`");
+    expect(unzoned, "the key alone would bring node_modules back").toContain("spread `IGNORED_DIRECTORIES` into it");
     expect(unzoned, "advice about a rulebook nobody added").not.toContain("`members`");
     expect(empty).toContain("A declared zone matches nothing, which silently disables every rule naming it.");
     expect(empty).toContain("- Fix its patterns.");
