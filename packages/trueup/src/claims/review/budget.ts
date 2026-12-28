@@ -2,9 +2,20 @@ import picomatch from "picomatch";
 import type { ChangeSet, Changes, FileChange } from "../../ports/changes.ts";
 import type { Severity } from "../../ports/severity.ts";
 import type { Finding } from "../../report/model.ts";
-import type { Claim } from "../model.ts";
+import type { Claim, Verdict } from "../model.ts";
 
-const GUIDANCE = `This change is too large to review.
+const NEARING = `This change is close to the size a person can still review. It fits the budget, so nothing has to be split yet.
+
+Do this:
+- Finish the step you are on, then land this change before you start the next one.
+- Leave work that does not belong to this step for a change of its own.
+- If a generated, vendored or lock file grew, name it in \`except\`.
+
+Not the fix: raising \`nearing\` or the budget, so the warning comes later or not at all.
+
+This claim is never recorded in the baseline.`;
+
+const TOO_LARGE = `This change is too large to review.
 
 Do this:
 - Land part of what is already done on its own, such as a move, a rename or a new module with its tests.
@@ -67,47 +78,43 @@ export const sizeOf = (changed: readonly FileChange[], budget: ReviewBudget): Ch
   };
 };
 
-const sizedIn = (budget: ReviewBudget, base: string, changed: readonly FileChange[]): Finding[] => {
+const verdictOnSize = (budget: ReviewBudget, base: string, changed: readonly FileChange[]): Verdict => {
   const { added, removed, files } = sizeOf(changed, budget);
 
   const over = added > budget.additions || removed > budget.deletions;
   const edge = budget.nearing;
   const close = edge !== undefined && (added > budget.additions * edge || removed > budget.deletions * edge);
-  if (!over && !close) return [];
+  if (!over && !close) return { findings: [], guidance: TOO_LARGE };
 
   const cap = `+${budget.additions} / -${budget.deletions}`;
   const said = over ? "over" : "nearing";
   const where = `; heaviest: ${heaviest(files)}`;
+  const message = `+${added} / -${removed} against ${base}, ${said} the ${cap} a review can hold${where}`;
 
-  return [
-    finding(
-      over ? (budget.severity ?? "warning") : "warning",
-      `+${added} / -${removed} against ${base}, ${said} the ${cap} a review can hold${where}`,
-    ),
-  ];
+  return over
+    ? { findings: [finding(budget.severity ?? "warning", message)], guidance: TOO_LARGE }
+    : { findings: [finding("warning", message)], guidance: NEARING };
 };
 
-const budgetFindings = (budget: ReviewBudget, changed: ChangeSet): readonly Finding[] =>
+const verdictOnUnmeasured = (reason: string): Verdict => ({
+  findings: [
+    finding(
+      "warning",
+      `the change could not be measured, so nothing was held to the review budget: ${reason}`,
+    ),
+  ],
+  guidance: UNMEASURED,
+});
+
+const verdictOn = (budget: ReviewBudget, changed: ChangeSet): Verdict =>
   changed.kind === "unmeasured"
-    ? [
-        finding(
-          "warning",
-          `the change could not be measured, so nothing was held to the review budget: ${changed.reason}`,
-        ),
-      ]
-    : sizedIn(budget, changed.base, changed.files);
+    ? verdictOnUnmeasured(changed.reason)
+    : verdictOnSize(budget, changed.base, changed.files);
 
 export function reviewClaim(budget: ReviewBudget, changes: Changes): Claim {
   return {
     name: REVIEW_CLAIM,
     aboutChange: true,
-    check: ({ root }) => {
-      const changed = changes.since(root, budget.base ?? DEFAULT_BASE);
-
-      return {
-        findings: budgetFindings(budget, changed),
-        guidance: changed.kind === "unmeasured" ? UNMEASURED : GUIDANCE,
-      };
-    },
+    check: ({ root }) => verdictOn(budget, changes.since(root, budget.base ?? DEFAULT_BASE)),
   };
 }

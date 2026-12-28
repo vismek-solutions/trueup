@@ -108,8 +108,14 @@ describe("a change nearing its cap", () => {
     expect((await said(NEARING, measured(of("src/one.ts", 481))))[0]).toContain("nearing the +600 / -400");
   });
 
-  it("says nearing rather than over, since nothing has been passed yet", async () => {
-    expect((await said(NEARING, measured(of("src/one.ts", 481))))[0]).not.toContain("over the");
+  it("says nearing rather than over, and calls the change too large only once the cap is passed", async () => {
+    const near = claimIn(await reportOf(NEARING, measured(of("src/one.ts", 481))), CLAIM);
+    const over = claimIn(await reportOf(NEARING, measured(of("src/one.ts", 601))), CLAIM);
+
+    expect(near?.findings[0]?.message).not.toContain("over the");
+    expect(near?.guidance).toContain("This change is close to the size a person can still review.");
+    expect(near?.guidance).not.toContain("too large");
+    expect(over?.guidance).toContain("This change is too large to review.");
   });
 
   it("warns inside the band on deletions alone, since a large removal is still a large review", async () => {
