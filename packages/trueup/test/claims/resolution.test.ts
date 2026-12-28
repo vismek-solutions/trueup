@@ -130,7 +130,9 @@ describe("an analysis that reached nothing", () => {
     expect(findingsIn(report, REACHED).map(({ file, start, message }) => ({ file, start, message }))).toEqual([
       { file: torn, start: text.indexOf("<<<"), message: "could not be parsed (Encountered diff marker), so no claim can read it" },
     ]);
-    expect(claimIn(report, REACHED)?.guidance, "the remedy for a torn file, not for an empty run").not.toContain("`include`");
+    const guidance = claimIn(report, REACHED)?.guidance ?? "";
+    expect(guidance, "the remedy for a torn file, not for an empty run").not.toContain("`include`");
+    expect(guidance, "the remedy for an edit that is half of a change").toContain("both halves as one edit");
   });
 
   it("tells the reader which two settings decide what was reached", async () => {

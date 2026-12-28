@@ -10,6 +10,7 @@ const UNPARSED = `A file did not parse, so its imports, exports and declarations
 
 Do this:
 - Fix the syntax error the finding names, such as a merge conflict marker left in the file.
+- If this edit is the first half of a change, send both halves as one edit.
 
 Not the fix:
 - Ignoring the file. Its imports would still go unread, and the run would claim more than it checked.`;

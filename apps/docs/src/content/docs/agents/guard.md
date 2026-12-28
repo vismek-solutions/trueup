@@ -117,6 +117,8 @@ Only findings on the file being written can block it. If a violation somewhere e
 
 The guard judges the whole file as it would be after the edit. So a finding that was in the file before blocks the edit too, and the refusal says that it is not new. Fix it in the same edit or in one before it.
 
+An edit is also refused when it leaves the file broken, such as an opening bracket whose closing one comes with the next edit. Send both halves as one edit.
+
 These edits go through:
 
 - **An edit that leaves a recorded problem where it was.** The [baseline](/agents/baseline/) lists the problems you have agreed to live with for now.
