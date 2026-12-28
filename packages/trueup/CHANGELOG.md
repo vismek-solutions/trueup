@@ -17,6 +17,7 @@
 ### Fixed
 
 - `trueup intents` no longer counts an empty test as a pass when its file switches `requireAssertions` off. The reporter read that setting from the Vitest config alone, so one call to `vi.setConfig` in a test file could hide a test that checks nothing. Now it notes for each test whether the setting was on, with a small setup file that it adds to the run. A test without the setting counts as not run, also when it does call `expect`. Run your tests again after the update, because a results file from an older version is refused.
+- The guard tells the agent after an edit when the change is over a review budget whose severity is error. Before, it spoke while the change was nearing the budget and went silent once it was over, so the agent heard about it only from the full check. The edit still goes through, because an edit that makes the change smaller must be possible too.
 
 ## 0.20.0
 

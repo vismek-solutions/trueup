@@ -199,6 +199,29 @@ describe("reviewing an edit Serena has already written", () => {
     expect(said.split("\n")[0]).toContain("it breaks one of the project's architecture rules");
   });
 
+  it("tells about a change over a strict budget, and about no other error that names no file", async () => {
+    const strict = fixtureAt("guarded-strict-budget");
+    const said = await afterEditIn(strict, "src/domain/thing.ts");
+
+    expect(said.split("\n")[0]).toBe(
+      "That edit is written. The change as a whole breaks a rule now, so the full check fails until this is settled.",
+    );
+    expect(said).toContain("no-change-outgrows-its-review\n  +44 / -2 against main, over the +10 / -10");
+    expect(said).not.toContain("planned");
+
+    const written = { file_path: `${strict}/src/domain/thing.ts`, content: "export const thing = 2;\n" };
+    const before = { hook_event_name: "PreToolUse", tool_name: "Write", tool_input: written };
+    expect((await guardFor(strict)(before)).output, "an edit may shrink the change").toBe("");
+  });
+
+  it("names a strict budget once when the tool touched files it did not name", async () => {
+    const { output } = await guardFor(fixtureAt("guarded-strict-budget"))(
+      afterTool("replace_in_files", { needle: "a", repl: "b", mode: "literal" }),
+    );
+
+    expect(JSON.parse(output).hookSpecificOutput.additionalContext.split("+44 / -2 against main")).toHaveLength(2);
+  });
+
   it("speaks only of the rules when they were the thing edited, with no other note riding along", async () => {
     const said = await afterEditIn(BUDGETED, "trueup.config.ts");
 

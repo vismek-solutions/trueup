@@ -203,7 +203,16 @@ export function verdictFor(
   });
 }
 
-const headlineFor = (broke: boolean, spread: boolean): string => {
+interface Outcome {
+  readonly broke: boolean;
+  readonly failing: boolean;
+  readonly spread: boolean;
+}
+
+const headlineFor = ({ broke, failing, spread }: Outcome): string => {
+  if (!broke && failing) {
+    return "That edit is written. The change as a whole breaks a rule now, so the full check fails until this is settled.";
+  }
   if (!broke) return "Nothing is broken, but this is worth knowing before you go on.";
 
   return spread
@@ -213,15 +222,17 @@ const headlineFor = (broke: boolean, spread: boolean): string => {
 
 export interface Framing extends Telling {
   readonly spread: boolean;
+  readonly failing?: boolean;
   readonly notes?: readonly string[];
 }
 
 export function contextFor(
   decision: Decision,
-  { spread, notes = [], notice = null, host = "claude" }: Framing,
+  { spread, failing = false, notes = [], notice = null, host = "claude" }: Framing,
 ): string | null {
   const broke = decision.verdict !== "allow";
-  const judged = broke || notes.length > 0 ? [headlineFor(broke, spread), ...decision.reasons, ...notes] : [];
+  const headline = headlineFor({ broke, failing, spread });
+  const judged = broke || notes.length > 0 ? [headline, ...decision.reasons, ...notes] : [];
   const told = notice === null ? judged : [...judged, notice];
   if (told.length === 0) return null;
 
