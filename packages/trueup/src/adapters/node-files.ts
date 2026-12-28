@@ -91,6 +91,14 @@ function discoverAssets(
 
 export const readSource = (path: string): string => readFileSync(path, "utf8");
 
+export const sourceOrNull = (path: string): string | null => {
+  try {
+    return readSource(path);
+  } catch {
+    return null;
+  }
+};
+
 export type Overlaid = ReadonlyMap<string, string>;
 
 const NOTHING_OVERLAID: Overlaid = new Map();

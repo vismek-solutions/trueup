@@ -1,13 +1,16 @@
 import { readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { Decision, HookRequest } from "../ports/proposal.ts";
+import { type Reaches, reachOf } from "./serena/sweep.ts";
 import { stringOf } from "./tool-output.ts";
 
 const MCP_TOOL = /^mcp__.+?__(.+)$/;
 
 const SERENA_REPLACE = "replace_content";
 
-const EDITS_BEYOND_ITS_PATH = new Set(["rename_symbol", "safe_delete_symbol", "replace_in_files"]);
+const SERENA_SWEEP = "replace_in_files";
+
+const EDITS_BEYOND_ITS_PATH = new Set(["rename_symbol", "safe_delete_symbol", SERENA_SWEEP]);
 
 const REVIEW_EVENTS = new Set(["PostToolUse", "postToolUse"]);
 
@@ -58,6 +61,9 @@ const BUILT_IN_EDITS = new Map<string, TextAfter>([
   ],
 ]);
 
+// only the language server knows where a symbol ends, so the text after the edit stays unknown
+const UNFORESEEN: TextAfter = () => null;
+
 const MCP_EDITS = new Map<string, TextAfter>([
   [
     SERENA_REPLACE,
@@ -70,6 +76,11 @@ const MCP_EDITS = new Map<string, TextAfter>([
           })
         : null,
   ],
+  ["replace_symbol_body", UNFORESEEN],
+  ["insert_after_symbol", UNFORESEEN],
+  ["insert_before_symbol", UNFORESEEN],
+  ["rename_symbol", UNFORESEEN],
+  ["safe_delete_symbol", UNFORESEEN],
 ]);
 
 const textAfterOf = (tool: string): TextAfter | undefined => {
@@ -95,19 +106,50 @@ const requestBefore = (tool: string, input: Record<string, unknown>, root: strin
   return text === null ? { kind: "opaque", path } : { kind: "propose", proposal: { path, text } };
 };
 
-export function requestFrom(payload: unknown, root: string): HookRequest | null {
+interface Call {
+  readonly tool: string;
+  readonly input: Record<string, unknown>;
+  readonly written: boolean;
+}
+
+const callIn = (payload: unknown): Call | null => {
   if (payload === null || typeof payload !== "object") return null;
   const { hook_event_name: event, tool_name: tool, tool_input: input } = payload as HookPayload;
   if (input === undefined || typeof tool !== "string") return null;
+  return { tool, input, written: typeof event === "string" && REVIEW_EVENTS.has(event) };
+};
 
-  if (typeof event === "string" && REVIEW_EVENTS.has(event)) {
-    const path = fileIn(root, input);
-    const spread = path === null || EDITS_BEYOND_ITS_PATH.has(mcpToolOf(tool) ?? tool);
-    return { kind: "review", path, spread };
-  }
+export function requestFrom(payload: unknown, root: string): HookRequest | null {
+  const call = callIn(payload);
+  if (call === null) return null;
 
-  return requestBefore(tool, input, root);
+  const { tool, input, written } = call;
+  if (!written) return requestBefore(tool, input, root);
+
+  const path = fileIn(root, input);
+  const spread = path === null || EDITS_BEYOND_ITS_PATH.has(mcpToolOf(tool) ?? tool);
+  return { kind: "review", path, spread };
 }
+
+/** A replacement across files that is about to run. */
+export interface Sweep {
+  readonly reaches: Reaches;
+  readonly sparing: string;
+  readonly mode: string | null;
+  readonly host: Host;
+}
+
+const SPARING = "To change only the other files, name the protected ones in `paths_exclude_glob`.";
+
+export const sweepIn = (payload: unknown): Sweep | null => {
+  const call = callIn(payload);
+  if (call === null || call.written || mcpToolOf(call.tool) !== SERENA_SWEEP) return null;
+
+  const reaches = reachOf(call.input);
+  return reaches === null
+    ? null
+    : { reaches, sparing: SPARING, mode: modeOf(payload), host: hostOf(payload) };
+};
 
 export const rebased = (request: HookRequest, path: string): HookRequest =>
   request.kind === "propose" ? { ...request, proposal: { ...request.proposal, path } } : { ...request, path };

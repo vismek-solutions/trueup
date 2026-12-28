@@ -15,6 +15,10 @@
 - `trueup intents compare` asks to show the goal of a new intent to the person who decides about the feature. It listed the goal like any new claim, so an agent could set one that nobody had agreed to, and nothing pointed at it. The new line is a hint, and the exit code and the JSON answer are the same as before.
 - The guides are about a quarter shorter, on the site and in `trueup docs`. They repeated what a finding already says. Two long guides are now two pages each. How the rulebook is protected stands under `agents/protection`, and `trueup intents compare` is explained under `checks/promise-changes`.
 
+### Fixed
+
+- The guard asks you before Serena changes a protected file with any of the tools that the guide lists. It asked for `replace_content` alone. After the others the agent was only told to report the change to you, and a replacement across many files went unnoticed. The question names every protected file that such a replacement would change. To get it, copy the longer matcher for `PreToolUse` from the guide `agents/guard`, where the section "If you use Serena" shows it.
+
 ## 0.19.0
 
 ### Added

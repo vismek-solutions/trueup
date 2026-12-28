@@ -69,7 +69,7 @@ To stay quick, the guard keeps what it has read in a .trueup-cache folder at the
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Write|Edit|Bash|PowerShell|mcp__serena__replace_content",
+        "matcher": "Write|Edit|Bash|PowerShell|mcp__serena__(replace_content|replace_symbol_body|replace_in_files|insert_after_symbol|insert_before_symbol|rename_symbol|safe_delete_symbol)",
         "hooks": [{ "type": "command", "command": "npx trueup guard" }]
       }
     ],
@@ -86,6 +86,8 @@ To stay quick, the guard keeps what it has read in a .trueup-cache folder at the
 The word serena in both matchers is the name of your server. If yours has another name, change it there, or the guard never sees its edits.
 
 An edit such as "replace this function's body" can only be checked after the write, because Serena decides where the function ends. The agent then gets a correction instead of a refusal.
+
+For [your rulebook and other protected files](/agents/protection/) the guard does not need the result, so it asks you before the write. That includes a replacement across many files, when one of the files is protected. Only a rename in another file passes without a question when it updates an import in your rulebook. The rules mean the same after it.
 
 One case needs care: a second Serena server that works in another git worktree. It names files relative to its own folder, and the guard cannot see which folder that is. Give that server hooks of its own, in the file of the subagent that uses it. Name the server in both matchers, and start the command in the worktree:
 

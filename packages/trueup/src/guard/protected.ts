@@ -32,7 +32,7 @@ const ASKS_NOBODY = new Set(["acceptEdits", "auto", "dontAsk", "bypassPermission
 
 export interface ProtectionInput {
   readonly root: string;
-  readonly path: string;
+  readonly paths: readonly string[];
   readonly always: readonly string[];
   readonly protect: Protection | undefined;
   readonly mode: string | null;
@@ -67,9 +67,11 @@ export const listedIn = (root: string, patterns: readonly string[]): ((path: str
 export const openIn = (root: string, protect: Protection | undefined): ((path: string) => boolean) =>
   rulebookGuarded(protect) ? listedIn(root, exceptionsIn(protect)) : () => true;
 
-const covered = ({ root, path, always, protect }: ProtectionInput): boolean => {
-  if (openIn(root, protect)(path)) return false;
-  return always.some((held) => sameIgnoringCase(held, path)) || listedIn(root, pathsIn(protect))(path);
+const heldBy = ({ root, always, protect }: ProtectionInput): ((path: string) => boolean) => {
+  const isOpen = openIn(root, protect);
+  const isListed = listedIn(root, pathsIn(protect));
+  return (path) =>
+    !isOpen(path) && (always.some((held) => sameIgnoringCase(held, path)) || isListed(path));
 };
 
 const settled = (protect: Protection | undefined, mode: string | null): Verdict => {
@@ -78,10 +80,12 @@ const settled = (protect: Protection | undefined, mode: string | null): Verdict 
 };
 
 export function protectionOf(input: ProtectionInput): Decision {
-  if (!covered(input)) return ALLOW;
+  const { root, paths, protect, mode, written } = input;
+  const held = paths.filter(heldBy(input));
+  if (held.length === 0) return ALLOW;
 
-  const verdict = settled(input.protect, input.mode);
-  const where = toPosix(relative(input.root, input.path)) || input.path;
+  const verdict = settled(protect, mode);
+  const where = held.map((path) => toPosix(relative(root, path)) || path).join(", ");
 
-  return { verdict, reasons: [`${CLAIM}  ${where}\n${nested(guidanceFor(verdict, input.written))}`] };
+  return { verdict, reasons: [`${CLAIM}  ${where}\n${nested(guidanceFor(verdict, written))}`] };
 }

@@ -58,40 +58,41 @@ const homeOf = async (roots: readonly Root[], path: string, follows = true): Pro
 const governsFrom = ({ cwd, project = cwd }: Start, path: string): boolean =>
   RULEBOOK.isNamedBy(path) && [cwd, project].some((folder) => sitsAbove(path, folder));
 
-interface Touched {
-  readonly root: Root | null;
-  readonly path: string;
+export interface Touched {
+  readonly start: Start;
+  readonly paths: readonly string[];
   readonly mode: string | null;
   readonly written: boolean;
 }
 
-const protectionIn = (start: Start, { root, path, mode, written }: Touched): Decision => {
-  const governs = governsFrom(start, path);
-  if (root === null) {
-    return governs
-      ? protectionOf({ root: dirname(path), path, always: [path], protect: undefined, mode, written })
-      : ALLOW;
-  }
-  if (root.rules === null) return ALLOW;
+export const protectionUnder = ({ root, rules }: Root, { start, ...touched }: Touched): Decision => {
+  if (rules === null) return ALLOW;
 
-  const folder = dirname(dirname(path));
+  const { paths } = touched;
+  const folders = paths.map((path) => dirname(dirname(path))).filter((folder) => rules.holds(folder));
   return protectionOf({
-    root: root.root,
-    path,
+    ...touched,
+    root,
     always: [
-      baselinePathIn(root.root),
-      ...(governs || root.rules.owns(path) ? [path] : []),
-      ...(root.rules.holds(folder) ? hookSettingsIn(folder) : []),
+      baselinePathIn(root),
+      ...paths.filter((path) => governsFrom(start, path) || rules.owns(path)),
+      ...folders.flatMap(hookSettingsIn),
     ],
-    protect: root.rules.protect,
-    mode,
-    written,
+    protect: rules.protect,
   });
 };
 
+const protectionOutside = (path: string, { start, ...touched }: Touched): Decision =>
+  governsFrom(start, path)
+    ? protectionOf({ ...touched, root: dirname(path), always: [path], protect: undefined })
+    : ALLOW;
+
+export const baseOf = async (start: Start, roots: readonly Root[]): Promise<Root | null> =>
+  (await homeOf(roots, start.cwd))?.root ?? roots[0] ?? null;
+
 export const askedIn = async (start: Start, payload: unknown): Promise<Asked | null> => {
   const roots = await rootsFrom(start);
-  const base = (await homeOf(roots, start.cwd))?.root ?? roots[0] ?? null;
+  const base = await baseOf(start, roots);
 
   const request = requestFrom(payload, base?.root ?? start.cwd);
   if (request === null) return null;
@@ -102,14 +103,10 @@ export const askedIn = async (start: Start, payload: unknown): Promise<Asked | n
   const home = await homeOf(roots, named);
   const root = home?.root ?? null;
   const path = home?.path ?? named;
+  const touched = { start, paths: [path], mode: modeOf(payload), written: request.kind === "review" };
   return {
     request: rebased(request, path),
     root,
-    protection: protectionIn(start, {
-      root,
-      path,
-      mode: modeOf(payload),
-      written: request.kind === "review",
-    }),
+    protection: root === null ? protectionOutside(path, touched) : protectionUnder(root, touched),
   };
 };
