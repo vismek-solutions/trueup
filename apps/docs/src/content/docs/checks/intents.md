@@ -13,6 +13,8 @@ The command lives in a package of its own, which adds it to trueup. You need bot
 npm install --save-dev @vismek-solutions/trueup @vismek-solutions/trueup-intents
 ```
 
+Update both together, because these guides describe the two at one version. When the versions differ, the command still answers, and a notice names them both.
+
 It works without a rulebook, so you can use it in a project that has no zones yet. Once your promises stand, you can also [compare them on every pull request](/checks/promise-changes/), so that nobody weakens one unseen.
 
 ## Writing the promises down
