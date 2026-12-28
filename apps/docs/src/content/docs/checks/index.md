@@ -115,3 +115,26 @@ A part of a generated folder may still be written by hand. Put an exclamation ma
 ```ts
 reviewable: { additions: 400, deletions: 400, except: ["generated/!(api)/**"] },
 ```
+
+An agent can hear about the size while it works, before it reaches the full check. For that, let [the guard](/agents/guard/) run after each edit too. Add Write and Edit to the matcher under PostToolUse in .claude/settings.json:
+
+```json
+"PostToolUse": [
+  {
+    "matcher": "Write|Edit|Bash|PowerShell",
+    "hooks": [{ "type": "command", "command": "npx trueup guard" }]
+  }
+]
+```
+
+The edit goes through, and the agent reads this after it:
+
+```
+Nothing is broken, but this is worth knowing before you go on.
+
+no-change-outgrows-its-review
+  +340 / -0 against main, nearing the +400 / -400 a review can hold; heaviest: src/checkout/prices.ts +340/-0
+```
+
+- **Leave the severity at warning for this.** With error, the guard says nothing once the change is over the budget, and only the full check reports it.
+- **Add it only with a review budget.** The guard then runs twice for every edit, once before it and once after it.
