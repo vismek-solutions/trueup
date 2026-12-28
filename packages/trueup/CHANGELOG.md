@@ -14,6 +14,7 @@
 - The advice of `trueup intents check` no longer sends you to the wrong place. For a claim name in a comment or in a Playwright test it only asked to run that file, and now it also offers to take the name out. For a failed test it told you to correct the code, although the test itself can be empty. It now points to the error that Vitest prints. The guide says where a name counts, and where `requireAssertions` must stand in a workspace.
 - The guide on the review budget shows how an agent hears about the size of its change after each edit. The guard could do that already, but it needs a longer matcher under `PostToolUse`, and no guide said so. An agent set up by the guide heard about the size only from the full check, when the work was done.
 - The review budget gives its own advice for a change that only nears the limit. It asks to finish the step at hand and to land it before the next one. Before, it said that the change is too large to review, so an agent could split work that still fits.
+- `trueup intents compare` says that a name put together from parts is not counted when it finds no test for a new claim. A title that `test.each` fills in passes in `trueup intents check`, which reads the titles of the finished run. The comparison reads the code, so it found no test for the same claim and did not say why. The guide on intents now asks to write the whole name out.
 
 ### Fixed
 

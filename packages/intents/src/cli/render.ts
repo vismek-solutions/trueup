@@ -133,7 +133,9 @@ const hintLines = (one: Addition, untested: readonly string[]): readonly string[
   if (one.kind === "new-intent") {
     return ["       this goal is new, so show it to the person who decides about the feature"];
   }
-  return untested.includes(subjectOf(one)) ? ["       found no test that names this claim"] : [];
+  return untested.includes(subjectOf(one))
+    ? ["       found no test that names this claim, and a name put together from parts is not counted"]
+    : [];
 };
 
 const additionLines = (one: Addition, untested: readonly string[]): readonly string[] => [

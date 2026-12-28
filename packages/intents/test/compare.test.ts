@@ -192,7 +192,7 @@ Show each one to the person who decides about the feature, and merge only when t
 
 added  [sample/paid]
        The money arrives.
-       found no test that names this claim
+       found no test that names this claim, and a name put together from parts is not counted
 
 added  [refunds/paid]
        The money arrives.

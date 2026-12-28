@@ -24,9 +24,9 @@ error  [checkout/empty-basket]
 
 added  [checkout/free-delivery]
        A basket over 50 euros is delivered for free.
-       found no test that names this claim
+       found no test that names this claim, and a name put together from parts is not counted
 
-Differences from 376ce4c: 2.
+Differences from e767421: 2.
 Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.
 ```
 
