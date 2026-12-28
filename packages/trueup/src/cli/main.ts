@@ -154,6 +154,7 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
     apiSurfaces: config.apiSurfaces,
     grants: config.grants,
     doorNotes: config.doorNotes,
+    memberFolders: config.memberFolders,
     duplication: config.duplication,
     reviewable: config.reviewable,
     changes: config.changes,
@@ -174,6 +175,7 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
 
   const baselinePath = baselinePathIn(root);
   const notices = [
+    ...(report.notices ?? []),
     ...openedToAgents(config.protect),
     ...unmatchedDeferrals(config.deferAtWrite, report),
   ];

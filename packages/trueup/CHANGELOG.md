@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A run on a monorepo names the packages whose imports no rule can judge. That happens when the exports of a package name build output, such as a file in dist, because trueup does not read those files. Before, the run counted such an import as external and said nothing, so a package looked held apart when it was not. The new line is a notice and does not change the exit code. The guide on monorepos shows the entry in `tsconfig.json` that brings the import back under the rules.
+
 ## 0.20.0
 
 ### Added
