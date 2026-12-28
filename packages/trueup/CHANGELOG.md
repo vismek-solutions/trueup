@@ -12,6 +12,10 @@
 - The guide on the guard says that the check for a file serving two audiences can wait for the full check through `deferAtWrite`. In work over several files, the guard can refuse a shared file before the file that reads both halves exists. The guide left this check out, so an agent did not learn that it can write that file first, or that you can let the check wait.
 - The advice for a file in no zone names `ignoreDirectories`, the setting that leaves out a folder that is not part of the project. A run also reads folders that git ignores, so a folder of private notes with old scripts in it can turn the check red. The advice only offered to move the files or to give them a zone. The guide on zones shows the setting, and how to keep the default list in it.
 
+### Fixed
+
+- `trueup intents` no longer counts an empty test as a pass when its file switches `requireAssertions` off. The reporter read that setting from the Vitest config alone, so one call to `vi.setConfig` in a test file could hide a test that checks nothing. Now it notes for each test whether the setting was on, with a small setup file that it adds to the run. A test without the setting counts as not run, also when it does call `expect`. Run your tests again after the update, because a results file from an older version is refused.
+
 ## 0.20.0
 
 ### Added

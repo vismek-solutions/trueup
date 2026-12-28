@@ -1,5 +1,5 @@
 // raise the number whenever a field below changes its meaning, so older results are refused
-export const FORMAT = "trueup-intents/1";
+export const FORMAT = "trueup-intents/2";
 
 export type Sources = Readonly<Record<string, string>>;
 
@@ -9,12 +9,13 @@ export interface RecordedTest {
   readonly expectedFailure: boolean;
   readonly retries: number;
   readonly hookErrors: number;
+  // undefined when no worker noted it, as in a type test
+  readonly requiresAssertions: boolean | undefined;
 }
 
 export interface RecordedFile {
   readonly file: string;
   readonly loaded: boolean;
-  readonly requiresAssertions: boolean;
   readonly tests: readonly RecordedTest[];
 }
 

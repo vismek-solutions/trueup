@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, relative, resolve, sep } from "node:path";
-import type { Reporter, TestCase, TestModule, TestRunEndReason, TestSuite, Vitest } from "vitest/node";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import type { Reporter, TestCase, TestModule, TestProject, TestRunEndReason, TestSuite, Vitest } from "vitest/node";
 import { FORMAT, type RecordedFile, type RecordedTest, type Results, type Sources } from "../evidence/results.ts";
 import { GitFailed, repositoryRoot, sourcesIn } from "./repository.ts";
 
@@ -17,16 +17,18 @@ const recordedTest = (test: TestCase): RecordedTest => ({
   expectedFailure: test.options.fails === true,
   retries: test.diagnostic()?.retryCount ?? 0,
   hookErrors: hookErrorsAround(test.parent),
+  requiresAssertions: test.meta().trueupRequiresAssertions,
 });
 
-// a type test never runs its body, so it cannot call expect whatever the setting says
-const requiresAssertions = (module: TestModule): boolean =>
-  module.project.config.expect?.requireAssertions === true && module.meta().typecheck !== true;
+const WORKER = join(import.meta.dirname, `vitest-worker${extname(import.meta.filename)}`).split(sep).join("/");
+
+const loadInWorkers = ({ config }: TestProject): void => {
+  config.setupFiles.push(WORKER);
+};
 
 const recordedFile = (root: string, module: TestModule): RecordedFile => ({
   file: relative(root, module.moduleId).split(sep).join("/"),
   loaded: module.errors().length === 0,
-  requiresAssertions: requiresAssertions(module),
   tests: Array.from(module.children.allTests(), recordedTest),
 });
 
@@ -62,10 +64,11 @@ export class IntentsReporter implements Reporter {
     this.#options = options;
   }
 
-  onInit({ config, logger }: Vitest): void {
+  onInit({ config, logger, projects }: Vitest): void {
     this.#directory = config.root;
     this.#outputFile = resolve(config.root, this.#options.outputFile);
     this.#warn = (text) => logger.warn(text);
+    for (const project of projects) loadInWorkers(project);
   }
 
   onTestRunStart(): void {
