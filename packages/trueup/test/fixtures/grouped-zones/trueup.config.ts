@@ -8,5 +8,8 @@ export default defineConfig({
     { name: "tools/lint", patterns: ["scripts/lint/**"] },
     { name: "tools/pack", patterns: ["scripts/pack/**"] },
   ],
-  boundaries: [{ from: "app/pages", allow: ["lib/read", "lib/write"] }],
+  boundaries: [
+    { from: "app/pages", allow: ["lib/read", "lib/write"] },
+    { from: "tools/lint", allow: ["app/pages", "lib/read"] },
+  ],
 });

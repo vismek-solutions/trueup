@@ -310,10 +310,11 @@ describe("the block an agent reads at the start of a session", () => {
     );
   });
 
-  it("says a whole package once, rather than every zone in it", async () => {
+  it("says a package once where all of it may be reached, and names the zones where only a part may", async () => {
     const said = await capture(fixtureAt("grouped-zones"));
 
     expect(said).toContain(['<reach from="app/pages">', "* lib/*", "</reach>"].join("\n"));
+    expect(said).toContain(['<reach from="tools/lint">', "* app/pages", "* lib/read", "</reach>"].join("\n"));
     expect(said).toContain("nothing else; a name ending in /* is every zone under it");
   });
 
