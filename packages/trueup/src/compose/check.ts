@@ -11,6 +11,7 @@ import {
 } from "../claims/isolation/siblings.ts";
 import { apiSurfaceClaim, type ApiSurface } from "../claims/members/api-surface.ts";
 import { grantClaim, type MemberGrants } from "../claims/members/grants.ts";
+import { unreadMemberNotices, type MemberFolder } from "../claims/members/unread.ts";
 import type { Claim, ProjectClaim } from "../claims/model.ts";
 import { colocationClaim } from "../claims/placement/colocation.ts";
 import { directoryClaim, type DirectoryLimit } from "../claims/placement/directories.ts";
@@ -41,6 +42,7 @@ export interface CheckOptions extends Settings {
   readonly apiSurfaces?: readonly ApiSurface[] | undefined;
   readonly grants?: readonly MemberGrants[] | undefined;
   readonly doorNotes?: RefusalNotes | undefined;
+  readonly memberFolders?: readonly MemberFolder[] | undefined;
   readonly overlay?: Overlay | undefined;
   readonly ignoreFiles?: readonly string[] | undefined;
   readonly parseSources?: ParseSources | undefined;
@@ -148,21 +150,22 @@ const claimsFor = (options: CheckOptions): Claim[] => {
 };
 
 const examine = async (options: CheckOptions) => {
-  const { root, runners = [] } = options;
+  const { root, runners = [], memberFolders = [] } = options;
   const asked = askRunners(runners, root);
   const { graph, zones, lexicon, project } = analyseProject(options);
   const report = runClaims(claimsFor(options), { root, graph, zones, lexicon, project });
 
-  return { report, answers: await asked };
+  return { report, notices: unreadMemberNotices(project, memberFolders), answers: await asked };
 };
 
 export async function check(options: CheckOptions): Promise<Report> {
   const asFound = await examine(options);
   const repaired = await repairInTurn(asFound.answers, options.root);
-  const { report, answers } = repaired ? await examine(options) : asFound;
+  const { report, notices, answers } = repaired ? await examine(options) : asFound;
 
   return {
     claims: withoutDuplicates([...report.claims, ...under("runners", delegatedClaims(answers))]),
     coverage: report.coverage,
+    ...(notices.length === 0 ? {} : { notices }),
   };
 }

@@ -107,7 +107,7 @@ every-import-respects-its-zone-boundary     1 error
 
 Each zone name carries its package in front, so lib/domain is the zone domain of lib. To use isSettled in web, export it from lib's door and import it from there.
 
-An import that ends in build output is not judged. When the exports of a package name a file in dist, importing it by name leads there, and the run counts it as external.
+An import that ends in build output is not judged. The run names such packages in a notice, and [one entry in tsconfig.json](#a-package-whose-exports-name-build-output) brings them back under the rules.
 
 Between members, only the module you import counts, not the file that declares the name. Inside one package the rule still [follows the name](/concepts/boundaries/#the-rule-follows-the-name-you-import) to its declaring file.
 
@@ -122,6 +122,27 @@ A new package is written in this order, because the root config is the only plac
 When an agent adds the package, [the guard](/agents/protection/) asks you about both rulebooks. In a permission mode that asks you nothing it refuses them, so write those two files yourself in that case.
 
 ## When the workspace needs more
+
+### A package whose exports name build output
+
+When the exports of a package name a file in dist, importing it by name leads there. trueup does not read build output, so no allow list can refuse that import. The top of the report says so, and the exit code stays the same:
+
+```
+notice    imports of lib lead to files this run does not read, such as packages/lib/dist/index.js, so no rule judges them. Map each package name to its source under paths in tsconfig.json.
+```
+
+This entry leads the name to the source, and the import is judged like any other:
+
+```json
+{
+  "compilerOptions": {
+    "paths": { "@shop/lib": ["./packages/lib/src/index.ts"] }
+  }
+}
+```
+
+- **The nearest tsconfig.json counts.** When the importing package has one of its own, that file needs the entry too, or an `extends` that brings it in.
+- **TypeScript follows the entry as well.** Run your type check after adding it.
 
 ### Packages at any depth
 

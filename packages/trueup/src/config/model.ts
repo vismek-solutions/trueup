@@ -3,6 +3,7 @@ import type { Rule } from "../claims/custom.ts";
 import type { IsolationRule } from "../claims/isolation/siblings.ts";
 import type { ApiSurface } from "../claims/members/api-surface.ts";
 import type { MemberGrants } from "../claims/members/grants.ts";
+import type { MemberFolder } from "../claims/members/unread.ts";
 import type { DirectoryLimit } from "../claims/placement/directories.ts";
 import type { ReviewBudget } from "../claims/review/budget.ts";
 import type { SeamRule } from "../claims/seam.ts";
@@ -68,6 +69,7 @@ export type ResolvedConfig = Omit<ArchitectureConfig, "rules"> & {
   readonly apiSurfaces: readonly ApiSurface[];
   readonly grants: readonly MemberGrants[];
   readonly doorNotes: RefusalNotes;
+  readonly memberFolders: readonly MemberFolder[];
 };
 
 export const defineConfig = (config: ArchitectureConfig): ArchitectureConfig => config;

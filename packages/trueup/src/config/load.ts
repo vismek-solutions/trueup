@@ -160,6 +160,7 @@ const withMembers = (
     apiSurfaces: apiSurfaces(members, root),
     grants: grantsOf(members, root),
     doorNotes: doorNotes(members),
+    memberFolders: members,
   };
 };
 
