@@ -104,7 +104,7 @@ A review budget holds the size of a change to what a person can read:
 reviewable: { additions: 400, deletions: 400, nearing: 0.8 },
 ```
 
-The first two numbers are the most added lines and the most removed lines one change may carry. Going over prints a warning, or fails the run once you set the severity to error. The nearing value asks to hear about it sooner, so 0.8 speaks up once four fifths of the budget is gone.
+The first two numbers are the most added lines and the most removed lines one change may carry. Going over prints a warning, or fails the run once you set the severity to error. The nearing value asks to hear about it sooner, so 0.8 speaks up once four fifths of the budget is gone. Nothing has to be split at that point: finish the step you are on, and land it before the next one.
 
 - **Where it is measured from.** The point where your branch left the base branch, which is main unless you name another under base. Work you have not committed yet counts too.
 - **What you can leave out.** Name a lock file or generated output in the except list, rather than raising the numbers.

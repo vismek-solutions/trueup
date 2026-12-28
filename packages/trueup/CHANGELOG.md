@@ -13,6 +13,7 @@
 - The advice for a file in no zone names `ignoreDirectories`, the setting that leaves out a folder that is not part of the project. A run also reads folders that git ignores, so a folder of private notes with old scripts in it can turn the check red. The advice only offered to move the files or to give them a zone. The guide on zones shows the setting, and how to keep the default list in it.
 - The advice of `trueup intents check` no longer sends you to the wrong place. For a claim name in a comment or in a Playwright test it only asked to run that file, and now it also offers to take the name out. For a failed test it told you to correct the code, although the test itself can be empty. It now points to the error that Vitest prints. The guide says where a name counts, and where `requireAssertions` must stand in a workspace.
 - The guide on the review budget shows how an agent hears about the size of its change after each edit. The guard could do that already, but it needs a longer matcher under `PostToolUse`, and no guide said so. An agent set up by the guide heard about the size only from the full check, when the work was done.
+- The review budget gives its own advice for a change that only nears the limit. It asks to finish the step at hand and to land it before the next one. Before, it said that the change is too large to review, so an agent could split work that still fits.
 
 ### Fixed
 
