@@ -1,4 +1,5 @@
 import { basename, dirname, join } from "node:path";
+import picomatch from "picomatch";
 import { standingReader } from "../claims/isolation/groups.ts";
 import type { IsolationRule } from "../claims/isolation/siblings.ts";
 import type { ProjectClaim } from "../claims/model.ts";
@@ -35,17 +36,29 @@ const besideEach = (files: readonly string[]): readonly string[] => [
   ),
 ];
 
+const underGlobs = (root: string, { patterns }: ZoneDefinition): readonly string[] =>
+  patterns
+    .map((pattern) => picomatch.scan(pattern))
+    .filter(({ isGlob }) => isGlob)
+    .map(({ base }) => join(root, base, "new-file.ts"));
+
 type PathsIn = (zone: string) => readonly string[];
 
 const newPathsIn = (project: Project, zones: readonly ZoneDefinition[]): PathsIn => {
   const { root } = project;
   const known = new Map<string, readonly string[]>();
 
+  const candidatesIn = (zone: string): readonly string[] => {
+    const held = project.filesIn(zone);
+    if (held.length > 0) return besideEach(held);
+    return zones.filter(({ name }) => name === zone).flatMap((defined) => underGlobs(root, defined));
+  };
+
   return (zone) => {
     const told = known.get(zone);
     if (told !== undefined) return told;
 
-    const files = [...besideEach(project.filesIn(zone))].sort((a, b) => dirname(a).length - dirname(b).length);
+    const files = [...candidatesIn(zone)].sort((a, b) => dirname(a).length - dirname(b).length);
     const paths = assignZones({ root, files, zones }).filesIn(zone);
     known.set(zone, paths);
     return paths;

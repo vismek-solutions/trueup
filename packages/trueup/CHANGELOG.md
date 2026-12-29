@@ -25,6 +25,7 @@
 - `trueup explain` no longer offers a new file a folder that another check refuses afterwards. With `--needs` and `--read-by` it asked only your boundaries and the colocation check, and not, for example, the rule that keeps sibling folders apart. An agent could put the file where the answer said, and the guard refused it there. Now each folder goes through the same checks as a place you name yourself. The list of refused zones is called `reported` instead of `reported-by-colocation`, and it names the check.
 - `trueup explain` takes a file that is not written yet in `--read-by` and `--needs`. It answered that no zone covers the file, although its path falls into one. So you could not ask about two new files that belong together.
 - The duplication check no longer names a zone for the shared copy that another check refuses afterwards. It asked only your boundaries and the colocation check. So it could name a zone that the rule for sibling directories keeps out of reach, or one that closes a cycle between zones. An agent that followed the finding got the next error. Now such a zone is left out, and when none remains the finding names the check that stands in the way.
+- `trueup explain` and the duplication check judge a zone without files by the folder that its pattern names. They knew such a zone only by its name, so the rule for sibling directories could not object. An agent that had declared a new zone inside such a group was sent there, and the guard refused the first file. `trueup explain` now also prints the folder of that zone.
 
 ## 0.20.0
 
