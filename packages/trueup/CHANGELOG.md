@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `trueup --dots` names each claim that warns, in one line, and `trueup --next` shows the warning with its advice once nothing fails. Both only counted it before. An agent that uses these short reports never read, for example, that its change nears the review budget. The problems recorded in your baseline still come last in `trueup --next`, and `trueup --dots` still only counts them.
+
 ## 0.21.0
 
 ### Added

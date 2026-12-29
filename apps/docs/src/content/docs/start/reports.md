@@ -89,7 +89,7 @@ Each of these prints the findings of the same run in another form, and the exit 
 npx trueup --dots
 ```
 
-One character per claim and the counts, then nothing else unless something failed. That suits an agent that checks after every change it makes.
+One character per claim and the counts, with detail only for what failed. That suits an agent that checks after every change it makes.
 
 ```
 <marks>....!...E..</marks>
@@ -114,7 +114,17 @@ Code in one zone reached a symbol declared in a zone it may not reach. …
 | `!` | a claim with warnings only, such as findings in [the baseline](/agents/baseline/) |
 | `E` | a claim with errors |
 
-Only the claims with errors are explained. Warnings stay in the tally.
+Only the claims with errors are explained. A claim that warns is named in one line:
+
+```
+<marks>.........!</marks>
+<coverage>1 file, 0 edges, 0 unresolved</coverage>
+<warnings>no-change-outgrows-its-review</warnings>
+
+<summary>10 claims, 0 errors, 1 warning</summary>
+```
+
+Problems recorded in the baseline are counted and not named, because you agreed to live with them.
 
 ### When you want one thing to fix
 
@@ -141,7 +151,13 @@ The same declaration is written in more than one file. …
 
 Findings that share one cause arrive together, because you cannot fix one copy of a duplicated declaration without seeing the others.
 
-Once nothing fails, it goes on to the problems recorded in [the baseline](/agents/baseline/), one at a time.
+Once nothing fails, it goes on to the warnings, and after those to the problems recorded in [the baseline](/agents/baseline/), one at a time.
+
+Not every warning needs work right away. Name a claim to see only that one, whether you want the advice for a warning or want to go past it:
+
+```sh
+npx trueup --next=no-change-outgrows-its-review
+```
 
 ### When something else has to read it
 
