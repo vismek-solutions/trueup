@@ -1,7 +1,9 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { trialsIn } from "./support/trial.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "trueup-release-"));
 const project = join(root, "project");
@@ -60,12 +62,14 @@ function nameBothOnNpm() {
 }
 
 const SOURCES = { packed: packBoth, npm: nameBothOnNpm };
-const source = process.argv[2];
+const [source, linesFile] = process.argv.slice(2);
 
 if (!Object.hasOwn(SOURCES, source ?? "")) {
   process.stderr.write("say where the packages come from: packed for this checkout, npm for the published version\n");
   process.exit(1);
 }
+
+const lines = linesFile === undefined ? undefined : await import(pathToFileURL(resolve(linesFile)).href);
 
 for (const [path, text] of Object.entries(FILES)) {
   mkdirSync(dirname(join(project, path)), { recursive: true });
@@ -82,3 +86,4 @@ run("npx", ["vitest", "run"]);
 run("npx", ["trueup", "intents", "check", "--results=.trueup-intents.json"]);
 
 process.stdout.write(`\nboth packages work, and the project stays in ${project}\n`);
+await lines?.default(trialsIn(project));
