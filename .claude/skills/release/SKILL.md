@@ -29,12 +29,27 @@ git switch -c release-0.17.0 main
 pnpm run check
 pnpm test
 pnpm typecheck
-pnpm run release:try packed
 ```
 
-The last command installs both packages in a fresh project and runs them there. It prints the folder of that project at the end.
+Then try the packages themselves. The tests run from the source, so only this step shows what a user gets. Write a file outside the repository that tries each changelog line a user would notice:
 
-Then use the same project to try each changelog line that changes what a user sees. The tests run from the source, so only this step shows what the package really does.
+```js
+export default ({ trial, rulebook }) => {
+  const notes = trial("notes", {
+    "trueup.config.ts": rulebook({ zones: [{ name: "app", patterns: ["src/**"] }], boundaries: [] }),
+    "notes/old.ts": "export const old = 1;\n",
+  });
+  notes.printRun("a file in no zone", "--next");
+};
+```
+
+A trial is a small project of its own. The helpers in `scripts/support/trial.mjs` can also ask the guard about an edit, run the tests and commit.
+
+```sh
+pnpm run release:try packed /tmp/lines-0.17.0.mjs
+```
+
+The command installs both packages in a fresh project and runs them there. Then it prints the answer of each trial. Nothing compares those answers, so read each one beside its changelog line.
 
 ## 3. Merge and tag
 
@@ -71,10 +86,10 @@ gh run rerun 51975059759 --failed
 
 ## 5. Publish the release page
 
-Wait until the owner says that both packages are approved. A page that comes earlier announces a version nobody can install. Then try what npm serves:
+Wait until the owner says that both packages are approved. A page that comes earlier announces a version nobody can install. Then try what npm serves, with the same file:
 
 ```sh
-pnpm run release:try npm
+pnpm run release:try npm /tmp/lines-0.17.0.mjs
 ```
 
 Write the notes to a file outside the repository and create the page:
