@@ -75,8 +75,11 @@ export const plannedJudge = (options: CheckOptions): JudgePlanned => {
     if (planned.length === 0) return new Map();
 
     const context = { project: withPlannedFiles(project, planned) };
-    const findings = claims.flatMap((claim) => claim.check(context).findings);
-    return new Map(findings.map(({ file, message }) => [file, message]));
+    return new Map(
+      claims.flatMap((claim) =>
+        claim.check(context).findings.map(({ file, message }) => [file, { claim: claim.name, message }] as const),
+      ),
+    );
   };
 };
 
@@ -96,7 +99,7 @@ export const moveJudge = (options: CheckOptions): ReportedAfter => {
   };
 };
 
-const isolationClaims = (isolate: readonly IsolationRule[]): Claim[] =>
+const isolationClaims = (isolate: readonly IsolationRule[]): ProjectClaim[] =>
   isolate.length === 0
     ? []
     : [
@@ -122,13 +125,13 @@ const internalsFor = (zones: readonly ZoneDefinition[]): ProjectClaim =>
     wiringZones: namesOf(zones, "wiring"),
   });
 
-export const importClaims = (options: CheckOptions): ProjectClaim[] => {
+export const plannedFileClaims = (options: CheckOptions): ProjectClaim[] => {
   const { zones, boundaries = [], isolate = [], colocation, testInternals } = options;
 
   return [
     boundaryClaim(boundaries),
     cycleClaim,
-    ...(isolate.length === 0 ? [] : [isolationClaim(isolate)]),
+    ...isolationClaims(isolate),
     ...(colocation === true ? placementClaims(options) : []),
     ...(testInternals === true ? [internalsFor(zones)] : []),
   ];

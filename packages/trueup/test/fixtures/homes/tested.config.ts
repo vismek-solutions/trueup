@@ -5,7 +5,7 @@ export default defineConfig({
   zones: [
     { name: "ui", patterns: ["src/ui/**"], role: "tests" },
     { name: "store", patterns: ["src/store/**"], role: "tests" },
-    { name: "domain", patterns: ["src/domain/**"] },
+    { name: "domain", patterns: ["src/{api,domain}/**"] },
   ],
   boundaries: [
     { from: "ui", allow: ["domain"] },

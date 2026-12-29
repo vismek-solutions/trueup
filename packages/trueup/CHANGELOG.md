@@ -4,7 +4,7 @@
 
 ### Added
 
-- `trueup explain` checks a place you have in mind for a new file. Name the path before `--read-by` and `--needs`, and the answer lists what the claims about its imports would report there. Before, a path beside those flags was refused. An agent then learned only from the guard, in the middle of its work, that the file belongs next to its only reader. The guide on zones shows an example.
+- `trueup explain` checks a place you have in mind for a new file. Name the path before `--read-by` and `--needs`, and the answer lists what the claims about its imports and its place would report there. Before, a path beside those flags was refused. An agent then learned only from the guard, in the middle of its work, that the file belongs next to its only reader. The guide on zones shows an example.
 - A run on a monorepo names the packages whose imports no rule can judge. That happens when the exports of a package name build output, such as a file in dist, because trueup does not read those files. Before, the run counted such an import as external and said nothing, so a package looked held apart when it was not. The new line is a notice and does not change the exit code. The guide on monorepos shows the entry in `tsconfig.json` that brings the import back under the rules.
 - `trueup intents` names both versions when `trueup` and `trueup-intents` are not the same one. The answer comes from `trueup-intents`, so with an older copy of it an option from the guides can be refused, and a fix from this changelog can be missing. Nothing said so before. The notice goes to the error output, so a JSON answer stays as it was, and the exit code does too.
 
@@ -22,6 +22,7 @@
 
 - `trueup intents` no longer counts an empty test as a pass when its file switches `requireAssertions` off. The reporter read that setting from the Vitest config alone, so one call to `vi.setConfig` in a test file could hide a test that checks nothing. Now it notes for each test whether the setting was on, with a small setup file that it adds to the run. A test without the setting counts as not run, also when it does call `expect`. Run your tests again after the update, because a results file from an older version is refused.
 - The guard tells the agent after an edit when the change is over a review budget whose severity is error. Before, it spoke while the change was nearing the budget and went silent once it was over, so the agent heard about it only from the full check. The edit still goes through, because an edit that makes the change smaller must be possible too.
+- `trueup explain` no longer offers a new file a folder that another check refuses afterwards. With `--needs` and `--read-by` it asked only your boundaries and the colocation check, and not, for example, the rule that keeps sibling folders apart. An agent could put the file where the answer said, and the guard refused it there. Now each folder goes through the same checks as a place you name yourself. The list of refused zones is called `reported` instead of `reported-by-colocation`, and it names the check.
 - `trueup explain` takes a file that is not written yet in `--read-by` and `--needs`. It answered that no zone covers the file, although its path falls into one. So you could not ask about two new files that belong together.
 
 ## 0.20.0

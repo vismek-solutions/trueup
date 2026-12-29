@@ -4,7 +4,12 @@ import { sharedHomes, type BoundaryRule } from "../boundary.ts";
 
 export type Unplaced = Omit<PlannedFile, "path" | "zone">;
 
-export type Refusals = ReadonlyMap<string | null, string>;
+export interface HomeRefusal {
+  readonly claim: string;
+  readonly message: string;
+}
+
+export type Refusals = ReadonlyMap<string | null, HomeRefusal>;
 
 export type JudgePlanned = (project: Project, planned: readonly PlannedFile[]) => Refusals;
 
@@ -13,9 +18,8 @@ export interface PlacedBy {
   readonly judge: JudgePlanned;
 }
 
-export interface ReportedHome {
+export interface ReportedHome extends HomeRefusal {
   readonly zone: string;
-  readonly message: string;
 }
 
 export interface Neighbours {
@@ -75,8 +79,8 @@ const answerTo = (question: Question, refusals: Refusals, project: Project): Pla
     readers,
     open: allowed.filter((zone) => !refusals.has(pathIn(zone))),
     reported: allowed.flatMap((zone) => {
-      const message = refusals.get(pathIn(zone));
-      return message === undefined ? [] : [{ zone, message }];
+      const refusal = refusals.get(pathIn(zone));
+      return refusal === undefined ? [] : [{ zone, ...refusal }];
     }),
     onlyReader: refusedAnew ? (counted ?? null) : null,
     onlyTests: refusedAnew && counted === undefined,
