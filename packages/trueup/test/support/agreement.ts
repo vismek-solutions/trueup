@@ -2,7 +2,6 @@ import { analyze, check, placementOf } from "../../src/main.ts";
 import type { BoundaryRule } from "../../src/claims/boundary.ts";
 import { loadConfig, resolveInclude } from "../../src/config/load.ts";
 import type { SymbolImportEdge } from "../../src/graph/model.ts";
-import { targetPathOf } from "../../src/project/target.ts";
 import type { Report } from "../../src/report/model.ts";
 import type { ZoneDefinition } from "../../src/zones/model.ts";
 import { assignZones } from "../../src/zones/assign.ts";
@@ -64,8 +63,8 @@ const reachIndex = ({ root, zones, boundaries, sample, breakZone }: ReachInput):
 
 type ZoneReach = (zone: string) => ReadonlySet<string>;
 
-const targetZonesOf = (edge: SymbolImportEdge, zoneOf: ZoneOf): readonly (string | null)[] =>
-  [targetPathOf(edge.to), edge.via].filter((path): path is string => path !== null).map(zoneOf);
+const targetZonesOf = ({ to, via }: SymbolImportEdge, zoneOf: ZoneOf): readonly (string | null)[] =>
+  ("path" in to && to.kind !== "external" ? [to.path, via] : [via]).map(zoneOf);
 
 export async function disagreements({ configPath, breakZone }: AgreementInput): Promise<Agreement> {
   const { config, root, memberConfigs } = await loadConfig(configPath);

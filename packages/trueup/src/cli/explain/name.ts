@@ -1,6 +1,6 @@
 import type { nameIn } from "../../main.ts";
-import { messageLines } from "../../report/lines.ts";
 import { items, listed, spoken, tagged } from "../tags.ts";
+import { claimLines } from "./claims.ts";
 
 type About = ReturnType<typeof nameIn>;
 type Priced = NonNullable<About["cut"]>;
@@ -71,13 +71,7 @@ const cutLines = (cut: Priced): readonly string[] => [
   ]),
 ];
 
-const claimLines = (against: readonly string[]): readonly string[] =>
-  tagged("claims", [
-    ...(against.length === 0
-      ? ["none"]
-      : against.flatMap((said) => messageLines({ message: said, head: "* ", indent: "  " }))),
-    "delegated tools are not consulted here; run the check itself for those",
-  ]);
+const DELEGATED = "delegated tools are not consulted here; run the check itself for those";
 
 export interface NameLinesInput {
   readonly about: ReturnType<typeof nameIn>;
@@ -99,6 +93,6 @@ export const nameLines = ({ about, against, command, blocked }: NameLinesInput):
     ...(cut === null
       ? tagged("cut-cost", "not priced here, since what would move is declared in another file")
       : cutLines(cut)),
-    ...claimLines(against),
+    ...claimLines(against, [DELEGATED]),
   ];
 };

@@ -133,6 +133,36 @@ The first flag names the files it must import. The second names the files that w
 
 When no zone can hold the file, the answer says why and what to do instead. Usually a zone is missing, or the file does two jobs and has to be split.
 
+### Checking a place you have in mind
+
+You may have picked a path already. Name it before the flags, and the answer says what trueup would report there once the file is written.
+
+```sh
+npx trueup explain src/shared/price.ts --read-by=src/cart/page.ts
+```
+
+```
+<answer>
+<paths>
+* src/shared/price.ts
+</paths>
+<zone>shared</zone>
+<may-reach>
+* shared
+</may-reach>
+<claims>
+* no-value-is-declared-away-from-its-only-consumer  src/shared/price.ts  declares it, used only by src/cart/page.ts, so the file is in the wrong directory rather than the declaration
+only claims about its imports are asked here; the rest judge the file once it is written
+</claims>
+</answer>
+```
+
+Only the cart reads this file, so it belongs in the cart and not in shared. The word "it" stands for whatever the file will export. When nothing stands against the place, the claims block says none.
+
+- **A file you name need not exist yet.** It counts for the zone its path falls into. That goes for both questions.
+- **A path that exists already is asked about one more export.** What trueup reports about the file as it is stays out of the answer.
+- **The full check still has the last word.** Some checks need the finished code, such as the one for [a file that serves two audiences](/checks/placement/#one-file-answering-to-two-audiences).
+
 ### Asking what moving one name would cost
 
 Add a name to the path, and the answer says who reads that one thing and what it would cost to move it somewhere else.

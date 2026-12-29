@@ -55,7 +55,8 @@ This project's structure is enforced. Zones: spec, components, hooks, api, domai
   vocabulary it may not name.
 - `trueup explain --needs=<file>,<file>` — where a new file may live, given what it must import.
   Add `--read-by=<file>,<file>` with every file that will import it, since the colocation check
-  counts the readers. When no zone can hold it, the answer says what to do instead.
+  counts the readers. When no zone can hold it, the answer says what to do instead. With a path
+  in mind, name it before the flags, and the answer says what stands against that place.
 - `trueup --dots` — check the whole project. Run it before calling a change done. It prints
   one character per claim and explains only what failed.
 - `trueup --next` — the first problem to fix, with its remedy. `--next=<claim>` picks the claim.

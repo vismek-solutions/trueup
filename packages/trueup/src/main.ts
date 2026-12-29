@@ -10,6 +10,7 @@ export {
   calibrationIn,
   changeSizeIn,
   directoryFindingWith,
+  findingsAt,
   homesFor,
   nameIn,
   placementOf,

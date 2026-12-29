@@ -12,4 +12,5 @@ export default defineConfig({
     { from: "store", allow: ["domain"] },
   ],
   colocation: true,
+  testInternals: true,
 });

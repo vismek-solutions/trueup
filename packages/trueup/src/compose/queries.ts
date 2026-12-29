@@ -9,15 +9,18 @@ import {
 import type { DirectoryLimit } from "../claims/placement/directories.ts";
 import { homeOf } from "../claims/placement/homes.ts";
 import { sizeOf, type ChangeSize, type ReviewBudget } from "../claims/review/budget.ts";
+import { causedBetween } from "../claims/run.ts";
 import { ungovernedFlows, type Ungoverned } from "../claims/ungoverned.ts";
 import type { FileChange } from "../ports/changes.ts";
 import type { Project } from "../project/model.ts";
 import { aboutName, type NameReport } from "../project/name.ts";
+import { withPlannedFiles } from "../project/planned.ts";
+import type { ClaimResult } from "../report/model.ts";
 import { distributionsIn, type Distribution } from "../text/calibration.ts";
 import type { TextSettings } from "../text/claims.ts";
 import { assignZones } from "../zones/assign.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
-import { directoryClaims, moveJudge, plannedJudge } from "./check.ts";
+import { directoryClaims, importClaims, moveJudge, plannedJudge } from "./check.ts";
 
 export const ungovernedIn = (project: Project, boundaries: readonly BoundaryRule[]): Ungoverned =>
   ungovernedFlows(project, boundaries);
@@ -81,19 +84,35 @@ export interface HomesInput extends Rulebook {
 
 const asValues = (files: readonly string[]) => files.map((file) => ({ file, kind: "value" as const }));
 
+const plannedValue = ({ needs, readers }: Pick<HomesInput, "needs" | "readers">) => ({
+  name: "it",
+  kind: "value" as const,
+  needs: asValues(needs),
+  readers: asValues(readers),
+});
+
 export const homesFor = (input: HomesInput) => {
   const { project, boundaries } = input;
-  const file = {
-    name: "it",
-    kind: "value" as const,
-    needs: asValues(input.needs),
-    readers: asValues(input.readers),
-  };
+  const judge = plannedJudge({ ...input, root: project.root });
 
-  return homeOf(file, project, { rules: boundaries, judge: plannedJudge({ ...input, root: project.root }) });
+  return homeOf(plannedValue(input), project, { rules: boundaries, judge });
 };
 
 export type Homes = ReturnType<typeof homesFor>;
+
+export interface PlaceInput extends HomesInput {
+  readonly path: string;
+  readonly testInternals?: boolean | undefined;
+}
+
+export const findingsAt = (input: PlaceInput): readonly ClaimResult[] => {
+  const { project, path } = input;
+  const zone = project.zoneOf(path);
+  if (zone === null) return [];
+
+  const planned = withPlannedFiles(project, [{ ...plannedValue(input), path, zone }]);
+  return causedBetween(importClaims({ ...input, root: project.root }), project, planned);
+};
 
 export interface DirectorySizeInput {
   readonly project: Project;
