@@ -1,5 +1,5 @@
 import type { Project } from "../project/model.ts";
-import type { Claim } from "./model.ts";
+import type { ProjectClaim } from "./model.ts";
 
 const GUIDANCE = `These zones import each other in a cycle, so none can be read, tested or moved alone.
 
@@ -84,7 +84,7 @@ const cyclesIn = (reaches: Reaches): string[][] => {
 const listed = (zones: readonly string[]): string =>
   `${zones.slice(0, -1).join(", ")} and ${zones[zones.length - 1] ?? ""}`;
 
-export const cycleClaim: Claim = {
+export const cycleClaim: ProjectClaim = {
   name: "no-zones-form-a-cycle",
   check: ({ project }) => {
     const crossings = crossingsIn(project);

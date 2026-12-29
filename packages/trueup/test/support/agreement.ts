@@ -2,7 +2,7 @@ import { analyze, check, placementOf } from "../../src/main.ts";
 import type { BoundaryRule } from "../../src/claims/boundary.ts";
 import { loadConfig, resolveInclude } from "../../src/config/load.ts";
 import type { SymbolImportEdge } from "../../src/graph/model.ts";
-import { targetPathOf } from "../../src/graph/target.ts";
+import { targetPathOf } from "../../src/project/target.ts";
 import type { Report } from "../../src/report/model.ts";
 import type { ZoneDefinition } from "../../src/zones/model.ts";
 import { assignZones } from "../../src/zones/assign.ts";

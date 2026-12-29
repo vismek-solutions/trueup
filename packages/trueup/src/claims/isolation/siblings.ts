@@ -3,7 +3,7 @@ import picomatch from "picomatch";
 import { toPosix } from "../../paths/posix.ts";
 import type { Project, ResolvedImport } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
-import type { Claim } from "../model.ts";
+import type { Claim, ProjectClaim } from "../model.ts";
 import { groupReader, type GroupOf } from "./groups.ts";
 import { reachWording, type Sharing, type SiblingException, sharingOf } from "./sharing.ts";
 
@@ -121,8 +121,8 @@ const looseFinder = (rule: IsolationRule, root: string, project: Project): ((pat
   };
 };
 
-const findingsFor = (rule: IsolationRule, root: string, project: Project): readonly Finding[] => {
-  const { groupOf, names: groups } = groupsFor(rule, root, project);
+const findingsFor = (rule: IsolationRule, project: Project): readonly Finding[] => {
+  const { groupOf, names: groups } = groupsFor(rule, project.root, project);
 
   if (groups.length === 0) {
     return [
@@ -239,11 +239,11 @@ export function loosePlacementClaim(rules: readonly IsolationRule[]): Claim {
   };
 }
 
-export function isolationClaim(rules: readonly IsolationRule[]): Claim {
+export function isolationClaim(rules: readonly IsolationRule[]): ProjectClaim {
   return {
     name: "no-sibling-directory-reaches-another",
-    check: ({ root, project }) => ({
-      findings: rules.flatMap((rule) => findingsFor(rule, root, project)),
+    check: ({ project }) => ({
+      findings: rules.flatMap((rule) => findingsFor(rule, project)),
       guidance: GUIDANCE,
     }),
   };

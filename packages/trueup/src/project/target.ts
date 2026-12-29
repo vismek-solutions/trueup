@@ -1,4 +1,4 @@
-import type { EdgeTarget } from "./model.ts";
+import type { EdgeTarget } from "../graph/model.ts";
 
 export const targetPathOf = (target: EdgeTarget): string | null => {
   switch (target.kind) {
