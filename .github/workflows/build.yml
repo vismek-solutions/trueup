@@ -47,6 +47,7 @@ jobs:
       - run: node ./packages/trueup/bin/trueup.js intents check --results=.trueup-intents.json
       - run: pnpm typecheck
       - run: pnpm run build
+      - run: pnpm --filter @trueup/docs run build
 
       - uses: actions/upload-artifact@v7
         if: github.ref_type == 'tag'
