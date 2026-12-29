@@ -103,12 +103,15 @@ describe("naming only homes the rules between folders accept", () => {
     expect(guidanceIn(await report({ boundaries: SEALED }), CLAIM)).not.toContain(OUTSIDE);
   });
 
-  it("names a zone that has no file yet, whatever else the sibling rule reports", async () => {
-    const zones = [...zonesWith(), { name: "words", patterns: ["words/**"] }];
+  it("judges a zone that has no file yet by the folder its pattern names", async () => {
     const isolate = [{ siblings: "src/*" }, { siblings: "gone/*" }];
     const boundaries = LAYERED.map(({ from, allow }) => ({ from, allow: [...allow, "words"] }));
+    const slugWith = (pattern: string): Promise<string> =>
+      about("slug", boundaries, { zones: [...zonesWith(), { name: "words", patterns: [pattern] }], isolate });
 
-    expect(await about("slug", boundaries, { zones, isolate })).toBe(`${FOUND} a shared copy may live in words`);
+    expect(await slugWith("words/**")).toBe(`${FOUND} a shared copy may live in words`);
+    expect(await slugWith("src/words/**")).toContain(`because ${APART} would report it in lib and store and words`);
+    expect(await slugWith("src/*/words/**")).toBe(`${FOUND} a shared copy may live in words`);
   });
 
   it("leaves out a zone where the shared copy would close a cycle", async () => {

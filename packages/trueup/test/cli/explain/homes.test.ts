@@ -51,7 +51,7 @@ describe("placing a file that does not exist yet", () => {
         "* api, at src/api",
         "* store, at src/store",
         "* domain, at src/domain",
-        "* mail",
+        "* mail, at src/mail",
         "</may-live>",
         "</new-file>",
         "",
@@ -59,11 +59,11 @@ describe("placing a file that does not exist yet", () => {
     );
   });
 
-  it("names a zone with no directory beside it rather than inventing one it cannot verify", async () => {
+  it("names the directory in the pattern of a zone without files, and none when that pattern is a single file", async () => {
     const { output } = await explain(DOMAIN);
 
     expect(output).toContain("* entry\n");
-    expect(output).toContain("* mail\n");
+    expect(output).toContain("* mail, at src/mail\n");
   });
 
   it("picks the shallowest directory a zone holds, not the first one discovery returns", async () => {
@@ -310,7 +310,7 @@ describe("a rulebook that limits the files of a directory", () => {
         "* api, at src/api, which is full, so move a file out of it first",
         "* store, in a subdirectory of src/store, because src/store is full",
         "* domain, in a subdirectory of src/domain, because src/domain is full",
-        "* mail",
+        "* mail, at src/mail",
         "</may-live>",
       ].join("\n"),
     );

@@ -154,9 +154,17 @@ describe("a folder offered for a new file", () => {
   it("holds when it is asked about, although another folder of its zone does not", async () => {
     const readByStore = "--read-by=src/store/db.ts";
 
-    expect(await features(readByStore)).toContain("<may-live>\n* features, at src/store\n* mail\n</may-live>");
+    expect(await features(readByStore)).toContain("<may-live>\n* features, at src/store\n</may-live>");
     expect(claimsIn(await features("src/store/it.ts", readByStore))).toEqual([`none\n${LIMIT}\n`]);
     expect(claimsIn(await features("src/ui/it.ts", readByStore))[0]).toContain(`* ${SIBLINGS}  src/store/db.ts`);
+  });
+
+  it("is judged by the pattern of its zone while that zone has no file", async () => {
+    const readByStore = "--read-by=src/store/db.ts";
+    const kept = `${SIBLINGS}  src/store/db.ts  is store and may not reach sibling mail: it from src/mail/new-file.ts`;
+
+    expect(await features(readByStore)).toContain(`* mail: ${kept}\n`);
+    expect(claimsIn(await features("src/mail/it.ts", readByStore))[0]).toContain(`* ${SIBLINGS}  src/store/db.ts`);
   });
 
   it("is not loose beside the folders that a rule keeps apart", async () => {
