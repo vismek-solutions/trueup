@@ -131,8 +131,9 @@ export function requestFrom(payload: unknown, root: string): HookRequest | null 
   return { kind: "review", path, spread };
 }
 
-/** A replacement across files that is about to run. */
+/** A replacement across files, before it runs or after it has written. */
 export interface Sweep {
+  readonly written: boolean;
   readonly reaches: Reaches;
   readonly sparing: string;
   readonly mode: string | null;
@@ -143,12 +144,13 @@ const SPARING = "To change only the other files, name the protected ones in `pat
 
 export const sweepIn = (payload: unknown): Sweep | null => {
   const call = callIn(payload);
-  if (call === null || call.written || mcpToolOf(call.tool) !== SERENA_SWEEP) return null;
+  if (call === null || mcpToolOf(call.tool) !== SERENA_SWEEP) return null;
 
-  const reaches = reachOf(call.input);
+  const { input, written } = call;
+  const reaches = reachOf(input);
   return reaches === null
     ? null
-    : { reaches, sparing: SPARING, mode: modeOf(payload), host: hostOf(payload) };
+    : { written, reaches, sparing: SPARING, mode: modeOf(payload), host: hostOf(payload) };
 };
 
 export const rebased = (request: HookRequest, path: string): HookRequest =>

@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { appendFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GUARDED_FOR_SERENA, guardFor } from "../../support/guard.ts";
-import { fixtureAt } from "../../support/fixtures.ts";
+import { copyOfFixture, discard, fixtureAt } from "../../support/fixtures.ts";
 
 const guard = guardFor(GUARDED_FOR_SERENA);
 const RUNNER = "src/engine/runner.ts";
@@ -48,6 +51,12 @@ describe("guarding a replacement proposed through Serena", () => {
 
 const beforeTool = (tool: string, input: Record<string, unknown>) => ({
   hook_event_name: "PreToolUse",
+  tool_name: `mcp__serena__${tool}`,
+  tool_input: input,
+});
+
+const afterTool = (tool: string, input: Record<string, unknown>) => ({
+  hook_event_name: "PostToolUse",
   tool_name: `mcp__serena__${tool}`,
   tool_input: input,
 });
@@ -107,10 +116,74 @@ describe("asking before Serena changes a protected file", () => {
   });
 });
 
-const afterTool = (tool: string, input: Record<string, unknown>) => ({
-  hook_event_name: "PostToolUse",
-  tool_name: `mcp__serena__${tool}`,
-  tool_input: input,
+describe("a replacement across files that changed a protected file", () => {
+  const replacement = { needle: "engine", repl: "motor", mode: "literal" };
+  let project = "";
+  let notes = "";
+
+  beforeEach(() => {
+    project = copyOfFixture("guarded-serena");
+    notes = mkdtempSync(join(tmpdir(), "trueup-notes-"));
+    vi.stubEnv("TMPDIR", notes);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    discard(project);
+    discard(notes);
+  });
+
+  const said = async (payload: object, session = "one") => {
+    const { output } = await guardFor(project)({ ...payload, session_id: `in ${session}` });
+    const { systemMessage = "", hookSpecificOutput: told = {} } = output === "" ? {} : JSON.parse(output);
+    return { user: systemMessage, agent: told.additionalContext ?? "", ruling: told.permissionDecision };
+  };
+
+  const loosenRulebook = (): void => appendFileSync(join(project, "trueup.config.ts"), "// loose\n");
+
+  it("is told to the user and the agent when nobody was asked, whichever path the call named", async () => {
+    const named = ["", ".", "trueup.config.ts"].map((relative_path) => ({
+      ...replacement,
+      needle: "a pattern Serena reads in its own way",
+      relative_path,
+    }));
+    const inSessions = (moment: typeof beforeTool) =>
+      Promise.all(named.map((input) => said(moment("replace_in_files", input), input.relative_path)));
+
+    const before = await inSessions(beforeTool);
+    loosenRulebook();
+    const after = await inSessions(afterTool);
+
+    expect(before.map(({ ruling }) => ruling)).toEqual([undefined, undefined, undefined]);
+    for (const { user, agent } of after) {
+      expect(user).toBe(
+        "Protected files changed during a replacement across files.\n\n  changed  trueup.config.ts\n\ntrueup left them as they are. Undo what you did not want.",
+      );
+      expect(agent).toContain("Leave the files as they are until they have decided.");
+      expect(agent, "a changed rulebook judges nothing").not.toContain(RUNNER);
+    }
+  });
+
+  it("is not told again when the user was asked about that file, and the review goes on", async () => {
+    const { ruling } = await said(beforeTool("replace_in_files", replacement));
+    loosenRulebook();
+    const { user, agent } = await said(afterTool("replace_in_files", replacement));
+
+    expect(ruling).toBe("ask");
+    expect(user).toBe("");
+    expect(agent).toContain(RUNNER);
+    expect(agent).not.toContain("Protected files changed");
+  });
+
+  it("leaves the review as it was when none changed, or nothing was noted before", async () => {
+    const elsewhere = { ...replacement, relative_path: "src" };
+    const unnoted = await said(afterTool("replace_in_files", elsewhere));
+    await said(beforeTool("replace_in_files", elsewhere));
+    const unchanged = await said(afterTool("replace_in_files", elsewhere));
+
+    expect(unnoted.agent).toContain(RUNNER);
+    expect(unchanged).toEqual(unnoted);
+  });
 });
 
 describe("reviewing an edit Serena has already written", () => {

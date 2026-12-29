@@ -18,7 +18,10 @@ export const changesBetween = (before: FileStates, now: FileStates): readonly Ch
     .sort()
     .map((path) => ({ path, how: howOf(before[path], now[path]) }));
 
-const HEADLINE = "Protected files changed while a shell command was running.";
+const HEADLINES = {
+  command: "Protected files changed while a shell command was running.",
+  replacement: "Protected files changed during a replacement across files.",
+};
 
 const FOR_THE_USER = "trueup left them as they are. Undo what you did not want.";
 
@@ -27,22 +30,23 @@ const FOR_THE_AGENT = `Do this:
 - If not, tell the user what changed and let them decide whether it stays.
 - Leave the files as they are until they have decided.`;
 
-export interface Branches {
+export interface Occasion {
+  readonly during: keyof typeof HEADLINES;
   readonly before?: string | null | undefined;
   readonly now?: string | null | undefined;
 }
 
-const switchTold = ({ before, now }: Branches): readonly string[] => {
+const switchTold = ({ before, now }: Occasion): readonly string[] => {
   if (!before || !now || before === now) return [];
   return [`Git switched from ${before} to ${now} in the same time, so this may be how the files look there.`];
 };
 
 export const changesTold = (
   changes: readonly Change[],
-  branches: Branches,
+  occasion: Occasion,
 ): { readonly user: string; readonly agent: string } => {
   const listed = nested(changes.map(({ how, path }) => `${how}  ${path}`).join("\n"));
-  const what = [HEADLINE, listed, ...switchTold(branches)];
+  const what = [HEADLINES[occasion.during], listed, ...switchTold(occasion)];
   return {
     user: [...what, FOR_THE_USER].join("\n\n"),
     agent: [CLAIM, ...what, FOR_THE_AGENT].join("\n\n"),
