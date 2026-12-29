@@ -4,11 +4,13 @@ import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import { baseLinks } from "./base-links.mjs";
 import { closedSections } from "./closed-sections.mjs";
+import { linkCheck } from "./link-check.mjs";
 
+const site = "https://vismek-solutions.github.io";
 const base = "/trueup";
 
 export default defineConfig({
-  site: "https://vismek-solutions.github.io",
+  site,
   base,
   markdown: { processor: satteri({ hastPlugins: [baseLinks({ base }), closedSections({ level: 3 })] }) },
   integrations: [
@@ -93,5 +95,7 @@ export default defineConfig({
         },
       ],
     }),
+    // the pages workflow adds the mutation reports to the finished site
+    linkCheck({ site, base, addedLater: ["mutation-trueup/", "mutation-intents/"] }),
   ],
 });

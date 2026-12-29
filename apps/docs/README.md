@@ -46,3 +46,9 @@ hero:
 Both forms work unchanged in the dev server, which serves under the same base.
 
 Moving the site to its own domain means dropping the base and the plugin, and making those hero links absolute again.
+
+## A broken link fails the build
+
+After the last page is written, link-check.mjs follows every link into this site. It stops the build when a page or a heading is missing, and names the page that holds the link. The dev server does not check links, so run a build after you rename a heading.
+
+The mutation reports are left out, because the workflow adds them to the finished site. Another page that arrives that way needs an entry beside them in astro.config.mjs.
