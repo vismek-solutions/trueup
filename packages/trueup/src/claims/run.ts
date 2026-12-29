@@ -1,7 +1,9 @@
 import type { SymbolGraph } from "../graph/model.ts";
-import type { Coverage, Report } from "../report/model.ts";
+import type { Project } from "../project/model.ts";
+import type { ClaimResult, Coverage, Report } from "../report/model.ts";
+import { keepingFindings, newSince } from "../report/since.ts";
 import type { ZoneAssignment } from "../zones/model.ts";
-import type { CheckContext, Claim } from "./model.ts";
+import type { CheckContext, Claim, ProjectClaim } from "./model.ts";
 
 interface CoverageInput {
   readonly graph: SymbolGraph;
@@ -39,3 +41,14 @@ export function runClaims(claims: readonly Claim[], context: CheckContext): Repo
     coverage: coverageOf(context),
   };
 }
+
+export const causedBetween = (
+  claims: readonly ProjectClaim[],
+  before: Project,
+  after: Project,
+): readonly ClaimResult[] => {
+  const judged = (project: Project): readonly ClaimResult[] =>
+    claims.map((claim) => ({ claim: claim.name, ...claim.check({ project }) }));
+
+  return keepingFindings(judged(after), newSince(judged(before)));
+};

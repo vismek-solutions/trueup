@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
 import type { Project } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
-import type { Claim, ProjectClaim } from "../model.ts";
+import type { ProjectClaim } from "../model.ts";
 import { type SymbolReach, everyConsumer } from "./reach.ts";
 import { FOR_TESTS, INTERNALS, NO_TESTS } from "./remedies.ts";
 
@@ -47,7 +47,7 @@ const reachingInternal = (reach: SymbolReach, project: Project, tests: ReadonlyS
 const publishedBy = (project: Project, apiZones: readonly string[]): ReadonlySet<string> =>
   new Set(apiZones.flatMap((zone) => project.filesIn(zone)).flatMap((file) => project.exportsOf(file)));
 
-export function testInternalsClaim({ testZones, apiZones, wiringZones }: TestInternalsInput): Claim {
+export function testInternalsClaim({ testZones, apiZones, wiringZones }: TestInternalsInput): ProjectClaim {
   const tests = new Set(testZones);
   const opaque = new Set([...testZones, ...wiringZones]);
 

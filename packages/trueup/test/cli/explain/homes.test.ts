@@ -87,6 +87,12 @@ describe("placing a file that does not exist yet", () => {
     expect(output).toContain("* ui, at src/ui\n");
     expect(output).toContain("* api, at src/api\n");
   });
+
+  it("counts a reader that is not written yet by the zone its path falls into", async () => {
+    const written = await explain(DOMAIN, "--read-by=src/ui/screen.ts");
+
+    expect(await explain(DOMAIN, "--read-by=src/ui/cart/page.ts")).toEqual(written);
+  });
 });
 
 describe("a file no zone can hold", () => {
@@ -318,13 +324,14 @@ describe("arguments the placement question cannot use", () => {
     expect(code).toBe(EXIT_BAD_USAGE);
     expect(output).toContain("no zone covers src/nowhere/loose.ts");
     expect(output).toContain("Name a file this analysis reads");
+    expect((await explain("--read-by=src/ui/notes.md")).output).toContain("no zone covers src/ui/notes.md");
   });
 
-  it("refuses a path beside the flags, since the two ask different questions", async () => {
-    const { code, output } = await explain("src/api/client.ts", DOMAIN);
+  it("refuses a name beside the flags, since the two ask different questions", async () => {
+    const { code, output } = await explain("src/api/client.ts#fetched", DOMAIN);
 
     expect(code).toBe(EXIT_BAD_USAGE);
-    expect(output).toContain("give one or the other");
+    expect(output).toContain("a name and the flags answer different questions, so give one or the other\nusage: ");
   });
 
   it("still refuses a flag it does not know", async () => {

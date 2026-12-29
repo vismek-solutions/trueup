@@ -1,8 +1,6 @@
-import { relative } from "node:path";
-import type { SymbolImportEdge } from "../graph/model.ts";
-import { targetPathOf } from "../graph/target.ts";
+import type { Project, ResolvedImport } from "../project/model.ts";
 import type { Finding } from "../report/model.ts";
-import type { Claim } from "./model.ts";
+import type { ProjectClaim } from "./model.ts";
 import type { ZoneReference } from "./zone-references.ts";
 
 export type EdgeAnchor = "declaring-file" | "imported-module";
@@ -41,12 +39,6 @@ export const sharedHomes = ({ needs, readers, ...zones }: SharedHomes): readonly
     .filter((name) => needs.every((need) => reachedBy(name, zones).includes(need)))
     .filter((name) => readers.every((reader) => reachedBy(reader, zones).includes(name)));
 
-interface BreachInput {
-  readonly root: string;
-  readonly zoneOf: (path: string) => string | null;
-  readonly fromZone: string;
-}
-
 export interface Refusal {
   readonly from: string;
   readonly to: string;
@@ -58,21 +50,18 @@ interface Breach extends Refusal {
   readonly finding: Finding;
 }
 
-const breachOf = (edge: SymbolImportEdge, rule: BoundaryRule, input: BreachInput): Breach | null => {
+const breachOf = (edge: ResolvedImport, rule: BoundaryRule, project: Project): Breach | null => {
   if (rule.ignoreTypeOnly === true && edge.kind === "type") return null;
 
-  const anchored = rule.anchor === "imported-module" ? edge.via : targetPathOf(edge.to);
-  if (anchored === null) return null;
+  const { from, fromZone, via } = edge;
+  const viaImported = rule.anchor === "imported-module";
+  const anchored = viaImported ? via : edge.declaredIn;
+  const targetZone = viaImported ? edge.viaZone : edge.declaredZone;
+  if (fromZone === null || anchored === null || targetZone === null) return null;
+  if (targetZone === fromZone || rule.allow.includes(targetZone) || !judges(rule, targetZone)) return null;
 
-  const targetZone = input.zoneOf(anchored);
-  if (targetZone === null || targetZone === input.fromZone || rule.allow.includes(targetZone)) return null;
-  if (!judges(rule, targetZone)) return null;
-
-  const { root, fromZone } = input;
   const reached =
-    edge.via === anchored
-      ? relative(root, anchored)
-      : `${relative(root, anchored)} through ${relative(root, edge.via)}`;
+    via === anchored ? project.relative(anchored) : `${project.relative(anchored)} through ${project.relative(via)}`;
 
   return {
     from: fromZone,
@@ -80,8 +69,8 @@ const breachOf = (edge: SymbolImportEdge, rule: BoundaryRule, input: BreachInput
     finding: {
       severity: "error",
       message: `is ${fromZone} and may not reach ${targetZone}: ${edge.imported} from ${reached}`,
-      file: edge.from,
-      start: edge.start,
+      file: from,
+      start: edge.at,
       symbols: [edge.imported],
     },
   };
@@ -114,19 +103,16 @@ const REMEDY = [
 const guidanceFor = (notes: readonly string[]): string =>
   [CAUSE, ...notes.flatMap((note) => ["", note]), "", ...REMEDY].join("\n");
 
-export function boundaryClaim(rules: readonly BoundaryRule[], notes?: RefusalNotes): Claim {
+export function boundaryClaim(rules: readonly BoundaryRule[], notes?: RefusalNotes): ProjectClaim {
   return {
     name: "every-import-respects-its-zone-boundary",
-    check: ({ root, graph, zones }) => {
+    check: ({ project }) => {
       const byOrigin = rulesByOrigin(rules);
-      const zoneOf = (path: string): string | null => zones.zoneOf(path);
 
-      const breaches = graph.edges.flatMap((edge) => {
-        const fromZone = zoneOf(edge.from);
-        if (fromZone === null) return [];
-
-        const breach = (byOrigin.get(fromZone) ?? [])
-          .map((rule) => breachOf(edge, rule, { root, zoneOf, fromZone }))
+      const breaches = project.reaches().flatMap((edge) => {
+        const governing = edge.fromZone === null ? [] : (byOrigin.get(edge.fromZone) ?? []);
+        const breach = governing
+          .map((rule) => breachOf(edge, rule, project))
           .find((found): found is Breach => found !== null);
 
         return breach === undefined ? [] : [breach];

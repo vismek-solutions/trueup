@@ -1,10 +1,10 @@
 import { relative } from "node:path";
 import type { SymbolGraph } from "../graph/model.ts";
-import { targetPathOf } from "../graph/target.ts";
 import type { Lexicon } from "../lexicon/model.ts";
 import type { ZoneAssignment } from "../zones/model.ts";
 import type { ImportQuery, Project, ResolvedImport } from "./model.ts";
 import { reachedFrom } from "./name.ts";
+import { targetPathOf } from "./target.ts";
 
 export interface BuildProjectInput {
   readonly root: string;

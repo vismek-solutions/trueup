@@ -60,11 +60,13 @@ export function withPlannedFiles(project: Project, planned: readonly PlannedFile
     zoneOf,
     exportsOf: (file) => {
       const plan = plans.get(file);
-      return plan === undefined ? project.exportsOf(file) : [plan.name];
+      const written = project.exportsOf(file);
+      return plan === undefined ? written : [...written, plan.name];
     },
     declarationsIn: (file) => {
       const plan = plans.get(file);
-      return plan === undefined ? project.declarationsIn(file) : [{ name: plan.name, kind: plan.kind, ...NOT_WRITTEN }];
+      const written = project.declarationsIn(file);
+      return plan === undefined ? written : [...written, { name: plan.name, kind: plan.kind, ...NOT_WRITTEN }];
     },
     imports: (query) => [...project.imports(query), ...edgesMatching(edges, query)],
     reaches: (query) => [...project.reaches(query), ...edgesMatching(edges, query)],

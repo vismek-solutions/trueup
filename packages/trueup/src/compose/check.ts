@@ -115,12 +115,24 @@ const duplicationClaims = (options: CheckOptions): Claim[] => {
   return minSize === undefined ? [] : [duplicationClaim({ minSize, boundaries, judge: plannedJudge(options) })];
 };
 
-const internalsFor = (zones: readonly ZoneDefinition[]): Claim =>
+const internalsFor = (zones: readonly ZoneDefinition[]): ProjectClaim =>
   testInternalsClaim({
     testZones: namesOf(zones, "tests"),
     apiZones: namesOf(zones, "api"),
     wiringZones: namesOf(zones, "wiring"),
   });
+
+export const importClaims = (options: CheckOptions): ProjectClaim[] => {
+  const { zones, boundaries = [], isolate = [], colocation, testInternals } = options;
+
+  return [
+    boundaryClaim(boundaries),
+    cycleClaim,
+    ...(isolate.length === 0 ? [] : [isolationClaim(isolate)]),
+    ...(colocation === true ? placementClaims(options) : []),
+    ...(testInternals === true ? [internalsFor(zones)] : []),
+  ];
+};
 
 const claimsFor = (options: CheckOptions): Claim[] => {
   const { zones, boundaries = [], seams = [], isolate = [], rules = [] } = options;

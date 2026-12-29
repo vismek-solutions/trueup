@@ -1,27 +1,31 @@
 import { existsSync } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
-import { check, homesFor, nameIn, placementOf, reachOf, ungovernedIn } from "../../main.ts";
+import { isAbsolute, relative, resolve } from "node:path";
+import { check, nameIn, reachOf, ungovernedIn } from "../../main.ts";
 import { resolveInclude } from "../../config/load.ts";
 import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 
 import { EXIT_BAD_USAGE, type CommandInput } from "../command.ts";
 import { openedIn, type Opened, type RulebookRequest } from "../preamble.ts";
 import { items, tagged } from "../tags.ts";
-import { fullDirectoryFor } from "./crowding.ts";
-import { homeLines, probeFor, type Home } from "./homes.ts";
 import { nameLines, type Blocked } from "./name.ts";
 import { placementLinesFor, ungovernedLinesFor } from "./path.ts";
+import {
+  homeLinesFor,
+  NEEDS,
+  planIn,
+  READ_BY,
+  saysPlan,
+  unplacedIn,
+  verdictLinesFor,
+  type Plan,
+} from "./planned.ts";
 import { ungovernedLines } from "./ungoverned.ts";
 
 const UNGOVERNED = "--ungoverned";
 
-const NEEDS = "--needs=";
-
-const READ_BY = "--read-by=";
-
 const USAGE = [
   `usage: ${DEFAULT_COMMAND} explain <path>[#<name>] [<path>...]`,
-  `       ${DEFAULT_COMMAND} explain ${NEEDS}<path>[,<path>] [${READ_BY}<path>[,<path>]]`,
+  `       ${DEFAULT_COMMAND} explain [<path>...] ${NEEDS}<path>[,<path>] [${READ_BY}<path>[,<path>]]`,
 ];
 
 const ungovernedFor = async (asked: RulebookRequest): Promise<number> => {
@@ -80,59 +84,12 @@ const nameLinesFor = async (opened: Opened, path: string, name: string): Promise
   });
 };
 
-const pathsOf = (argv: readonly string[], flag: string): readonly string[] =>
-  (argv.find((entry) => entry.startsWith(flag))?.slice(flag.length) ?? "")
-    .split(",")
-    .filter((entry) => entry !== "");
-
-const resolved = (cwd: string, entry: string): string => (isAbsolute(entry) ? entry : resolve(cwd, entry));
-
-const unplaced = (paths: readonly string[], cwd: string, project: Opened["project"]): string | undefined =>
-  paths.find((entry) => project.zoneOf(resolved(cwd, entry)) === null);
-
-interface HomesFrom {
-  readonly opened: Opened;
-  readonly cwd: string;
-  readonly argv: readonly string[];
-  readonly write: (line: string) => void;
-}
-
-const homesFrom = ({ opened, cwd, argv, write }: HomesFrom): number => {
-  const { config, root, project } = opened;
-  const asked = [...pathsOf(argv, NEEDS), ...pathsOf(argv, READ_BY)];
-  const unknown = unplaced(asked, cwd, project);
-
-  if (unknown !== undefined) {
-    write(`no zone covers ${unknown}`);
-    write("Name a file this analysis reads, since the zone it sits in is what places the new one.");
-    return EXIT_BAD_USAGE;
-  }
-
-  const needs = pathsOf(argv, NEEDS).map((entry) => resolved(cwd, entry));
-  const readers = pathsOf(argv, READ_BY).map((entry) => resolved(cwd, entry));
-  const { zones, boundaries, isolate, colocation } = config;
-  const rules = { zones, boundaries };
-  const homeIn = (zone: string): Home => {
-    const probe = probeFor(project.filesIn(zone));
-    if (probe === null || placementOf({ ...rules, root, path: probe }).zone !== zone) {
-      return { zone, where: null, full: null };
-    }
-    return { zone, where: relative(root, dirname(probe)) || ".", full: fullDirectoryFor(opened, probe) };
-  };
-
-  const answer = homesFor({ ...rules, project, needs, readers, isolate, colocation });
-  for (const line of homeLines({ ...answer, rules, homes: answer.open.map(homeIn) })) write(line);
-  return 0;
-};
-
-const valued = (entry: string): boolean => entry.startsWith(NEEDS) || entry.startsWith(READ_BY);
-
 const refusedIn = (argv: readonly string[], write: (line: string) => void): number | null => {
-  const unknown = argv.filter((entry) => entry.startsWith("-") && entry !== UNGOVERNED && !valued(entry));
+  const unknown = argv.filter((entry) => entry.startsWith("-") && entry !== UNGOVERNED && !saysPlan(entry));
   if (unknown.length > 0) write(`unrecognised: ${unknown.join(" ")}`);
-  else if (argv.some(valued) && !argv.every((entry) => entry.startsWith("-"))) {
-    write("a path and the flags answer different questions, so give one or the other");
-  } else return null;
+  else if (argv.some(saysPlan) && argv.some((entry) => !saysPlan(entry) && entry.includes("#"))) {
+    write("a name and the flags answer different questions, so give one or the other");
+  } else if (argv.length > 0) return null;
 
   for (const line of USAGE) write(line);
   return EXIT_BAD_USAGE;
@@ -144,20 +101,20 @@ interface Answer {
   readonly governed: boolean;
 }
 
-const targetOf = (cwd: string, entry: string): Target => {
+const targetOf = (entry: string, resolved: (path: string) => string): Target => {
   const [where = "", name] = entry.split("#");
-  return { path: resolved(cwd, where), name: name ?? null };
+  return { path: resolved(where), name: name ?? null };
 };
 
-const unwrittenIn = (targets: readonly Target[]): Map<string, string> =>
-  new Map(targets.filter((target) => target.name === null && !existsSync(target.path)).map((target) => [target.path, ""]));
-
-const answerFor = async (opened: Opened, { path, name }: Target): Promise<Answer> => {
+const answerFor = async (opened: Opened, { path, name }: Target, plan: Plan | null): Promise<Answer> => {
   const head = relative(opened.root, path);
   if (name !== null) return { heads: [`${head}#${name}`], body: await nameLinesFor(opened, path, name), governed: false };
 
   const ungoverned = ungovernedLinesFor(opened, path);
-  return { heads: [head], body: ungoverned ?? placementLinesFor(opened, path), governed: ungoverned === null };
+  if (ungoverned !== null) return { heads: [head], body: ungoverned, governed: false };
+
+  const verdict = plan === null ? [] : verdictLinesFor(opened, path, plan);
+  return { heads: [head], body: [...placementLinesFor(opened, path), ...verdict], governed: true };
 };
 
 const groupedByBody = (answers: readonly Answer[]): readonly Answer[] => {
@@ -170,26 +127,24 @@ const groupedByBody = (answers: readonly Answer[]): readonly Answer[] => {
   return [...grouped.values()];
 };
 
-const explainTargets = async ({ cwd, argv: entries, config, write }: CommandInput): Promise<number> => {
-  const targets = entries.map((entry) => targetOf(cwd, entry));
-  const opened = await openedIn({ cwd, config, write }, unwrittenIn(targets));
-  if (typeof opened === "number") return opened;
-
-  const answers = await Promise.all(targets.map((target) => answerFor(opened, target)));
-  for (const [index, { heads, body }] of groupedByBody(answers).entries()) {
-    if (index > 0) write("");
-    for (const line of tagged("answer", [...tagged("paths", items(heads)), ...body])) write(line);
-  }
-
+const targetLinesFor = async (
+  opened: Opened,
+  targets: readonly Target[],
+  plan: Plan | null,
+): Promise<readonly string[]> => {
+  const answers = await Promise.all(targets.map((target) => answerFor(opened, target, plan)));
   const governed = targets.filter((_, index) => answers[index]?.governed === true).map((target) => target.path);
   const named = opened.config.rules.filter((rule) => governed.some(rule.covers)).map((rule) => rule.name);
-  if (named.length > 0) {
-    write("");
-    for (const line of tagged("custom-rules", items(named))) write(line);
-  }
 
-  return 0;
+  const blocks = [
+    ...groupedByBody(answers).map(({ heads, body }) => tagged("answer", [...tagged("paths", items(heads)), ...body])),
+    ...(named.length === 0 ? [] : [tagged("custom-rules", items(named))]),
+  ];
+  return blocks.flatMap((block, index) => (index === 0 ? block : ["", ...block]));
 };
+
+const unwritten = (paths: readonly string[]): Map<string, string> =>
+  new Map(paths.filter((path) => !existsSync(path)).map((path) => [path, ""]));
 
 export async function runExplain(input: CommandInput): Promise<number> {
   const { cwd, argv, write } = input;
@@ -198,15 +153,22 @@ export async function runExplain(input: CommandInput): Promise<number> {
 
   if (argv.includes(UNGOVERNED)) return ungovernedFor(input);
 
-  if (argv.some(valued)) {
-    const opened = await openedIn(input);
-    return typeof opened === "number" ? opened : homesFrom({ opened, cwd, argv, write });
-  }
+  const resolved = (entry: string): string => (isAbsolute(entry) ? entry : resolve(cwd, entry));
+  const plan = planIn(argv, resolved);
+  const targets = argv.filter((entry) => !saysPlan(entry)).map((entry) => targetOf(entry, resolved));
+  const paths = targets.filter(({ name }) => name === null).map(({ path }) => path);
 
-  if (argv.length === 0) {
-    for (const line of USAGE) write(line);
+  const opened = await openedIn(input, unwritten([...paths, ...(plan?.needs ?? []), ...(plan?.readers ?? [])]));
+  if (typeof opened === "number") return opened;
+
+  const unplaced = plan === null ? undefined : unplacedIn(opened, plan);
+  if (unplaced !== undefined) {
+    write(`no zone covers ${relative(cwd, unplaced)}`);
+    write("Name a file this analysis reads, since the zone it sits in is what places the new one.");
     return EXIT_BAD_USAGE;
   }
 
-  return explainTargets(input);
+  const homeless = plan !== null && targets.length === 0;
+  for (const line of homeless ? homeLinesFor(opened, plan) : await targetLinesFor(opened, targets, plan)) write(line);
+  return 0;
 }
