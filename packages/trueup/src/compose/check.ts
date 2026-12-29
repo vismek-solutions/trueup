@@ -33,6 +33,7 @@ import { withoutDuplicates, type Report } from "../report/model.ts";
 import { textClaims } from "../text/claims.ts";
 import type { ZoneDefinition, ZoneRole } from "../zones/model.ts";
 import { analyseProject, type Overlay } from "./analysis.ts";
+import { manyFoldersJudge } from "./homes.ts";
 
 export interface CheckOptions extends Settings {
   readonly root: string;
@@ -114,8 +115,16 @@ export const directoryClaims = (max: number | undefined, limits: readonly Direct
   max === undefined && limits.length === 0 ? [] : [directoryClaim(max ?? Number.POSITIVE_INFINITY, limits)];
 
 const duplicationClaims = (options: CheckOptions): Claim[] => {
-  const { duplication: minSize, boundaries = [] } = options;
-  return minSize === undefined ? [] : [duplicationClaim({ minSize, boundaries, judge: plannedJudge(options) })];
+  const { duplication: minSize, boundaries = [], zones, isolate = [] } = options;
+  if (minSize === undefined) return [];
+
+  const judgeFolders = manyFoldersJudge({
+    onZones: [cycleClaim],
+    onFolders: isolationClaims(isolate),
+    zones,
+    isolate,
+  });
+  return [duplicationClaim({ minSize, rules: boundaries, judge: plannedJudge(options), judgeFolders })];
 };
 
 const internalsFor = (zones: readonly ZoneDefinition[]): ProjectClaim =>

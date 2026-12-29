@@ -52,7 +52,11 @@ Keep one copy where every caller may reach it, and delete the rest:
 1. Write the declaration in the shared module and export it.
 2. In each file that held a copy, replace the declaration with an import of that module.
 
-When the copies sit in more than one [zone](/concepts/zones/), the finding names the zones that may hold the one you keep. When it names none, declare a zone every copy may reach. Name it for what it holds, and let it reach nothing itself. A general util zone soon collects everything.
+When the copies sit in more than one [zone](/concepts/zones/), the finding names the zones that may hold the one you keep. It leaves out a zone where the shared copy would break the rule for [sibling directories](/checks/isolation/) or close [a cycle between zones](/concepts/boundaries/#zones-that-depend-on-each-other).
+
+When it names none, declare a zone every copy may reach. Name it for what it holds, and let it reach nothing itself. A general util zone soon collects everything.
+
+If the finding says that the rule for sibling directories stands in the way, put the new zone outside that group. It may also stand inside, in a directory that the group [shares through its except list](/checks/isolation/#declaring-a-group).
 
 A test that works out its expected value the way the code does is the exception. With an import it would compare the code with itself, and pass whatever the code returns. Write the finished value out in the test instead, and delete the copy:
 

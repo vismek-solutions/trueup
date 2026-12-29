@@ -4,7 +4,7 @@ import { toPosix } from "../../paths/posix.ts";
 import type { Project, ResolvedImport } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
 import type { ProjectClaim } from "../model.ts";
-import { groupReader, type GroupOf } from "./groups.ts";
+import { groupReader, SIBLINGS_APART, type GroupOf } from "./groups.ts";
 import { reachWording, type Sharing, type SiblingException, sharingOf } from "./sharing.ts";
 
 const GUIDANCE = `A directory reaches into a sibling that was meant to stand alone.
@@ -241,7 +241,7 @@ export function loosePlacementClaim(rules: readonly IsolationRule[]): ProjectCla
 
 export function isolationClaim(rules: readonly IsolationRule[]): ProjectClaim {
   return {
-    name: "no-sibling-directory-reaches-another",
+    name: SIBLINGS_APART,
     check: ({ project }) => ({
       findings: rules.flatMap((rule) => findingsFor(rule, project)),
       guidance: GUIDANCE,

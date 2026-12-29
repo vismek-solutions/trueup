@@ -1,8 +1,8 @@
 import type { Project } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
-import type { BoundaryRule } from "../boundary.ts";
+import { SIBLINGS_APART } from "../isolation/groups.ts";
 import type { Claim } from "../model.ts";
-import type { JudgePlanned } from "./homes.ts";
+import type { PlacedBy } from "./homes.ts";
 import { type Copy, type Duplicate, sharedCopies } from "./shared-copy.ts";
 
 const COPY_IN_A_TEST = `
@@ -11,16 +11,20 @@ const COPY_IN_A_TEST = `
 const REPORTED_ANYWHERE = `
 - When the finding says colocation reports it anywhere else, a new zone closes nothing, because a zone with a role does not count as a reader. Move the code that uses the copy out of that zone, into one without a role, so that two zones read it.`;
 
+const KEPT_APART = `
+- When the finding names \`${SIBLINGS_APART}\`, the new zone has to lie outside that group, or in a directory the group shares through \`except\`.`;
+
 interface Met {
   readonly testAndCode: boolean;
   readonly shutOut: boolean;
+  readonly keptApart: boolean;
 }
 
-const guidanceFor = ({ testAndCode, shutOut }: Met): string => `The same declaration is written in more than one file.
+const guidanceFor = ({ testAndCode, shutOut, keptApart }: Met): string => `The same declaration is written in more than one file.
 
 Do this:${testAndCode ? COPY_IN_A_TEST : ""}
 - Keep one copy where every caller may reach it, and delete the rest.
-- Copies in different zones: the finding names the zones that may hold the one you keep. If it names none, declare one that every caller may reach.${shutOut ? REPORTED_ANYWHERE : ""}
+- Copies in different zones: the finding names the zones that may hold the one you keep. If it names none, declare one that every caller may reach.${keptApart ? KEPT_APART : ""}${shutOut ? REPORTED_ANYWHERE : ""}
 - Copies in two packages where none may: keep the copy in a third package, and name it under \`allow\` in both.
 - Moving into a new file: write it whole first, then delete the copies before you edit it again.
 - Moving into an existing file: delete the copies, add it there, then import it. An edit made while a second copy stands can be refused.
@@ -80,10 +84,8 @@ const findingsFor = (project: Project, { key, copies }: Duplicate, ending: strin
     };
   });
 
-export interface DuplicationInput {
+export interface DuplicationInput extends PlacedBy {
   readonly minSize: number;
-  readonly boundaries: readonly BoundaryRule[];
-  readonly judge: JudgePlanned;
 }
 
 const isBetweenTestAndCode = (project: Project, { copies }: Duplicate): boolean => {
@@ -92,12 +94,12 @@ const isBetweenTestAndCode = (project: Project, { copies }: Duplicate): boolean 
   return inTests.length > 0 && inTests.length < copies.length;
 };
 
-export function duplicationClaim({ minSize, boundaries, judge }: DuplicationInput): Claim {
+export function duplicationClaim({ minSize, ...placedBy }: DuplicationInput): Claim {
   return {
     name: "no-declaration-is-written-twice",
     check: ({ project }) => {
       const duplicates = duplicatesIn(project, minSize);
-      const shared = sharedCopies(project, duplicates, { rules: boundaries, judge });
+      const shared = sharedCopies(project, duplicates, placedBy);
 
       return {
         findings: duplicates.flatMap((duplicate) =>
@@ -106,6 +108,7 @@ export function duplicationClaim({ minSize, boundaries, judge }: DuplicationInpu
         guidance: guidanceFor({
           testAndCode: duplicates.some((duplicate) => isBetweenTestAndCode(project, duplicate)),
           shutOut: [...shared.values()].some(({ shutOut }) => shutOut),
+          keptApart: [...shared.values()].some(({ keptApart }) => keptApart),
         }),
       };
     },

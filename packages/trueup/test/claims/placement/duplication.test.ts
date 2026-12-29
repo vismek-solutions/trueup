@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureAt } from "../../support/fixtures.ts";
-import { findingsIn, messagesIn } from "../../support/report.ts";
+import { findingsIn, guidanceIn, messagesIn } from "../../support/report.ts";
 import { check } from "../../../src/main.ts";
 import type { Report } from "../../../src/report/model.ts";
 
@@ -15,8 +15,6 @@ const runWith = (duplication?: number): Promise<Report> =>
     zones: [{ name: "app", patterns: ["src/**"] }],
     ...(duplication === undefined ? {} : { duplication }),
   });
-
-const guidanceIn = ({ claims }: Report): string => claims.find(({ claim }) => claim === CLAIM)?.guidance ?? "";
 
 describe("finding the same declaration written twice", () => {
   it("says nothing until a size is set", async () => {
@@ -97,7 +95,7 @@ describe("finding the same declaration written twice", () => {
   });
 
   it("tells the reader to keep one and delete the rest", async () => {
-    const guidance = guidanceIn(await runWith(40));
+    const guidance = guidanceIn(await runWith(40), CLAIM);
 
     expect(guidance).toContain("Do this:\n- Keep one copy where every caller may reach it, and delete the rest.");
   });
@@ -115,7 +113,7 @@ describe("finding the same declaration written twice", () => {
 
   it("tells a test to write its expected value out rather than import what it checks", async () => {
     const copy = 'const fingerprint = (key: string) => createHash("sha256").update(key).digest("hex");\n';
-    const said = async (...files: string[]): Promise<string> => guidanceIn(await across(copy, files));
+    const said = async (...files: string[]): Promise<string> => guidanceIn(await across(copy, files), CLAIM);
 
     expect(await said("src/keys.ts", "test/keys.test.ts")).toContain(
       "Do this:\n- A copy in a test and one in the code: never import it to work out an expected value,",
