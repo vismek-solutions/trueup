@@ -1,4 +1,3 @@
-import { basename, dirname, join } from "node:path";
 import { reachOf, type Homes, type Rulebook } from "../../main.ts";
 import { items, listed, spoken, tagged } from "../tags.ts";
 import type { FullDirectory } from "./crowding.ts";
@@ -29,25 +28,8 @@ const closureOf = (rules: Rulebook, from: readonly string[]): ReadonlySet<string
 export interface HomeLinesInput extends Homes {
   readonly rules: Rulebook;
   readonly homes: readonly Home[];
+  readonly command: string;
 }
-
-const shallowest = (files: readonly string[]): string | undefined => {
-  let nearest: string | undefined;
-
-  for (const file of files) {
-    if (nearest === undefined || dirname(file).length < dirname(nearest).length) nearest = file;
-  }
-
-  return nearest;
-};
-
-export const probeFor = (files: readonly string[]): string | null => {
-  const file = shallowest(files);
-  if (file === undefined) return null;
-
-  const name = basename(file);
-  return join(dirname(file), `probe${name.slice(name.indexOf("."))}`);
-};
 
 const placed = ({ zone, where, full }: Home): string => {
   if (where === null) return zone;
@@ -101,7 +83,14 @@ const cycleThrough = ({ rules, needs, readers }: HomeLinesInput): Cycle | null =
 };
 
 const deadEnd = (input: HomeLinesInput): readonly string[] => {
-  const { needs, readers, reported, onlyReader, onlyTests } = input;
+  const { needs, readers, reported, onlyReader, onlyTests, stoppedBy, command } = input;
+  if (stoppedBy.length > 0) {
+    return [
+      "every zone that may hold it is reported below, so something around it has to change first",
+      `${command} docs ${stoppedBy.join(" ")} says how`,
+    ];
+  }
+
   if (onlyReader !== null) return shutOutOf(onlyReader, input);
   if (onlyTests) {
     return ["only tests read it, so colocation reports it in every zone without the tests role", "declare one with that role"];
@@ -128,12 +117,15 @@ const deadEnd = (input: HomeLinesInput): readonly string[] => {
 
 const reportedLines = ({ reported }: HomeLinesInput): readonly string[] => {
   const zones = new Map<string, readonly string[]>();
-  for (const { zone, message } of reported) zones.set(message, [...(zones.get(message) ?? []), zone]);
+  for (const { zone, claim, message } of reported) {
+    const said = `${claim}  ${message}`;
+    zones.set(said, [...(zones.get(said) ?? []), zone]);
+  }
   if (zones.size === 0) return [];
 
   return listed(
-    "reported-by-colocation",
-    [...zones].map(([message, held]) => `${spoken(held)}: ${message}`),
+    "reported",
+    [...zones].map(([said, held]) => `${spoken(held)}: ${said}`),
   );
 };
 

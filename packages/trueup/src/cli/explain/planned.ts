@@ -1,16 +1,18 @@
+import { existsSync } from "node:fs";
 import { dirname, relative } from "node:path";
-import { findingsAt, homesFor, placementOf } from "../../main.ts";
+import { findingsAt, homesFor } from "../../main.ts";
 import { resolveInclude } from "../../config/load.ts";
+import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { unanalysed, type Opened } from "../preamble.ts";
 import { claimLines } from "./claims.ts";
 import { fullDirectoryFor } from "./crowding.ts";
-import { homeLines, probeFor, type Home } from "./homes.ts";
+import { homeLines, type Home } from "./homes.ts";
 
 export const NEEDS = "--needs=";
 
 export const READ_BY = "--read-by=";
 
-const LIMIT = "only claims about its imports are asked here; the rest judge the file once it is written";
+const LIMIT = "only claims about its imports and its place are asked here; the rest judge the file once it is written";
 
 export type Plan = Pick<Parameters<typeof findingsAt>[0], "needs" | "readers">;
 
@@ -33,23 +35,22 @@ export const unplacedIn = ({ config, root, project }: Opened, { needs, readers }
 
 export const homeLinesFor = (opened: Opened, plan: Plan): readonly string[] => {
   const { config, root, project } = opened;
-  const { zones, boundaries, isolate, colocation } = config;
+  const { zones, boundaries, isolate, colocation, testInternals, command = DEFAULT_COMMAND } = config;
   const rules = { zones, boundaries };
-  const homeIn = (zone: string): Home => {
-    const probe = probeFor(project.filesIn(zone));
-    if (probe === null || placementOf({ ...rules, root, path: probe }).zone !== zone) {
-      return { zone, where: null, full: null };
-    }
-    return { zone, where: relative(root, dirname(probe)) || ".", full: fullDirectoryFor(opened, probe) };
-  };
 
-  const answer = homesFor({ ...rules, ...plan, project, isolate, colocation });
-  return homeLines({ ...answer, rules, homes: answer.open.map(homeIn) });
+  const answer = homesFor({ ...rules, ...plan, project, isolate, colocation, testInternals });
+  const homes = answer.open.map(({ zone, path }): Home =>
+    path === null
+      ? { zone, where: null, full: null }
+      : { zone, where: relative(root, dirname(path)) || ".", full: fullDirectoryFor(opened, path) },
+  );
+  return homeLines({ ...answer, rules, homes, command });
 };
 
 export const verdictLinesFor = ({ config, project }: Opened, path: string, plan: Plan): readonly string[] => {
   const { zones, boundaries, isolate, colocation, testInternals } = config;
-  const caused = findingsAt({ ...plan, project, path, zones, boundaries, isolate, colocation, testInternals });
+  const rules = { zones, boundaries, isolate, colocation, testInternals };
+  const caused = findingsAt({ ...rules, ...plan, project, path, isWritten: existsSync(path) });
   const against = caused.flatMap(({ claim, findings }) =>
     findings.map(({ file, message }) =>
       [claim, ...(file === null ? [] : [project.relative(file)]), message].join("  "),

@@ -18,6 +18,6 @@ export default defineConfig({
     { from: "domain", allow: [] },
     { from: "mail", allow: ["domain"] },
   ],
-  isolate: [{ siblings: "src/*" }],
+  isolate: [{ siblings: "src/*", except: ["*"] }],
   colocation: true,
 });

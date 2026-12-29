@@ -190,9 +190,9 @@ describe("a rulebook that turns colocation on", () => {
         "<may-live>",
         "* ui, at src/ui",
         "</may-live>",
-        "<reported-by-colocation>",
-        "* api: declares it, used only by src/ui/screen.ts, so the file is in the wrong directory rather than the declaration",
-        "</reported-by-colocation>",
+        "<reported>",
+        `* api: ${COLOCATION}  declares it, used only by src/ui/screen.ts, so the file is in the wrong directory rather than the declaration`,
+        "</reported>",
         "</new-file>",
         "",
       ].join("\n"),
@@ -213,7 +213,7 @@ describe("a rulebook that turns colocation on", () => {
 
       const messages = await messagesFor(join(written, "colocated.config.ts"), COLOCATION);
       expect(messages).toContain("declares it, used only by src/ui/screen.ts");
-      expect(said).toContain(`* api: ${messages}\n`);
+      expect(said).toContain(`* api: ${COLOCATION}  ${messages}\n`);
     } finally {
       discard(written);
     }
@@ -229,7 +229,7 @@ describe("a rulebook that turns colocation on", () => {
     const output = await colocated("--read-by=src/store/db.ts,src/store/adapters/pg.ts");
 
     expect(output).toContain("<read-by>\n* store\n</read-by>\n<may-live>\n* store, at src/store\n</may-live>");
-    expect(output).toContain("* mail: declares it, used only by src/store (2 files), so");
+    expect(output).toContain(`* mail: ${COLOCATION}  declares it, used only by src/store (2 files), so`);
   });
 
   it("asks for a new zone when each home would keep one reader outside it", async () => {
@@ -239,9 +239,9 @@ describe("a rulebook that turns colocation on", () => {
         "colocation reports it in every zone that may hold it, because only one other zone reads it there",
         "declare one, named for what it holds rather than for being shared",
         "</may-live>",
-        "<reported-by-colocation>",
-        "* api: declares it, used outside its zone only by src/ui/screen.ts, and inside its zone as well",
-        "</reported-by-colocation>",
+        "<reported>",
+        `* api: ${COLOCATION}  declares it, used outside its zone only by src/ui/screen.ts, and inside its zone as well`,
+        "</reported>",
       ].join("\n"),
     );
   });
@@ -253,8 +253,8 @@ describe("a rulebook that turns colocation on", () => {
         "only api counts as a reader, so colocation reports this file in every other zone, and entry may not reach api",
         "give what entry does with it a home in a zone without a role, so a second zone reads it",
         "</may-live>",
-        "<reported-by-colocation>",
-        "* domain: declares it, used only by src/api/client.ts, so",
+        "<reported>",
+        `* domain: ${COLOCATION}  declares it, used only by src/api/client.ts, so`,
       ].join("\n"),
     );
   });
@@ -268,9 +268,9 @@ describe("a rulebook that turns colocation on", () => {
         "<may-live>",
         "* ui, at src/ui",
         "</may-live>",
-        "<reported-by-colocation>",
-        "* domain: exports it, which only tests use",
-        "</reported-by-colocation>",
+        "<reported>",
+        "* domain: no-export-exists-only-for-a-test  exports it, which only tests use",
+        "</reported>",
       ].join("\n"),
     );
     expect(await tested("--read-by=src/ui/screen.ts,src/store/db.ts")).toContain(
@@ -290,8 +290,8 @@ describe("a rulebook that turns colocation on", () => {
         "only store counts as a reader, so colocation reports this file in every other zone, and store may not reach domain",
         "keep in store what only it uses, and hand it what comes from domain as an argument",
         "</may-live>",
-        "<reported-by-colocation>",
-        "* api and mail: declares it, used only by src/store/db.ts, so",
+        "<reported>",
+        `* api and mail: ${COLOCATION}  declares it, used only by src/store/db.ts, so`,
       ].join("\n"),
     );
     expect(await colocated(`${DOMAIN},src/api/client.ts`, "--read-by=src/store/db.ts")).toContain(

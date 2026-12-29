@@ -131,6 +131,8 @@ npx trueup explain --needs=src/domain/thing.ts --read-by=src/ui/screen.ts
 
 The first flag names the files it must import. The second names the files that will import it, and you may leave it off. Both take several paths, separated by commas. Name every reader, because the [colocation check](/checks/placement/#colocation-code-with-only-one-customer) counts them.
 
+Each folder in the answer has passed the same checks as a place you name yourself, which the next section shows. A zone that your boundaries allow and another check refuses is listed under `reported`, with the check and its reason.
+
 When no zone can hold the file, the answer says why and what to do instead. Usually a zone is missing, or the file does two jobs and has to be split.
 
 ### Checking a place you have in mind
@@ -152,7 +154,7 @@ npx trueup explain src/shared/price.ts --read-by=src/cart/page.ts
 </may-reach>
 <claims>
 * no-value-is-declared-away-from-its-only-consumer  src/shared/price.ts  declares it, used only by src/cart/page.ts, so the file is in the wrong directory rather than the declaration
-only claims about its imports are asked here; the rest judge the file once it is written
+only claims about its imports and its place are asked here; the rest judge the file once it is written
 </claims>
 </answer>
 ```

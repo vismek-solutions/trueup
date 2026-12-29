@@ -42,13 +42,12 @@ export function runClaims(claims: readonly Claim[], context: CheckContext): Repo
   };
 }
 
-export const causedBetween = (
-  claims: readonly ProjectClaim[],
-  before: Project,
-  after: Project,
-): readonly ClaimResult[] => {
+export type CausedIn = (after: Project) => readonly ClaimResult[];
+
+export const causedSince = (claims: readonly ProjectClaim[], before: Project): CausedIn => {
   const judged = (project: Project): readonly ClaimResult[] =>
     claims.map((claim) => ({ claim: claim.name, ...claim.check({ project }) }));
+  const isNew = newSince(judged(before));
 
-  return keepingFindings(judged(after), newSince(judged(before)));
+  return (after) => keepingFindings(judged(after), isNew);
 };

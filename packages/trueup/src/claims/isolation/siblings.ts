@@ -3,7 +3,7 @@ import picomatch from "picomatch";
 import { toPosix } from "../../paths/posix.ts";
 import type { Project, ResolvedImport } from "../../project/model.ts";
 import type { Finding } from "../../report/model.ts";
-import type { Claim, ProjectClaim } from "../model.ts";
+import type { ProjectClaim } from "../model.ts";
 import { groupReader, type GroupOf } from "./groups.ts";
 import { reachWording, type Sharing, type SiblingException, sharingOf } from "./sharing.ts";
 
@@ -229,11 +229,11 @@ export const siblingsFor = ({ rules, root, project, path }: SiblingsInput): read
   });
 };
 
-export function loosePlacementClaim(rules: readonly IsolationRule[]): Claim {
+export function loosePlacementClaim(rules: readonly IsolationRule[]): ProjectClaim {
   return {
     name: "no-file-sits-loose-beside-a-group",
-    check: ({ root, project }) => ({
-      findings: rules.flatMap((rule) => looseIn(rule, root, project)),
+    check: ({ project }) => ({
+      findings: rules.flatMap((rule) => looseIn(rule, project.root, project)),
       guidance: LOOSE,
     }),
   };

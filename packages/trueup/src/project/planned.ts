@@ -57,6 +57,7 @@ export function withPlannedFiles(project: Project, planned: readonly PlannedFile
 
   return {
     ...project,
+    files: [...new Set([...project.files, ...plans.keys()])],
     zoneOf,
     exportsOf: (file) => {
       const plan = plans.get(file);

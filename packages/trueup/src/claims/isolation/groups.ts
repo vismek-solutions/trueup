@@ -26,6 +26,16 @@ export const groupReader = (root: string, pattern: string): GroupOf => {
   };
 };
 
+export const standingReader = (patterns: readonly string[], root: string): ((file: string) => string) => {
+  const readers = patterns.map((pattern) => ({
+    groupOf: groupReader(root, pattern),
+    isBeside: picomatch(pattern, { dot: true }),
+  }));
+
+  return (file) =>
+    JSON.stringify(readers.map(({ groupOf, isBeside }) => groupOf(file) ?? isBeside(toPosix(relative(root, file)))));
+};
+
 export const partReader = (patterns: readonly string[], root: string): ((file: string) => string) => {
   const readers = patterns.map((pattern) => ({ pattern, groupOf: groupReader(root, pattern) }));
 
