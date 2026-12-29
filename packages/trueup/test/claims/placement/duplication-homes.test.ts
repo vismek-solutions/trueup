@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureAt } from "../../support/fixtures.ts";
-import { messagesIn } from "../../support/report.ts";
+import { guidanceIn, messagesIn } from "../../support/report.ts";
 import { check } from "../../../src/main.ts";
 import type { BoundaryRule } from "../../../src/claims/boundary.ts";
 import type { Report } from "../../../src/report/model.ts";
@@ -80,20 +80,63 @@ describe("saying where a copy written in two zones could be shared", () => {
   });
 });
 
-describe("naming only homes the colocation check accepts", () => {
-  const FOUND = "declares slug, which is written the same way in src/web/slugs.ts, and";
-  const EITHER_WAY: BoundaryRule[] = [
-    { from: "web", allow: ["app"] },
-    { from: "app", allow: ["web"] },
-  ];
+const FOUND = "declares slug, which is written the same way in src/web/slugs.ts, and";
+const EITHER_WAY: BoundaryRule[] = [
+  { from: "web", allow: ["app"] },
+  { from: "app", allow: ["web"] },
+];
 
+describe("naming only homes the rules between folders accept", () => {
+  const APART = "no-sibling-directory-reaches-another";
+  const OUTSIDE = "the new zone has to lie outside that group";
+
+  it("leaves out a zone that the sibling rule keeps a copy from reaching", async () => {
+    const apart = await report({ boundaries: LAYERED, isolate: [{ siblings: "src/*" }] });
+    const shared = await report({ boundaries: LAYERED, isolate: [{ siblings: "src/*", except: ["lib"] }] });
+
+    expect(saidOf("slug", apart)).toBe(
+      `${FOUND} a shared copy needs a zone of its own, because ${APART} would report it in lib and store`,
+    );
+    expect(guidanceIn(apart, CLAIM)).toContain(OUTSIDE);
+    expect(saidOf("slug", shared)).toBe(`${FOUND} a shared copy may live in lib`);
+    expect(saidOf("total", shared)).toContain(`because ${APART} would report it in store`);
+    expect(guidanceIn(await report({ boundaries: SEALED }), CLAIM)).not.toContain(OUTSIDE);
+  });
+
+  it("names a zone that has no file yet, whatever else the sibling rule reports", async () => {
+    const zones = [...zonesWith(), { name: "words", patterns: ["words/**"] }];
+    const isolate = [{ siblings: "src/*" }, { siblings: "gone/*" }];
+    const boundaries = LAYERED.map(({ from, allow }) => ({ from, allow: [...allow, "words"] }));
+
+    expect(await about("slug", boundaries, { zones, isolate })).toBe(`${FOUND} a shared copy may live in words`);
+  });
+
+  it("leaves out a zone where the shared copy would close a cycle", async () => {
+    const reading = written({
+      "web/title.ts": 'export const title = "web";\n',
+      "app/page.ts": 'import { title } from "../web/title.js";\n\nexport const page = title;\n',
+    });
+
+    expect(await about("slug", EITHER_WAY)).toBe(`${FOUND} a shared copy may live in app or web`);
+    expect(await about("slug", EITHER_WAY, reading)).toBe(`${FOUND} a shared copy may live in web`);
+  });
+
+  it("names the sibling rule when it closes the one zone that colocation leaves", async () => {
+    const zones = zonesWith({ app: "wiring" });
+    const isolate = [{ siblings: "src/*" }];
+
+    expect(await about("slug", EITHER_WAY, { zones, isolate, colocation: true })).toBe(
+      `${FOUND} no zone may hold a shared copy, because ${APART} reports it in web and colocation reports it anywhere else`,
+    );
+  });
+});
+
+describe("naming only homes the colocation check accepts", () => {
   const colocated = (boundaries: BoundaryRule[], options: Options = {}): Promise<Report> =>
     report({ boundaries, colocation: true, ...options });
 
   const slugIn = async (...asked: Parameters<typeof colocated>): Promise<string> =>
     saidOf("slug", await colocated(...asked));
-
-  const guidanceIn = ({ claims }: Report): string => claims.find(({ claim }) => claim === CLAIM)?.guidance ?? "";
 
   it("asks for a new zone when each home would keep one reader outside it", async () => {
     const reversed = zonesWith().reverse();
@@ -119,11 +162,11 @@ describe("naming only homes the colocation check accepts", () => {
       `declares slug, which is written the same way in src/loose.ts, src/web/slugs.ts, ${keptOut}`,
     );
     expect(saidOf("Kind", shutOut)).toContain("a shared copy may live in lib or store");
-    expect(guidanceIn(shutOut)).toContain("a new zone closes nothing");
+    expect(guidanceIn(shutOut, CLAIM)).toContain("a new zone closes nothing");
 
     const reachable = await colocated(EITHER_WAY, { zones });
     expect(saidOf("slug", reachable)).toBe(`${FOUND} a shared copy may live in web`);
-    expect(guidanceIn(reachable)).toContain("declare one that every caller may reach.\n- Copies in two packages");
+    expect(guidanceIn(reachable, CLAIM)).toContain("declare one that every caller may reach.\n- Copies in two packages");
   });
 
   it("asks for a zone with the tests role when only tests use a copy, whoever names its type", async () => {

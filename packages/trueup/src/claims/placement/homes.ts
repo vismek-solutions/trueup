@@ -13,9 +13,26 @@ export type Refusals = ReadonlyMap<string | null, HomeRefusal>;
 
 export type JudgePlanned = (project: Project, planned: readonly PlannedFile[]) => Refusals;
 
+export interface OpenHome {
+  readonly zone: string;
+  readonly path: string | null;
+}
+
+export interface JudgedHome extends OpenHome {
+  readonly refusal: HomeRefusal | null;
+}
+
+export interface AskedZones {
+  readonly file: Unplaced;
+  readonly zones: readonly string[];
+}
+
+export type JudgeFolders = (project: Project, asked: readonly AskedZones[]) => readonly (readonly JudgedHome[])[];
+
 export interface PlacedBy {
   readonly rules: readonly BoundaryRule[];
   readonly judge: JudgePlanned;
+  readonly judgeFolders: JudgeFolders;
 }
 
 export interface ReportedHome extends HomeRefusal {
@@ -28,8 +45,9 @@ export interface Neighbours {
 }
 
 export interface PlannedHomes extends Neighbours {
-  readonly open: readonly string[];
+  readonly open: readonly OpenHome[];
   readonly reported: readonly ReportedHome[];
+  readonly stopped: readonly ReportedHome[];
   readonly onlyReader: string | null;
   readonly onlyTests: boolean;
 }
@@ -68,7 +86,21 @@ const questionsOn =
 const plannedFor = ({ file, allowed, pathIn }: Question): readonly PlannedFile[] =>
   [...allowed, NEW_ZONE].map((zone) => ({ ...file, zone, path: pathIn(zone) }));
 
-const answerTo = (question: Question, refusals: Refusals, project: Project): PlannedHomes => {
+const refusedAmong = (judged: readonly JudgedHome[]): readonly ReportedHome[] =>
+  judged.flatMap(({ zone, refusal }) => (refusal === null ? [] : [{ zone, ...refusal }]));
+
+const zonesLeft = ({ file, allowed, pathIn }: Question, refusals: Refusals): AskedZones => ({
+  file,
+  zones: allowed.filter((zone) => !refusals.has(pathIn(zone))),
+});
+
+interface Judged {
+  readonly project: Project;
+  readonly refusals: Refusals;
+  readonly left: readonly JudgedHome[];
+}
+
+const answerTo = (question: Question, { project, refusals, left }: Judged): PlannedHomes => {
   const { file, needs, readers, allowed, pathIn } = question;
   const importers = zonesOf(file.readers.filter(({ kind }) => kind === "value"), project);
   const counted = importers.find((zone) => project.roleOf(zone) === null);
@@ -77,32 +109,42 @@ const answerTo = (question: Question, refusals: Refusals, project: Project): Pla
   return {
     needs,
     readers,
-    open: allowed.filter((zone) => !refusals.has(pathIn(zone))),
-    reported: allowed.flatMap((zone) => {
-      const refusal = refusals.get(pathIn(zone));
-      return refusal === undefined ? [] : [{ zone, ...refusal }];
-    }),
+    open: left.filter(({ refusal }) => refusal === null).map(({ zone, path }) => ({ zone, path })),
+    reported: refusedAmong(allowed.map((zone) => ({ zone, path: null, refusal: refusals.get(pathIn(zone)) ?? null }))),
+    stopped: refusedAmong(left),
     onlyReader: refusedAnew ? (counted ?? null) : null,
     onlyTests: refusedAnew && counted === undefined,
   };
 };
 
-export const homeOf = (file: Unplaced, project: Project, { rules, judge }: PlacedBy): PlannedHomes => {
+export const homeOf = (file: Unplaced, project: Project, { rules, judge, judgeFolders }: PlacedBy): PlannedHomes => {
   const question = questionsOn(project, rules)(file, 0);
-  return answerTo(question, judge(project, plannedFor(question)), project);
+  const refusals = judge(project, plannedFor(question));
+  const left = judgeFolders(project, [zonesLeft(question, refusals)]).flat();
+
+  return answerTo(question, { project, refusals, left });
 };
 
 export const homesIn = <File extends Unplaced>(
   project: Project,
   files: readonly File[],
-  { rules, judge }: PlacedBy,
+  { rules, judge, judgeFolders }: PlacedBy,
 ): readonly HomesOf<File>[] => {
+  if (files.length === 0) return [];
+
   const questionOn = questionsOn(project, rules);
   const asked = files.map((file, at) => ({ file, question: questionOn(file, at) }));
   const refusals = judge(
     project,
     asked.flatMap(({ question }) => plannedFor(question)),
   );
+  const judged = judgeFolders(
+    project,
+    asked.map(({ question }) => zonesLeft(question, refusals)),
+  );
 
-  return asked.map(({ file, question }) => ({ file, homes: answerTo(question, refusals, project) }));
+  return asked.map(({ file, question }, at) => ({
+    file,
+    homes: answerTo(question, { project, refusals, left: judged[at] ?? [] }),
+  }));
 };

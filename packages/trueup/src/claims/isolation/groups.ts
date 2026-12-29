@@ -2,6 +2,8 @@ import { relative } from "node:path";
 import picomatch from "picomatch";
 import { toPosix } from "../../paths/posix.ts";
 
+export const SIBLINGS_APART = "no-sibling-directory-reaches-another";
+
 export type GroupOf = (file: string) => string | null;
 
 export const groupReader = (root: string, pattern: string): GroupOf => {
