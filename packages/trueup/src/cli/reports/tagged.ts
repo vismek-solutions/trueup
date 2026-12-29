@@ -1,3 +1,4 @@
+import { STALE_CLAIM } from "../../ratchet/apply.ts";
 import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import type { ClaimResult, Finding, Report } from "../../report/model.ts";
 import { type Attributes, items, listed, tagged } from "../tags.ts";
@@ -12,11 +13,13 @@ interface Problem {
 const keyOf = (claim: string, finding: Finding): string =>
   `${claim}\0${finding.group ?? `${finding.file ?? ""}\0${finding.start ?? ""}\0${finding.message}`}`;
 
-const problemsIn = (report: Report, keep: (finding: Finding) => boolean): Problem[] => {
+type Keep = (finding: Finding, claim: ClaimResult) => boolean;
+
+const problemsIn = (report: Report, keep: Keep): Problem[] => {
   const byKey = new Map<string, Problem>();
 
   for (const claim of report.claims) {
-    for (const finding of claim.findings.filter(keep)) {
+    for (const finding of claim.findings.filter((found) => keep(found, claim))) {
       const key = keyOf(claim.claim, finding);
       const found = byKey.get(key);
       if (found === undefined) byKey.set(key, { claim, findings: [finding] });
@@ -30,6 +33,9 @@ const problemsIn = (report: Report, keep: (finding: Finding) => boolean): Proble
 const failing = (finding: Finding): boolean => finding.severity === "error";
 
 const accepted = (finding: Finding): boolean => finding.accepted === true;
+
+const warns: Keep = (finding, claim) =>
+  finding.severity === "warning" && !accepted(finding) && claim.claim !== STALE_CLAIM;
 
 const scopeOf = (only: string | undefined): string => (only === undefined ? "" : ` in \`${only}\``);
 
@@ -112,15 +118,25 @@ export function renderNext(report: Report, root: string, options: NextInput = {}
     ].join("\n");
   }
 
+  const stale = ratchet === undefined || ratchet.stale === 0 ? "" : `${ratchet.stale} stale`;
+  const staleLine = stale === "" ? [] : tagged("baseline", stale);
+  const warnings = problemsIn(scoped, warns);
+  const warning = warnings[0];
+
+  if (warning !== undefined) {
+    return [
+      ...summaryOf(report, `nothing failing${scopeOf(only)}, warning 1 of ${warnings.length}`),
+      ...staleLine,
+      "",
+      ...problemTag(warning, { root, at, counted: { warnings: String(warning.findings.length) } }),
+    ].join("\n");
+  }
+
   const debts = problemsIn(scoped, accepted);
   const owed = debts[0];
-  const stale = ratchet === undefined || ratchet.stale === 0 ? "" : `${ratchet.stale} stale`;
 
   if (owed === undefined) {
-    return [
-      ...summaryOf(report, `nothing left to fix${scopeOf(only)}`),
-      ...(stale === "" ? [] : tagged("baseline", stale)),
-    ].join("\n");
+    return [...summaryOf(report, `nothing left to fix${scopeOf(only)}`), ...staleLine].join("\n");
   }
 
   return [
@@ -152,6 +168,10 @@ export function renderDots(report: Report, root: string, ratchet?: RatchetSummar
     return ["", ...problemTag({ claim, findings: hits }, { root, at, counted: { errors: String(hits.length) } })];
   });
 
+  const warned = report.claims
+    .filter((claim) => claim.findings.some((finding) => warns(finding, claim)))
+    .map((claim) => claim.claim);
+
   return [
     ...tagged("marks", report.claims.map((claim) => markOf(claim.findings)).join("")),
     ...tagged(
@@ -159,6 +179,7 @@ export function renderDots(report: Report, root: string, ratchet?: RatchetSummar
       `${plural(coverage.files, "file")}, ${plural(coverage.edges, "edge")}, ${coverage.unresolvedImports} unresolved`,
     ),
     ...(ratchet === undefined ? [] : tagged("baseline", `${ratchet.known} known, ${ratchet.stale} stale`)),
+    ...(warned.length === 0 ? [] : tagged("warnings", warned.join(", "))),
     ...(report.notices ?? []).flatMap((notice) => tagged("notice", notice)),
     ...detail,
     "",

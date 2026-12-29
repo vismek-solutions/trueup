@@ -46,6 +46,36 @@ describe("the next report, to the character", () => {
     );
   });
 
+  it("shows a warning with its advice once nothing fails, ahead of what the baseline accepted", () => {
+    const warned = reportOf([
+      ...ACCEPTED.claims,
+      { claim: "a-warning-claim", guidance: "Land it first.", findings: [warning("nears the limit", null)] },
+    ]);
+
+    expect(renderNext(warned, "/p", { ratchet: { known: 1, stale: 1 } })).toBe(
+      [
+        "<summary>nothing failing, warning 1 of 1, 3 claims, 0 errors, 3 warnings</summary>",
+        "<baseline>1 stale</baseline>",
+        "",
+        '<claim name="a-warning-claim" warnings="1">',
+        "<findings>",
+        "* nears the limit",
+        "</findings>",
+        "<guidance>",
+        "Land it first.",
+        "</guidance>",
+        "</claim>",
+      ].join("\n"),
+    );
+    expect(renderNext(warned, "/p", { only: "boundary" })).toContain('" accepted="1">');
+  });
+
+  it("shows the warning of the claim asked for while another claim still fails", () => {
+    expect(renderNext(MIXED, "/p", { only: "a-warning" })).toContain(
+      "<summary>nothing failing in `a-warning`, warning 1 of 1, 3 claims, 1 error, 2 warnings</summary>",
+    );
+  });
+
   it("offers what the baseline accepted once nothing is failing, rather than stopping there", () => {
     expect(renderNext(ACCEPTED, "/p", { ratchet: { known: 1, stale: 0 } })).toBe(
       [

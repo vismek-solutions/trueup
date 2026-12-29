@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { render } from "../../src/cli/render.ts";
 import { renderDots } from "../../src/cli/reports/tagged.ts";
 import type { Report } from "../../src/report/model.ts";
-import { COVERAGE, error, MIXED, reportOf } from "../support/sample-report.ts";
+import { COVERAGE, error, kept, MIXED, reportOf, warning } from "../support/sample-report.ts";
 
 const LONG = "a-claim-whose-name-runs-past-the-default-column";
 
@@ -145,11 +145,12 @@ describe("the full report, to the character", () => {
 });
 
 describe("the dots report, to the character", () => {
-  it("writes exactly this, one mark per claim and detail only for the failures", () => {
+  it("writes exactly this, detail only for the failures and the name of each claim that warns", () => {
     expect(renderDots(MIXED, "/p")).toBe(
       [
         "<marks>.E!</marks>",
         "<coverage>3 files, 2 edges, 0 unresolved</coverage>",
+        "<warnings>a-mixed-claim, a-warning-claim</warnings>",
         "",
         '<claim name="a-mixed-claim" errors="1">',
         "<findings>",
@@ -167,6 +168,19 @@ describe("the dots report, to the character", () => {
 
   it("marks a claim that only warns apart from one that passed and one that failed", () => {
     expect(renderDots(MIXED, "/p").split("\n")[0]).toBe("<marks>.E!</marks>");
+  });
+
+  it("names no claim for warnings that the baseline line counts already", () => {
+    const counted = reportOf([
+      { claim: "a-claim", guidance: "g", findings: [kept("a violation held in the baseline", "/p/a.ts")] },
+      {
+        claim: "every-baseline-entry-is-still-needed",
+        guidance: "g",
+        findings: [warning("a-claim no longer reports this: a violation fixed long ago", null)],
+      },
+    ]);
+
+    expect(renderDots(counted, "/p", { known: 1, stale: 1 })).not.toContain("<warnings>");
   });
 
   it("adds a baseline line only when there is a baseline", () => {
