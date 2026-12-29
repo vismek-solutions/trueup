@@ -91,6 +91,8 @@ An edit such as "replace this function's body" can only be checked after the wri
 
 For [your rulebook and other protected files](/agents/protection/) the guard does not need the result, so it asks you before the write. That includes a replacement across many files, when one of the files is protected. Only a rename in another file passes without a question when it updates an import in your rulebook. The rules mean the same after it.
 
+After a replacement across many files, the guard compares the protected files with how they were before it. If one changed and nobody asked you about it, you and the agent both get a message that names the file.
+
 One case needs care: a second Serena server that works in another git worktree. It names files relative to its own folder, and the guard cannot see which folder that is. Give that server hooks of its own, in the file of the subagent that uses it. Name the server in both matchers, and start the command in the worktree:
 
 ```sh

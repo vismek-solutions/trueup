@@ -13,8 +13,13 @@ export interface SweptFile {
 /** Whether a replacement across files would change this one. In doubt it would. */
 export type Reaches = (file: SweptFile) => boolean;
 
-// Python gives these a meaning, and JavaScript reads them as plain letters
-const PYTHON_ONLY = /\\[AZzNUa]|\{,\d+\}/;
+// JavaScript reads these too and means something else, such as an empty class for a leading closing bracket
+const PYTHON_ONLY = /\\[AZzNUa]|\{,\d*\}|(?<!\\)(?:\\\\)*\[\^?\]/;
+
+// a letter with an accent is a word character in Python alone
+const ACCENTED = /(?!\w)[\p{L}\p{N}]/gu;
+
+const unaccented = (text: string): string => text.replace(ACCENTED, "x");
 
 const readOrNull = <T>(read: () => T): T | null => {
   try {
@@ -28,7 +33,7 @@ const holding = (needle: string, mode: unknown): ((text: string) => boolean) => 
   if (mode !== "regex") return (text) => text.includes(needle);
 
   const expression = PYTHON_ONLY.test(needle) ? null : readOrNull(() => new RegExp(needle, "ms"));
-  return (text) => expression?.test(text) ?? true;
+  return (text) => expression === null || expression.test(text) || expression.test(unaccented(text));
 };
 
 const globIn = (value: unknown): ((path: string) => boolean) | null => {

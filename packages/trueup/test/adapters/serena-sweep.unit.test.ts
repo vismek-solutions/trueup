@@ -29,10 +29,24 @@ describe("telling whether a replacement across files would change one of them", 
     expect(onWindows({ needle: "zones: [\n  {" })).toBe(true);
   });
 
-  it("counts a pattern only Python can read as one that finds something", () => {
-    for (const needle of ["(?P<name>runner)", "runner\\Z", "(?i)runner", "x{,3}runner"]) {
+  it("counts a pattern that Python reads in its own way as one that finds something", () => {
+    const pythonOnly = ["(?P<name>runner)", "runner\\Z", "(?i)runner", "x{,3}runner", "x{,}runner"];
+    const closingFirst = ["[]}]runner", "[^]x]runner", "\\\\[]x]runner"];
+    const alike = ["[\\]}]runner", "runner\\[]", "runner\\[\\]"];
+
+    for (const needle of [...pythonOnly, ...closingFirst]) {
       expect(inMember({ mode: "regex", needle }), needle).toBe(true);
     }
+    for (const needle of alike) expect(inMember({ mode: "regex", needle }), needle).toBe(false);
+  });
+
+  it("counts a letter with an accent as part of a word, as Python does", () => {
+    const inAccents = reached(MEMBER, "// kôň\n");
+
+    expect(inAccents({ mode: "regex", needle: "k\\w+$" })).toBe(true);
+    expect(inAccents({ mode: "regex", needle: "kôň" })).toBe(true);
+    expect(inAccents({ mode: "regex", needle: "k\\w{3}" })).toBe(false);
+    expect(inMember({ mode: "regex", needle: "ň" })).toBe(false);
   });
 
   it("stays inside the folder or the file the replacement names", () => {

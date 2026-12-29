@@ -5,6 +5,8 @@
 ### Fixed
 
 - `trueup --dots` names each claim that warns, in one line, and `trueup --next` shows the warning with its advice once nothing fails. Both only counted it before. An agent that uses these short reports never read, for example, that its change nears the review budget. The problems recorded in your baseline still come last in `trueup --next`, and `trueup --dots` still only counts them.
+- The guard asks you about a replacement by Serena also when its pattern means something else in Python than in JavaScript. Serena reads the pattern as Python, and the guard tested it as JavaScript. So a pattern such as `[]}]` could change your rulebook without a question.
+- After a replacement by Serena across many files, the guard compares the protected files with how they were before it. You and the agent hear about a change that nobody asked you about. Before, the guard said nothing when the call named a folder or no path at all.
 
 ## 0.21.0
 

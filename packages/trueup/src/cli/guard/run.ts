@@ -1,6 +1,6 @@
 import { baselinePathIn, readBaseline } from "../../adapters/baseline-file.ts";
 import { contextFor, type Host, hostOf, sweepIn, verdictFor } from "../../adapters/claude-code-hook.ts";
-import { commandIn } from "../../adapters/commands/hook.ts";
+import { commandIn, eventIn } from "../../adapters/commands/hook.ts";
 import { readSource } from "../../adapters/node-files.ts";
 import type { ParsingIn } from "../command.ts";
 import { check, placementOf } from "../../main.ts";
@@ -172,13 +172,7 @@ const checkingFor = ({ rules: { root, config }, roots, ignoreFiles, parsingIn }:
 
 type At = Omit<RunGuardInput, "stdin">;
 
-async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<string | null> {
-  const command = commandIn(payload);
-  if (command !== null) return commandAnswer(start, command);
-
-  const sweep = sweepIn(payload);
-  if (sweep !== null) return sweepAnswer(start, sweep);
-
+async function editAnswer({ parsingIn, ...start }: At, payload: unknown): Promise<string | null> {
   const asked = await askedIn(start, payload);
   if (asked === null) return null;
 
@@ -226,6 +220,17 @@ async function answerIn({ parsingIn, ...start }: At, payload: unknown): Promise<
   const told = await withNote(decision, request, { root, config, report: judged, reportBefore });
   const reach = withReach(told, checked, { root, config });
   return answerTo({ request, decision: reach, spread, host, ...noticesIn(report, spread) });
+}
+
+async function answerIn(at: At, payload: unknown): Promise<string | null> {
+  const command = commandIn(payload);
+  if (command !== null) return commandAnswer(at, command);
+
+  const sweep = sweepIn(payload);
+  if (sweep === null) return editAnswer(at, payload);
+
+  const told = await sweepAnswer(at, sweep, eventIn(payload));
+  return told === null && sweep.written ? editAnswer(at, payload) : told;
 }
 
 export async function runGuard({ stdin, ...at }: RunGuardInput): Promise<number> {
