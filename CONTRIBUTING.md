@@ -89,7 +89,7 @@ You can change how such a test works, as long as it still asks for the same thin
 
 Say what a user notices, and what happened before. Two checks have to pass:
 
-- **check** runs the three commands from above, compares the promises with the tests, and builds the packages.
+- **check** runs the three commands from above and compares the promises with the tests. Then it builds the packages and the guides, and a broken link in a guide fails it.
 - **promises** compares the files in `.intents` with those on the main branch.
 
 A maintainer has to start the checks on your first pull request, so do not worry when nothing happens at once.
