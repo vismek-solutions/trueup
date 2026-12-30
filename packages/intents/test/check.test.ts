@@ -41,11 +41,15 @@ const FAILS = `import { expect, it } from "vitest";
 it("is wrong", () => expect(1).toBe(2));
 `;
 
-const ADDS_TWO_WITHOUT_A_CLAIM = `import { describe, expect, it } from "vitest";
+const ADDS_FOUR_WITHOUT_A_CLAIM = `import { describe, expect, it } from "vitest";
 describe("rounding", () => {
   it("goes up", () => expect(Math.ceil(1.5)).toBe(2));
 });
-it("goes [down]", () => expect(Math.floor(1.5)).toBe(1));
+it.skip("goes [down]", () => expect(Math.floor(1.5)).toBe(1));
+describe("[sample/technical]", () => {
+  it("keeps two digits", () => expect((1.5).toFixed(2)).toBe("1.50"));
+  it.skip("keeps the sign", () => expect(-1).toBeLessThan(0));
+});
 `;
 
 describe("checking every claim", () => {
@@ -74,34 +78,68 @@ A shopper sees what the basket costs.
   not signed  judged: The total is easy to find.
                 a person has to judge this claim, and signing is not supported yet
 
-Every test names a claim.
+Every test names a claim or its feature.
 1 of 3 claims pass. Nobody has checked whether the tests match the claims.`);
   });
 
-  it("counts the tests that name no claim, lists them only when asked, and fails for none of them", () => {
-    project.write("test/extra.test.ts", ADDS_TWO_WITHOUT_A_CLAIM);
+  it("shows technical tests under their feature and counts the unsorted ones, and fails for neither", () => {
+    project.write("test/extra.test.ts", ADDS_FOUR_WITHOUT_A_CLAIM);
     project.runTests();
-    const listed = project.ask("check", "--results=results.json", "--unclaimed");
+    const listed = project.ask("check", "--results=results.json", "--unsorted");
+    const { tests, intents } = JSON.parse(project.ask("check", "--results=results.json", "--json").said);
 
     expect(project.check()).toMatchObject({
       exit: 0,
-      said: expect.stringMatching(/\n2 of 3 tests name no claim\. Add --unclaimed to list them\.\n1 of 3 claims pass\..*$/),
+      said: expect.stringMatching(
+        /\n {2}technical {3}2 tests, 1 passed, 1 skipped\n\n2 of 5 tests are not sorted, .*Add --unsorted to list them\.\n1 of 3 claims pass\..*$/,
+      ),
     });
     expect(listed).toMatchObject({
       exit: 0,
-      said: expect.stringContaining(`These tests name no claim.
+      said: expect.stringContaining(`Tests that are not sorted:
 
 test/extra.test.ts
   rounding > goes up
-  goes [down]
+  goes [down] (skipped)
 
-2 of 3 tests name no claim.
+2 of 5 tests are not sorted, because they name no claim and no feature.
 1 of 3 claims pass.`),
     });
-    expect(JSON.parse(project.ask("check", "--results=results.json", "--json").said).tests).toEqual({
-      recorded: 3,
-      unclaimed: [{ file: "test/extra.test.ts", titles: ["rounding > goes up", "goes [down]"] }],
+    expect(tests).toEqual({
+      recorded: 5,
+      unsorted: [
+        {
+          file: "test/extra.test.ts",
+          tests: [
+            { title: "rounding > goes up", state: "passed" },
+            { title: "goes [down]", state: "skipped" },
+          ],
+        },
+      ],
     });
+    expect(intents[0].technical).toEqual([
+      {
+        file: "test/extra.test.ts",
+        tests: [
+          { title: "[sample/technical] > keeps two digits", state: "passed" },
+          { title: "[sample/technical] > keeps the sign", state: "skipped" },
+        ],
+      },
+    ]);
+  });
+
+  it("takes a technical test for no proof of a claim, and a test that names a claim for no technical one", () => {
+    project.rewriteResults(withTest({ title: "[sample/clean] [sample/technical] adds the prices" }));
+    expect(project.claim("clean")?.status).toBe("passes");
+    expect(project.check().said).not.toMatch(/^ {2}technical/m);
+
+    project.write("test/price.test.ts", "export {};\n");
+    project.rewriteResults(withTest({ title: "[sample/technical] adds the prices" }));
+    expect(project.claim("clean")?.status).toBe("no test");
+    expect(project.check().said).toMatch(/^ {2}technical {3}1 test, 1 passed\n\nEvery test names a claim or its feature\.$/m);
+
+    project.rewriteResults(withTest({ title: "adds the prices" }));
+    expect(project.check().said).toContain("1 of 1 tests is not sorted, because it names no claim and no feature.");
   });
 
   it("gives a script the same answer as one object", () => {
@@ -127,7 +165,7 @@ test/extra.test.ts
     for (const answer of [empty, testless, absent]) {
       expect(answer.exit).toBe(1);
       expect(answer.said).toContain("0 of 3 claims pass");
-      expect(answer.said).not.toMatch(/Every test names|tests name no claim/);
+      expect(answer.said).not.toMatch(/Every test names|not sorted/);
     }
     for (const { said } of [empty, testless]) expect(said).toContain("it holds no recorded test");
     expect(absent.said).toContain("error  nowhere.json\n       there are no recorded test results");
@@ -213,6 +251,13 @@ test/extra.test.ts
        fix: correct the title or add the claim`),
       });
     }
+
+    project.rewriteResults(withTest({ title: "[smaple/technical] adds the prices" }));
+    expect(project.check()).toMatchObject({
+      exit: 1,
+      said: expect.stringContaining(`names [smaple/technical], and no intent has that name
+       fix: correct the name of the feature or write its intent file, then run the tests again`),
+    });
   });
 });
 

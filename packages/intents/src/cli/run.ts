@@ -26,7 +26,8 @@ interface Asked {
   readonly results: string | undefined;
   readonly since: string | undefined;
   readonly json: boolean;
-  readonly unclaimed: boolean;
+  readonly unsorted: boolean;
+  readonly technical: boolean;
   readonly names: readonly string[];
 }
 
@@ -43,14 +44,15 @@ const EXIT_BAD_USAGE = 4;
 const RESULTS = "--results=";
 const SINCE = "--since=";
 const JSON_FLAG = "--json";
-const UNCLAIMED = "--unclaimed";
-const OPTIONS = [RESULTS, SINCE, JSON_FLAG, UNCLAIMED];
+const UNSORTED = "--unsorted";
+const LIST_TECHNICAL = "--technical";
+const OPTIONS = [RESULTS, SINCE, JSON_FLAG, UNSORTED, LIST_TECHNICAL];
 
 const HELP = [
   "trueup intents: what each feature promises, and which promises have a passing test",
   "",
-  "usage: trueup intents show [<intent>] [--results=<path>]",
-  "       trueup intents check --results=<path> [--unclaimed] [--json]",
+  "usage: trueup intents show [<intent>] [--results=<path> [--technical]]",
+  "       trueup intents check --results=<path> [--unsorted] [--json]",
   "       trueup intents compare --since=<commit> [--json]",
   "",
   "commands",
@@ -61,7 +63,8 @@ const HELP = [
   "options",
   "  --results=<path>  the file the Vitest reporter wrote",
   "  --since=<commit>  the commit or branch to compare with, such as origin/main",
-  "  --unclaimed       also the title of each test that names no claim",
+  "  --technical       also the title of each test marked [<intent>/technical]",
+  "  --unsorted        also the title of each test that names no claim and no intent",
   "  --json            the whole answer as JSON",
 ];
 
@@ -73,26 +76,28 @@ const misused = ({ write }: IntentsInput, complaint: string): number => {
   return EXIT_BAD_USAGE;
 };
 
-const show = ({ input, results, names }: Asked): number => {
+const show = ({ input, results, technical, names }: Asked): number => {
   if (names.length > 1) return misused(input, `show takes one intent, not ${names.join(" ")}`);
+  if (technical && results === undefined) return misused(input, "show --technical needs --results=<path>");
 
-  const { invalid, unread, unheld, intents, terms } = examine(input.cwd, results);
+  const { invalid, unread, unheld, terms, ...examined } = examine(input.cwd, results);
   const [name] = names;
-  const chosen = name === undefined ? intents : intents.filter(({ id }) => id === name);
-  const notes = [...misnamedLines(chosen, unheld), ...(unread === undefined ? [] : unreadLines(chosen, unread))];
-  for (const line of [...problemLines(invalid), ...shownLines(chosen, terms), ...notes]) input.write(line);
-  if (name !== undefined && chosen.length === 0) input.write(`no intent is called "${name}"`);
+  const intents = name === undefined ? examined.intents : examined.intents.filter(({ id }) => id === name);
+  const shown = { intents, terms, listed: technical };
+  const notes = [...misnamedLines(intents, unheld), ...(unread === undefined ? [] : unreadLines(shown, unread))];
+  for (const line of [...problemLines(invalid), ...shownLines(shown), ...notes]) input.write(line);
+  if (name !== undefined && intents.length === 0) input.write(`no intent is called "${name}"`);
 
-  return invalid.length > 0 || (name !== undefined && chosen.length === 0) ? EXIT_ERRORS : EXIT_CLEAN;
+  return invalid.length > 0 || (name !== undefined && intents.length === 0) ? EXIT_ERRORS : EXIT_CLEAN;
 };
 
-const check = ({ input, results, json, unclaimed, names }: Asked): number => {
+const check = ({ input, results, json, unsorted, names }: Asked): number => {
   if (names.length > 0) return misused(input, `check reads every intent, so it does not take ${names.join(" ")}`);
   if (results === undefined) return misused(input, "check needs --results=<path>");
 
   const examined = examine(input.cwd, results);
   const blocked = isBlocked(examined);
-  for (const line of json ? [checkedJson(examined, blocked)] : checkedLines(examined, unclaimed)) input.write(line);
+  for (const line of json ? [checkedJson(examined, blocked)] : checkedLines(examined, unsorted)) input.write(line);
   return blocked ? EXIT_ERRORS : EXIT_CLEAN;
 };
 
@@ -100,7 +105,7 @@ const comparisonLines = (comparison: Comparison, json: boolean): readonly string
   json ? [comparedJson(comparison)] : comparedLines(comparison);
 
 const isUnchanged = (comparison: Comparison): boolean =>
-  comparison.kind === "compared" && comparison.overlong.length + comparison.compared.differences.length === 0;
+  comparison.kind === "compared" && comparison.unfit.length + comparison.compared.differences.length === 0;
 
 const compare = ({ input, since, json, names }: Asked): number => {
   if (names.length > 0) return misused(input, `compare reads every intent, so it does not take ${names.join(" ")}`);
@@ -126,8 +131,8 @@ const answerThroughGit = ({ answer, refusal }: Command, asked: Asked): number =>
 };
 
 const COMMANDS: Readonly<Record<string, Command>> = {
-  show: { takes: [RESULTS], answer: show, refusal: unexaminedLines },
-  check: { takes: [RESULTS, JSON_FLAG, UNCLAIMED], answer: check, refusal: unexaminedLines },
+  show: { takes: [RESULTS, LIST_TECHNICAL], answer: show, refusal: unexaminedLines },
+  check: { takes: [RESULTS, JSON_FLAG, UNSORTED], answer: check, refusal: unexaminedLines },
   compare: {
     takes: [SINCE, JSON_FLAG],
     answer: compare,
@@ -164,7 +169,8 @@ export const runIntents = (input: IntentsInput): number => {
     results: results === undefined ? undefined : resolve(input.cwd, results),
     since: valueGiven(SINCE, given),
     json: given.includes(JSON_FLAG),
-    unclaimed: given.includes(UNCLAIMED),
+    unsorted: given.includes(UNSORTED),
+    technical: given.includes(LIST_TECHNICAL),
     names,
   });
 };

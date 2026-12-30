@@ -10,11 +10,12 @@ import {
   wordsIn,
 } from "../status/compare.ts";
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
-import { tagOf } from "../status/tags.ts";
+import { TECHNICAL, tagOf } from "../status/tags.ts";
 import { termsIn } from "../status/terms.ts";
-import { type FilesByName, halfRight, type TestsSeen } from "../status/unknown.ts";
+import { type FilesByName, halfRight } from "../status/unknown.ts";
 import { type Comparison, shortName } from "./comparison.ts";
 import type { Examined } from "./examine.ts";
+import { tallyOf, titleLines, unsortedLines } from "./tests.ts";
 
 const STATUS_WIDTH = 12;
 const INDENT = " ".repeat(STATUS_WIDTH + 2);
@@ -45,24 +46,42 @@ const wordingOf = ({ goal, about = "", claims }: JudgedIntent): string =>
 const termLines = (used: readonly Term[]): readonly string[] =>
   used.length === 0 ? [] : ["terms", ...used.map(({ name, means }) => `  ${name}: ${means}`), ""];
 
-export const shownLines = (intents: readonly JudgedIntent[], terms: readonly Term[]): readonly string[] => [
+const technicalLines = ({ technical }: JudgedIntent, listed: boolean): readonly string[] => {
+  if (technical === undefined || (technical.length === 0 && !listed)) return [];
+  const titles = listed ? technical.flatMap(titleLines).map((line) => `${INDENT}${line}`) : [];
+  return [`  ${TECHNICAL.padEnd(STATUS_WIDTH)}${tallyOf(technical)}`, ...titles];
+};
+
+export interface Shown {
+  readonly intents: readonly JudgedIntent[];
+  readonly terms: readonly Term[];
+  readonly listed: boolean;
+}
+
+export const shownLines = ({ intents, terms, listed }: Shown): readonly string[] => [
   ...intents.flatMap((intent) => [
     ...headline(intent),
     ...aboutLines(intent),
     ...intent.claims.map(claimLine),
+    ...technicalLines(intent, listed),
     "",
   ]),
   ...termLines(termsIn(intents.map(wordingOf).join("\n"), terms)),
 ];
 
-export const unreadLines = (intents: readonly JudgedIntent[], { file, says, fix }: Problem): readonly string[] =>
-  claimsOf(intents).some(({ status }) => status === "not run")
-    ? [
-        "A claim with a test shows as not run, because no test results were read.",
-        `  ${file}: ${says}`,
-        `  To see how its tests went, ${fix}.`,
-      ]
-    : [];
+export const unreadLines = (
+  { intents, listed }: Pick<Shown, "intents" | "listed">,
+  { file, says, fix }: Problem,
+): readonly string[] => {
+  const waiting = claimsOf(intents).some(({ status }) => status === "not run");
+  if (!waiting && !listed) return [];
+  const missing = waiting ? "A claim with a test shows as not run" : "The technical tests are not listed";
+  return [
+    `${missing}, because no test results were read.`,
+    `  ${file}: ${says}`,
+    `  To see how its tests went, ${fix}.`,
+  ];
+};
 
 export const misnamedLines = (intents: readonly JudgedIntent[], unheld: FilesByName): readonly string[] => {
   const found = [...halfRight(intents, unheld)].flatMap(([tag, files]) =>
@@ -76,15 +95,6 @@ export const misnamedLines = (intents: readonly JudgedIntent[], unheld: FilesByN
 const passing = (intents: readonly JudgedIntent[]): number =>
   claimsOf(intents).filter(({ status }) => status === "passes").length;
 
-const unclaimedLines = ({ recorded, unclaimed }: TestsSeen, listed: boolean): readonly string[] => {
-  const count = unclaimed.flatMap(({ titles }) => titles).length;
-  if (count === 0) return ["Every test names a claim."];
-  const counted = `${count} of ${recorded} tests name no claim.`;
-  if (!listed) return [`${counted} Add --unclaimed to list them.`];
-  const listing = unclaimed.flatMap(({ file, titles }) => [file, ...titles.map((title) => `  ${title}`), ""]);
-  return ["These tests name no claim.", "", ...listing, counted];
-};
-
 export const checkedLines = (
   { invalid, untrusted, intents, tests }: Examined,
   listed: boolean,
@@ -93,8 +103,9 @@ export const checkedLines = (
   ...intents.flatMap((intent) => [
     ...headline(intent),
     ...intent.claims.flatMap((claim) => [claimLine(claim), ...claim.findings.flatMap(findingLines), ""]),
+    ...technicalLines(intent, false).flatMap((line) => [line, ""]),
   ]),
-  ...(tests === undefined ? [] : unclaimedLines(tests, listed)),
+  ...(tests === undefined ? [] : unsortedLines(tests, listed)),
   `${passing(intents)} of ${claimsOf(intents).length} claims pass. Nobody has checked whether the tests match the claims.`,
 ];
 
@@ -164,12 +175,12 @@ const additionLines = (one: Addition, untested: readonly string[]): readonly str
 export const comparedLines = (comparison: Comparison): readonly string[] => {
   if (comparison.kind === "refused") return problemLines(comparison.problems);
 
-  const { compared, overlong, linesIn } = comparison;
+  const { compared, unfit, linesIn } = comparison;
   const { differences, added } = compared;
   const commit = shortName(comparison.commit);
   const untested = untestedIn(comparison.now);
   return [
-    ...problemLines(overlong),
+    ...problemLines(unfit),
     ...differences.flatMap((one) => differenceLines(one, linesIn)),
     ...added.flatMap((one) => additionLines(one, untested)),
     ...(differences.length === 0
@@ -220,10 +231,10 @@ export const comparedJson = (comparison: Comparison): string => {
   const writer = { version: COMPARISON_VERSION, trueupRelease: RELEASE };
   if (comparison.kind === "refused") return asJson({ ...writer, compared: false, problems: comparison.problems });
 
-  const { commit, compared, before, now, overlong } = comparison;
+  const { commit, compared, before, now, unfit } = comparison;
   return asJson({
     ...writer,
-    ...(overlong.length === 0 ? { compared: true } : { compared: false, problems: overlong }),
+    ...(unfit.length === 0 ? { compared: true } : { compared: false, problems: unfit }),
     commit,
     ...compared,
     before: describedIn(before),

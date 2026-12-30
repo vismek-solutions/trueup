@@ -94,6 +94,23 @@ Several tests may name the same claim, and then all of them have to pass. When t
 
 Keep the name out of other places. The command looks for it in every JavaScript and TypeScript file, because that shows when a test file was left out of the run. So when another file holds the name in a comment, in an example text or in a Playwright test, the claim shows as not run.
 
+### Marking a technical test
+
+Many tests check how the code is built, such as how a price is rounded on the way. They matter to you, and nobody else would notice the detail. Give such a test the name of its feature and the word technical:
+
+```ts
+// test/price.test.ts
+it("[checkout/technical] rounds a price to whole cents", () => {
+  expect(rounded(19.999)).toBe(20);
+});
+```
+
+One question tells the two kinds apart. Would you want to be asked before this behaviour changes? Then write a promise and name its claim in the test. Everything else is technical.
+
+The commands count these tests under their feature, with how each of them went. A technical test never proves a claim, and it does not fail the command, because Vitest already turns red for it. When a title names a claim as well, the test counts for the claim.
+
+No claim can have the id `technical`. A feature that no intent file describes is an error here too, so a typing mistake in its name does not go unnoticed.
+
 ## Recording a test run
 
 The package brings a Vitest reporter, which writes down how each test really went. Add it beside the reporter you already use:
@@ -141,7 +158,9 @@ A shopper pays the price they were shown.
   not signed  clear-refusal: The message for a refused card tells the shopper what to do next.
                 a person has to judge this claim, and signing is not supported yet
 
-2 of 3 tests name no claim. Add --unclaimed to list them.
+  technical   1 test, 1 passed
+
+1 of 3 tests is not sorted, because it names no claim and no feature. Add --unsorted to list them.
 1 of 3 claims pass. Nobody has checked whether the tests match the claims.
 ```
 
@@ -162,28 +181,25 @@ A pass belongs to the code it was recorded on. When the test file or anything un
 
 ### Finding what nobody promised
 
-A test that names no claim may check something your application does and no intent file mentions. The command counts these tests and never fails because of them. To see their titles, ask for the list:
+A test that names neither a claim nor its feature is not sorted yet. It may check something your application does and no intent file mentions. The command counts these tests and never fails because of them. To see their titles, ask for the list:
 
 ```sh
-npx trueup intents check --results=.trueup-intents.json --unclaimed
+npx trueup intents check --results=.trueup-intents.json --unsorted
 ```
 
 The list stands below the claims:
 
 ```
-These tests name no claim.
+Tests that are not sorted:
 
 test/basket.test.ts
   keeps a basket for 30 days
 
-test/price.test.ts
-  rounds a price to whole cents
-
-2 of 3 tests name no claim.
+1 of 3 tests is not sorted, because it names no claim and no feature.
 1 of 3 claims pass. Nobody has checked whether the tests match the claims.
 ```
 
-Look for titles that describe something a user would notice, such as the basket kept for 30 days. If you want the application to do that, write it down as a promise and name the claim in the test. A test of a technical detail can stay as it is.
+Look for titles that describe something a user would notice, such as the basket kept for 30 days. If you want the application to do that, write it down as a promise and name the claim in the test. [Mark the others as technical](#marking-a-technical-test).
 
 The list holds only tests from the recorded run. Something the application does without any test does not show up here.
 
@@ -204,6 +220,7 @@ The basket page shows a total before the shopper pays. This feature makes sure t
   passes      discount-once: A discount code is taken off once, however often it is entered.
   no test     empty-basket: An empty basket cannot be paid for.
   not signed  clear-refusal: The message for a refused card tells the shopper what to do next.
+  technical   1 test, 1 passed
 
 terms
   basket: The things a shopper has picked and not paid for yet.
@@ -211,6 +228,12 @@ terms
 ```
 
 The paragraph under the goal is the text from `about`. Leave the name out to see every feature.
+
+To read the titles of the technical tests as well, add the flag for them:
+
+```sh
+npx trueup intents show checkout --results=.trueup-intents.json --technical
+```
 
 ## What it cannot tell you
 
