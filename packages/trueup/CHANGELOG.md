@@ -4,6 +4,7 @@
 
 ### Added
 
+- `trueup intents check` says how many tests name no claim, and `--unclaimed` lists their titles. Such a test may check something your application does and nobody promised. Before, the command showed a promise without a test, but never a test without a promise. The exit code does not change. The JSON answer always holds the list, under `tests`.
 - `trueup intents compare` says when a promise got a new sentence and no test file that names it changed. The old test still passes then, so `trueup intents check` calls the new sentence proven. Before, the comparison showed both sentences and said nothing about the test. The JSON answer holds the same as `testsUnchanged`, and its format is still version 1.
 
 ### Fixed

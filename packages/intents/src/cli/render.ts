@@ -12,7 +12,7 @@ import {
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
 import { tagOf } from "../status/tags.ts";
 import { termsIn } from "../status/terms.ts";
-import { type FilesByName, halfRight } from "../status/unknown.ts";
+import { type FilesByName, halfRight, type TestsSeen } from "../status/unknown.ts";
 import { type Comparison, shortName } from "./comparison.ts";
 import type { Examined } from "./examine.ts";
 
@@ -76,12 +76,25 @@ export const misnamedLines = (intents: readonly JudgedIntent[], unheld: FilesByN
 const passing = (intents: readonly JudgedIntent[]): number =>
   claimsOf(intents).filter(({ status }) => status === "passes").length;
 
-export const checkedLines = ({ invalid, untrusted, intents }: Examined): readonly string[] => [
+const unclaimedLines = ({ recorded, unclaimed }: TestsSeen, listed: boolean): readonly string[] => {
+  const count = unclaimed.flatMap(({ titles }) => titles).length;
+  if (count === 0) return ["Every test names a claim."];
+  const counted = `${count} of ${recorded} tests name no claim.`;
+  if (!listed) return [`${counted} Add --unclaimed to list them.`];
+  const listing = unclaimed.flatMap(({ file, titles }) => [file, ...titles.map((title) => `  ${title}`), ""]);
+  return ["These tests name no claim.", "", ...listing, counted];
+};
+
+export const checkedLines = (
+  { invalid, untrusted, intents, tests }: Examined,
+  listed: boolean,
+): readonly string[] => [
   ...problemLines([...invalid, ...untrusted]),
   ...intents.flatMap((intent) => [
     ...headline(intent),
     ...intent.claims.flatMap((claim) => [claimLine(claim), ...claim.findings.flatMap(findingLines), ""]),
   ]),
+  ...(tests === undefined ? [] : unclaimedLines(tests, listed)),
   `${passing(intents)} of ${claimsOf(intents).length} claims pass. Nobody has checked whether the tests match the claims.`,
 ];
 
@@ -171,7 +184,7 @@ export const comparedLines = (comparison: Comparison): readonly string[] => {
 const asJson = (answer: object): string => JSON.stringify(answer, null, 2);
 
 export const checkedJson = (
-  { invalid, untrusted, intents }: Pick<Examined, "invalid" | "untrusted" | "intents">,
+  { invalid, untrusted, intents, tests }: Pick<Examined, "invalid" | "untrusted" | "intents" | "tests">,
   blocked: boolean,
 ): string =>
   asJson({
@@ -180,6 +193,7 @@ export const checkedJson = (
     intents,
     passing: passing(intents),
     claims: claimsOf(intents).length,
+    tests,
     testsComparedWithClaims: false,
   });
 

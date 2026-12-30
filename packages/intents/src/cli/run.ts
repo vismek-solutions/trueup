@@ -26,6 +26,7 @@ interface Asked {
   readonly results: string | undefined;
   readonly since: string | undefined;
   readonly json: boolean;
+  readonly unclaimed: boolean;
   readonly names: readonly string[];
 }
 
@@ -42,13 +43,14 @@ const EXIT_BAD_USAGE = 4;
 const RESULTS = "--results=";
 const SINCE = "--since=";
 const JSON_FLAG = "--json";
-const OPTIONS = [RESULTS, SINCE, JSON_FLAG];
+const UNCLAIMED = "--unclaimed";
+const OPTIONS = [RESULTS, SINCE, JSON_FLAG, UNCLAIMED];
 
 const HELP = [
   "trueup intents: what each feature promises, and which promises have a passing test",
   "",
   "usage: trueup intents show [<intent>] [--results=<path>]",
-  "       trueup intents check --results=<path> [--json]",
+  "       trueup intents check --results=<path> [--unclaimed] [--json]",
   "       trueup intents compare --since=<commit> [--json]",
   "",
   "commands",
@@ -59,6 +61,7 @@ const HELP = [
   "options",
   "  --results=<path>  the file the Vitest reporter wrote",
   "  --since=<commit>  the commit or branch to compare with, such as origin/main",
+  "  --unclaimed       also the title of each test that names no claim",
   "  --json            the whole answer as JSON",
 ];
 
@@ -83,13 +86,13 @@ const show = ({ input, results, names }: Asked): number => {
   return invalid.length > 0 || (name !== undefined && chosen.length === 0) ? EXIT_ERRORS : EXIT_CLEAN;
 };
 
-const check = ({ input, results, json, names }: Asked): number => {
+const check = ({ input, results, json, unclaimed, names }: Asked): number => {
   if (names.length > 0) return misused(input, `check reads every intent, so it does not take ${names.join(" ")}`);
   if (results === undefined) return misused(input, "check needs --results=<path>");
 
   const examined = examine(input.cwd, results);
   const blocked = isBlocked(examined);
-  for (const line of json ? [checkedJson(examined, blocked)] : checkedLines(examined)) input.write(line);
+  for (const line of json ? [checkedJson(examined, blocked)] : checkedLines(examined, unclaimed)) input.write(line);
   return blocked ? EXIT_ERRORS : EXIT_CLEAN;
 };
 
@@ -109,7 +112,7 @@ const compare = ({ input, since, json, names }: Asked): number => {
 };
 
 const unexaminedLines = (invalid: readonly Problem[], json: boolean): readonly string[] =>
-  json ? [checkedJson({ invalid, untrusted: [], intents: [] }, true)] : problemLines(invalid);
+  json ? [checkedJson({ invalid, untrusted: [], intents: [], tests: undefined }, true)] : problemLines(invalid);
 
 const answerThroughGit = ({ answer, refusal }: Command, asked: Asked): number => {
   try {
@@ -124,7 +127,7 @@ const answerThroughGit = ({ answer, refusal }: Command, asked: Asked): number =>
 
 const COMMANDS: Readonly<Record<string, Command>> = {
   show: { takes: [RESULTS], answer: show, refusal: unexaminedLines },
-  check: { takes: [RESULTS, JSON_FLAG], answer: check, refusal: unexaminedLines },
+  check: { takes: [RESULTS, JSON_FLAG, UNCLAIMED], answer: check, refusal: unexaminedLines },
   compare: {
     takes: [SINCE, JSON_FLAG],
     answer: compare,
@@ -161,6 +164,7 @@ export const runIntents = (input: IntentsInput): number => {
     results: results === undefined ? undefined : resolve(input.cwd, results),
     since: valueGiven(SINCE, given),
     json: given.includes(JSON_FLAG),
+    unclaimed: given.includes(UNCLAIMED),
     names,
   });
 };
