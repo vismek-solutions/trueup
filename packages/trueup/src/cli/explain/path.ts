@@ -70,6 +70,7 @@ const crowdingLines = (opened: Opened, path: string): readonly string[] => {
     full.takesSubdirectory
       ? "put it in a subdirectory with the files it belongs to, named for what they share"
       : "move a file out of it first, since a subdirectory of it is outside this zone",
+    ...(full.fitsRename ? ["a rename inside this directory keeps the count, so it still fits"] : []),
   ]);
 };
 
