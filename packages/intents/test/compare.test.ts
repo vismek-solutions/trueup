@@ -206,6 +206,35 @@ Show each one to the person who decides about the feature, and merge only when t
     expect(compare().exit).toBe(0);
   });
 
+  it("shows each new line that names an old claim or marks a technical test, and does not call it an error", () => {
+    const unrelated = 'it("[sample/clean] keeps the basket", () => {});';
+    const rounds = 'it("[sample/technical] rounds up", () => {});';
+    const unknown = 'it("[other/technical] is no feature here", () => {});';
+    project.write("test/more.test.ts", `  ${unrelated}\n${rounds}\n${unknown}\n`);
+    expect(compare()).toEqual({
+      exit: 0,
+      said: `tests  [sample/clean]
+       new or changed lines name this claim, so check that these tests prove it
+       test/more.test.ts: ${unrelated}
+
+tests  [sample/technical]
+       new or changed lines mark a technical test, so check that no user would notice what they test
+       test/more.test.ts: ${rounds}
+
+No promise differs from ${project.git("rev-parse", "--short=7", "HEAD")}. Nobody has checked whether the tests still ask the same.`,
+    });
+
+    commit();
+    project.write("test/moved.test.ts", `describe("more", () => {\n    ${unrelated}\n    ${rounds}\n});\n`);
+    project.remove("test/more.test.ts");
+    expect(compare().said).toMatch(/^No promise differs/);
+
+    project.write("test/moved.test.ts", `${unrelated.replace("keeps", "drops")}\n${rounds}\n`);
+    const swapped = compare().said;
+    expect(swapped).toContain("test/moved.test.ts: it(\"[sample/clean] drops the basket");
+    expect(swapped).not.toContain("[sample/technical]");
+  });
+
   it("[kept-promises/added] lists new claims and new intents, and does not call them an error", () => {
     const refunds = 'intent: refunds\ngoal: A shopper gets money back.\ncovers: ["src/**"]\nclaims:\n';
     const paid = "  - id: paid\n    says: The money arrives.\n    check: test\n";

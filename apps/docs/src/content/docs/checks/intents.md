@@ -109,6 +109,8 @@ One question tells the two kinds apart. Would you want to be asked before this b
 
 The commands count these tests under their feature, with how each of them went. A technical test never proves a claim, and it does not fail the command, because Vitest already turns red for it. When a title names a claim as well, the test counts for the claim.
 
+A wrong mark hides a behaviour that nobody promised. So the comparison of promises [shows every new mark](/checks/promise-changes/#looking-at-new-tests) to the person who reviews the change.
+
 No claim can have the id `technical`. A feature that no intent file describes is an error here too, so a typing mistake in its name does not go unnoticed.
 
 ## Recording a test run

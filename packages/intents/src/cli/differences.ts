@@ -8,7 +8,8 @@ import {
   testCountOf,
   wordsIn,
 } from "../status/compare.ts";
-import { tagOf } from "../status/tags.ts";
+import type { NewTests } from "../status/new-tests.ts";
+import { tagOf, technicalTagOf } from "../status/tags.ts";
 import { type Comparison, shortName } from "./comparison.ts";
 import { asJson, problemLines } from "./render.ts";
 
@@ -75,10 +76,22 @@ const additionLines = (one: Addition, untested: readonly string[]): readonly str
   "",
 ];
 
+const ASKS = {
+  "for-claim": "new or changed lines name this claim, so check that these tests prove it",
+  technical: "new or changed lines mark a technical test, so check that no user would notice what they test",
+} satisfies Record<NewTests["kind"], string>;
+
+const newTestLines = (one: NewTests): readonly string[] => [
+  `tests  ${one.kind === "technical" ? technicalTagOf(one.intent) : tagOf(one.intent, one.claim)}`,
+  `       ${ASKS[one.kind]}`,
+  ...one.places.map(({ file, code }) => `       ${file}: ${code}`),
+  "",
+];
+
 export const comparedLines = (comparison: Comparison): readonly string[] => {
   if (comparison.kind === "refused") return problemLines(comparison.problems);
 
-  const { compared, unfit, linesIn } = comparison;
+  const { compared, newTests, unfit, linesIn } = comparison;
   const { differences, added } = compared;
   const commit = shortName(comparison.commit);
   const untested = untestedIn(comparison.now);
@@ -86,6 +99,7 @@ export const comparedLines = (comparison: Comparison): readonly string[] => {
     ...problemLines(unfit),
     ...differences.flatMap((one) => differenceLines(one, linesIn)),
     ...added.flatMap((one) => additionLines(one, untested)),
+    ...newTests.flatMap(newTestLines),
     ...(differences.length === 0
       ? [`No promise differs from ${commit}. Nobody has checked whether the tests still ask the same.`]
       : [
@@ -118,12 +132,13 @@ export const comparedJson = (comparison: Comparison): string => {
   const writer = { version: COMPARISON_VERSION, trueupRelease: RELEASE };
   if (comparison.kind === "refused") return asJson({ ...writer, compared: false, problems: comparison.problems });
 
-  const { commit, compared, before, now, unfit } = comparison;
+  const { commit, compared, newTests, before, now, unfit } = comparison;
   return asJson({
     ...writer,
     ...(unfit.length === 0 ? { compared: true } : { compared: false, problems: unfit }),
     commit,
     ...compared,
+    newTests,
     before: describedIn(before),
     now: describedIn(now),
     meanings: { before: meaningsIn(before), now: meaningsIn(now) },

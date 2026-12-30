@@ -19,16 +19,22 @@ const linesOf = (text: string): readonly string[] =>
     .map((line) => line.trim())
     .filter((line) => line !== "");
 
-const without = (lines: readonly string[], others: readonly string[]): readonly string[] => {
-  const left = [...others];
-  return lines.filter((line) => {
-    const at = left.indexOf(line);
+export const without = <Item>(
+  items: readonly Item[],
+  others: readonly Item[],
+  textOf: (item: Item) => string,
+): readonly Item[] => {
+  const left = others.map(textOf);
+  return items.filter((item) => {
+    const at = left.indexOf(textOf(item));
     if (at !== -1) left.splice(at, 1);
     return at === -1;
   });
 };
 
+const itself = (line: string): string => line;
+
 export const lineChange = (then: string, now: string): LineChange => {
   const [had, has] = [linesOf(then), linesOf(now)];
-  return { gone: without(had, has), added: without(has, had) };
+  return { gone: without(had, has, itself), added: without(has, had, itself) };
 };

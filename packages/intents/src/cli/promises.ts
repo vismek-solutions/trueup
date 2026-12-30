@@ -3,7 +3,7 @@ import { overlongIn } from "../intent/lengths.ts";
 import type { Intent, Problem } from "../intent/model.ts";
 import { parseIntent } from "../intent/parse.ts";
 import { MISNAMED_TERMS, MISNAMED_TERMS_FILE, parseTerms, TERMS_FILE } from "../intent/terms.ts";
-import type { Promises } from "../status/compare.ts";
+import type { Place, Promises } from "../status/compare.ts";
 import { mentionsIn } from "../status/tags.ts";
 import { reservedIn } from "../status/unknown.ts";
 
@@ -30,12 +30,14 @@ const repeatedIds = (intents: readonly Intent[]): readonly Problem[] =>
     return [{ file, says, fix: "give one of the two another name" }];
   });
 
-const mentionedIn = (texts: Texts): ReadonlyMap<string, readonly string[]> => {
-  const files = new Map<string, string[]>();
-  for (const [file, text] of [...texts].filter(([one]) => SCRIPT_FILE.test(one))) {
-    for (const tag of mentionsIn(text)) files.set(tag, [...(files.get(tag) ?? []), file]);
+const mentionedIn = (texts: Texts): ReadonlyMap<string, readonly Place[]> => {
+  const places = new Map<string, Place[]>();
+  const scripts = [...texts].filter(([file, text]) => SCRIPT_FILE.test(file) && mentionsIn(text).length > 0);
+  const lines = scripts.flatMap(([file, text]) => text.split("\n").map((line) => ({ file, code: line.trim() })));
+  for (const place of lines) {
+    for (const tag of mentionsIn(place.code)) places.set(tag, [...(places.get(tag) ?? []), place]);
   }
-  return files;
+  return places;
 };
 
 export const promisesIn = (texts: Texts): WrittenPromises => {

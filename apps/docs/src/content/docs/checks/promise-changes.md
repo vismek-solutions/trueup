@@ -35,7 +35,7 @@ An error does not mean that the change is wrong. Promises do change, and the com
 
 The first promise above got a new sentence and kept its old test. The check command still calls it passing, because that test names it and passes. So ask whether the test proves the new sentence too. The hint is not a second error, since a sentence can become clearer without a new test.
 
-Please do not put the claim into the title of an unrelated test to bring the number back. The error goes away, and so does the only sign that a promise lost its test.
+Please do not put the claim into the title of an unrelated test to bring the number back. The error goes away, and only a [note about the new line](#looking-at-new-tests) is left to show that the promise lost its test.
 
 ## What makes the command fail
 
@@ -62,6 +62,26 @@ Show each one to the person who decides about the feature, and merge only when t
 ```
 
 Vitest also reads its settings from a Vite config, so a file such as `vite.config.ts` counts too. The command compares the whole file, because a plugin or an alias can change what a test runs.
+
+## Looking at new tests
+
+Whoever writes a test also decides what it counts for. An unrelated test can carry the name of a promise, and a test your users would care about can be [marked as technical](/checks/intents/#marking-a-technical-test). So the command shows every such line that is new:
+
+```
+tests  [checkout/discount-once]
+       new or changed lines name this claim, so check that these tests prove it
+       test/basket.test.ts: it("[checkout/discount-once] keeps a basket for 30 days", () => {
+
+tests  [checkout/technical]
+       new or changed lines mark a technical test, so check that no user would notice what they test
+       test/price.test.ts: it("[checkout/technical] rounds a price to whole cents", () => {
+
+No promise differs from b5bd3e6. Nobody has checked whether the tests still ask the same.
+```
+
+These notes never fail the command. The first test above says nothing about a discount code, so its title should not name that promise. The second one is what the mark is for.
+
+A line counts as new when no line with the same code was there before, so a test that only moved stays out of the list. A changed title is listed again. When a `describe` carries the name for a whole group, you see that one line and not the tests inside.
 
 ## Running it on every pull request
 
@@ -157,6 +177,7 @@ The rest of the object helps you to show a promise to a person:
 | field | what it holds |
 |---|---|
 | `added` | the new intents and claims, as the kinds `new-intent` and `new-claim` |
+| `newTests` | the [new lines that name a test](#looking-at-new-tests), as the kind `for-claim` for an old promise or `technical` for the mark, each with the file and the code of its `places` |
 | `before` and `now` | every intent with its claims at the two commits, also the ones that stayed the same |
 | `testCount` | beside a claim, how many places in your code name it |
 | `words` and `goalWords` | beside a claim and beside a goal, the words from `terms.yaml` that it uses |
