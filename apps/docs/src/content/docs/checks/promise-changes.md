@@ -177,7 +177,7 @@ The rest of the object helps you to show a promise to a person:
 | field | what it holds |
 |---|---|
 | `added` | the new intents and claims, as the kinds `new-intent` and `new-claim` |
-| `newTests` | the [new lines that name a test](#looking-at-new-tests), as the kind `for-claim` for an old promise or `technical` for the mark, each with the file and the code of its `places` |
+| `newTests` | the [new lines that name a test](#looking-at-new-tests), as the kind `for-claim` for an old promise or `technical` for the mark, each with the file and the line number of its `places` |
 | `before` and `now` | every intent with its claims at the two commits, also the ones that stayed the same |
 | `testCount` | beside a claim, how many places in your code name it |
 | `words` and `goalWords` | beside a claim and beside a goal, the words from `terms.yaml` that it uses |

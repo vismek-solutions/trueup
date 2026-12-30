@@ -128,6 +128,12 @@ const meaningsIn = (side: Promises): readonly object[] => {
   return side.terms.filter(({ name }) => used.has(name)).map(({ name, means }) => ({ word: name, means }));
 };
 
+// a script may send this answer to another machine, so it holds no line of source code
+const withoutCode = ({ places, ...one }: NewTests): object => ({
+  ...one,
+  places: places.map(({ file, line }) => ({ file, line })),
+});
+
 export const comparedJson = (comparison: Comparison): string => {
   const writer = { version: COMPARISON_VERSION, trueupRelease: RELEASE };
   if (comparison.kind === "refused") return asJson({ ...writer, compared: false, problems: comparison.problems });
@@ -138,7 +144,7 @@ export const comparedJson = (comparison: Comparison): string => {
     ...(unfit.length === 0 ? { compared: true } : { compared: false, problems: unfit }),
     commit,
     ...compared,
-    newTests,
+    newTests: newTests.map(withoutCode),
     before: describedIn(before),
     now: describedIn(now),
     meanings: { before: meaningsIn(before), now: meaningsIn(now) },

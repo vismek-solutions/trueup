@@ -29,7 +29,7 @@ const read = (since = "HEAD") => {
 };
 
 describe("the comparison another program reads", () => {
-  it("names each kind of difference and addition, and holds the promises of both commits", () => {
+  it("names each kind of difference and addition, and holds the promises of both commits and no line of code", () => {
     const paid = { id: "paid", says: "The total is refunded.", check: "test", testCount: 0, words: ["total"] };
     const listed = { id: "clean", says: "The prices are listed.", check: "person", testCount: 1, words: [] };
     project.write(
@@ -57,7 +57,7 @@ claims:
     project.write(TERMS, "total: Any number.\n");
     const renamed = 'it("[sample/clean] lists two prices", () => {});';
     const technical = 'it("[sample/technical] rounds up", () => {});';
-    project.write(TESTS, `${renamed}\n${technical}\n`);
+    project.write(TESTS, `\n${renamed}\n${technical}\n`);
     project.write(SETTINGS, EMPTY_SETTINGS);
     const was = project.git("rev-parse", `HEAD:${SETTINGS}`);
 
@@ -84,8 +84,8 @@ claims:
           { kind: "new-claim", intent: "refunds", claim: "paid", says: paid.says },
         ],
         newTests: [
-          { kind: "for-claim", intent: "sample", claim: "clean", places: [{ file: TESTS, code: renamed }] },
-          { kind: "technical", intent: "sample", places: [{ file: TESTS, code: technical }] },
+          { kind: "for-claim", intent: "sample", claim: "clean", places: [{ file: TESTS, line: 2 }] },
+          { kind: "technical", intent: "sample", places: [{ file: TESTS, line: 3 }] },
         ],
         before: [sample],
         now: [
