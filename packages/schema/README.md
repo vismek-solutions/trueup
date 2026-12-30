@@ -35,4 +35,10 @@ A few rules need the code above, because a schema cannot express them:
 
 A file may give its format as a number under the key `format`. A file without the key is read as format 1. When the number is higher, parseIntent reads none of the other keys, because they may mean something new there.
 
+You can update trueup without touching your files. Three rules keep it that way:
+
+- **A new version reads every older format.** Your program gets the same shape of answer, whichever format the file is written in.
+- **trueup never changes the format of a file unasked.** You raise the number yourself, when you want something that only the newer format has. Update trueup for the whole team first, because an older version cannot read the file after that.
+- **A format is dropped only after a warning.** Earlier releases tell you about it, so you have time to move your files.
+
 The list of terms has no number, because every key in it is a word.
