@@ -290,6 +290,7 @@ describe("explaining a path before writing it", () => {
 
 describe("explaining a path in a directory with a limit", () => {
   const HOMES = fixtureAt("homes");
+  const RENAME_FITS = "a rename inside this directory keeps the count, so it still fits";
   const limited = async (...paths: string[]): Promise<string> =>
     (await explainIn(HOMES, paths, join(HOMES, "limited.config.ts"))).output;
 
@@ -300,6 +301,7 @@ describe("explaining a path in a directory with a limit", () => {
         "<full-directory>",
         "src/domain holds 2 files, more than the 1 allowed, this file included",
         "put it in a subdirectory with the files it belongs to, named for what they share",
+        RENAME_FITS,
         "</full-directory>",
         "<may-reach>",
       ),
@@ -308,12 +310,16 @@ describe("explaining a path in a directory with a limit", () => {
       lines(
         ". holds 6 files, more than the 1 allowed, this file included",
         "move a file out of it first, since a subdirectory of it is outside this zone",
+        "</full-directory>",
       ),
     );
   });
 
   it("counts the new files of one question together, and a written file once", async () => {
-    expect(await limited("src/mail/letter.ts", "src/mail/stamp.ts")).toContain("src/mail holds 2 files, more than");
+    const together = await limited("src/mail/letter.ts", "src/mail/stamp.ts");
+    expect(together).toContain("src/mail holds 2 files, more than");
+    expect(together).not.toContain(RENAME_FITS);
+    expect(await limited("src/domain/lookup.ts", "src/domain/table.ts")).toContain(RENAME_FITS);
     expect(await limited("src/mail/letter.ts")).not.toContain("full-directory");
     expect(await limited("src/domain/thing.ts")).not.toContain("full-directory");
   });

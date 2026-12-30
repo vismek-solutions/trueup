@@ -127,18 +127,30 @@ export const findingsAt = (input: PlaceInput): readonly ClaimResult[] => {
 export interface DirectorySizeInput {
   readonly project: Project;
   readonly path: string;
+  readonly isWritten: (path: string) => boolean;
   readonly maxFilesPerDirectory?: number | undefined;
   readonly directoryLimits: readonly DirectoryLimit[];
 }
 
-export const directoryFindingWith = (input: DirectorySizeInput): string | null => {
-  const { project, path, maxFilesPerDirectory, directoryLimits } = input;
-  const files = [...new Set([...project.files, path])];
-  const findings = directoryClaims(maxFilesPerDirectory, directoryLimits).flatMap(
-    (claim) => claim.check({ project: { ...project, files } }).findings,
-  );
+export interface Crowding {
+  readonly message: string;
+  readonly fitsRename: boolean;
+}
 
-  return findings.find((finding) => finding.file === dirname(path))?.message ?? null;
+export const crowdingAt = (input: DirectorySizeInput): Crowding | null => {
+  const { project, path, isWritten, maxFilesPerDirectory, directoryLimits } = input;
+  const directory = dirname(path);
+  const claims = directoryClaims(maxFilesPerDirectory, directoryLimits);
+  const messageFor = (files: readonly string[]): string | undefined =>
+    claims
+      .flatMap((claim) => claim.check({ project: { ...project, files } }).findings)
+      .find((finding) => finding.file === directory)?.message;
+
+  const message = messageFor([...new Set([...project.files, path])]);
+  if (message === undefined) return null;
+
+  const written = project.files.filter((file) => dirname(file) === directory && isWritten(file));
+  return { message, fitsRename: written.length > 0 && messageFor(written) === undefined };
 };
 
 export function placementOf({ root, path, zones, boundaries }: PlacementInput): Placement {
