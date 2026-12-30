@@ -75,10 +75,13 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
   const sources = sourcesIn(root);
   const { intents, terms, namedIn, unexplained, unfit, ...written } = promisesIn(textsIn(root, holdsPromises));
   const recorded = recordedAt(root, resultsPath);
+  const filesByName = new Map(
+    [...namedIn].map(([tag, places]) => [tag, [...new Set(places.map(({ file }) => file))]] as const),
+  );
   const evidence = {
     results: recorded.results,
     sources,
-    filesNaming: (tag: string) => [...new Set(namedIn.get(tag))],
+    filesNaming: (tag: string) => filesByName.get(tag) ?? [],
   };
 
   const judged = intents.map((intent) => judgeIntent(intent, evidence));
@@ -93,7 +96,7 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
     invalid: [...invalid, ...unexplained, ...unfit],
     untrusted: doubted(recorded, { intents, invalid }),
     unread: recorded.unread,
-    unheld: invalid.length > 0 ? new Map() : unheldNames(intents, namedIn),
+    unheld: invalid.length > 0 ? new Map() : unheldNames(intents, filesByName),
     tests: recorded.results === undefined ? undefined : testsSeenIn(recorded.results),
     intents: judged,
     terms,

@@ -3,17 +3,9 @@ import { GitFailed } from "../adapters/repository.ts";
 import type { Problem } from "../intent/model.ts";
 import { BLOCKS } from "../status/model.ts";
 import { type Comparison, compareWith } from "./comparison.ts";
+import { comparedJson, comparedLines } from "./differences.ts";
 import { type Examined, examine } from "./examine.ts";
-import {
-  checkedJson,
-  checkedLines,
-  comparedJson,
-  comparedLines,
-  misnamedLines,
-  problemLines,
-  shownLines,
-  unreadLines,
-} from "./render.ts";
+import { checkedJson, checkedLines, misnamedLines, problemLines, shownLines, unreadLines } from "./render.ts";
 
 export interface IntentsInput {
   readonly cwd: string;

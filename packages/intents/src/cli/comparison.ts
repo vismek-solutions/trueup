@@ -11,6 +11,7 @@ import {
 import type { Problem } from "../intent/model.ts";
 import { type LineChange, lineChange } from "../status/changes.ts";
 import { type Compared, comparePromises, type Promises } from "../status/compare.ts";
+import { type NewTests, newTestsIn } from "../status/new-tests.ts";
 import { holdsPromises, promisesIn, type WrittenPromises } from "./promises.ts";
 
 export type Comparison =
@@ -21,6 +22,7 @@ export type Comparison =
       readonly before: Promises;
       readonly now: Promises;
       readonly compared: Compared;
+      readonly newTests: readonly NewTests[];
       readonly unfit: readonly Problem[];
       readonly linesIn: (file: string) => LineChange;
     };
@@ -88,6 +90,7 @@ export const compareWith = (cwd: string, since: string): Comparison => {
     before,
     now,
     compared: comparePromises(before, now, { changed: new Set(changed), changedSettings, present: filesIn(root) }),
+    newTests: newTestsIn(before, now),
     unfit,
     linesIn: (file) => lineChange(had.get(file) ?? "", has.get(file) ?? ""),
   };

@@ -4,11 +4,16 @@ import { covering } from "./changes.ts";
 import { tagOf } from "./tags.ts";
 import { termsIn } from "./terms.ts";
 
+export interface Place {
+  readonly file: string;
+  readonly code: string;
+}
+
 export interface Promises {
   readonly intents: readonly Intent[];
   readonly terms: readonly Term[];
-  // a file is listed once for each time it names the claim
-  readonly namedIn: ReadonlyMap<string, readonly string[]>;
+  // a line that names a claim twice is listed twice
+  readonly namedIn: ReadonlyMap<string, readonly Place[]>;
 }
 
 export interface ChangedFile {
@@ -69,8 +74,8 @@ const differing = <Found extends { readonly was: unknown; readonly now: unknown 
   found.was === found.now ? [] : [found];
 
 const keptItsTests = ({ before, now }: Versions, tag: string, changed: ReadonlySet<string>): boolean => {
-  const files = [before, now].flatMap(({ namedIn }) => namedIn.get(tag) ?? []);
-  return files.length > 0 && !files.some((file) => changed.has(file));
+  const places = [before, now].flatMap(({ namedIn }) => namedIn.get(tag) ?? []);
+  return places.length > 0 && !places.some(({ file }) => changed.has(file));
 };
 
 const claimDifferences = (versions: Versions, changed: ReadonlySet<string>): readonly Difference[] => {

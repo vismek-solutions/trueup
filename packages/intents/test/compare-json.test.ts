@@ -55,7 +55,9 @@ claims:
 `,
     );
     project.write(TERMS, "total: Any number.\n");
-    changeIn(project, TESTS, ["[sample/clean] adds no price", "adds no price"]);
+    const renamed = 'it("[sample/clean] lists two prices", () => {});';
+    const technical = 'it("[sample/technical] rounds up", () => {});';
+    project.write(TESTS, `${renamed}\n${technical}\n`);
     project.write(SETTINGS, EMPTY_SETTINGS);
     const was = project.git("rev-parse", `HEAD:${SETTINGS}`);
 
@@ -81,6 +83,10 @@ claims:
           { kind: "new-intent", intent: "refunds", says: "A shopper gets money back." },
           { kind: "new-claim", intent: "refunds", claim: "paid", says: paid.says },
         ],
+        newTests: [
+          { kind: "for-claim", intent: "sample", claim: "clean", places: [{ file: TESTS, code: renamed }] },
+          { kind: "technical", intent: "sample", places: [{ file: TESTS, code: technical }] },
+        ],
         before: [sample],
         now: [
           { id: "refunds", goal: "A shopper gets money back.", goalWords: [], claims: [paid] },
@@ -102,6 +108,7 @@ claims:
         commit: head,
         differences: [],
         added: [],
+        newTests: [],
         before: [sample],
         now: [sample],
         meanings: { before: [price], now: [price] },
