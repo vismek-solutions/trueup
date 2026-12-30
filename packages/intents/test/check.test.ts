@@ -78,7 +78,7 @@ A shopper sees what the basket costs.
   not signed  judged: The total is easy to find.
                 a person has to judge this claim, and signing is not supported yet
 
-Every test names a claim or its feature.
+Every recorded test names a claim or its feature.
 1 of 3 claims pass. Nobody has checked whether the tests match the claims.`);
   });
 
@@ -116,6 +116,7 @@ test/extra.test.ts
           ],
         },
       ],
+      notLoaded: [],
     });
     expect(intents[0].technical).toEqual([
       {
@@ -128,6 +129,20 @@ test/extra.test.ts
     ]);
   });
 
+  it("names a test file that did not load, because its tests are in no list", () => {
+    project.write("test/broken.test.ts", 'import "./gone.ts";\n');
+    project.runTests();
+    const { tests } = JSON.parse(project.ask("check", "--results=results.json", "--json").said);
+
+    expect(tests).toEqual({ recorded: 1, unsorted: [], notLoaded: ["test/broken.test.ts"] });
+    expect(project.check()).toMatchObject({
+      exit: 0,
+      said: expect.stringContaining(`Every recorded test names a claim or its feature.
+test/broken.test.ts did not load, so its tests are missing here.
+1 of 3 claims pass.`),
+    });
+  });
+
   it("takes a technical test for no proof of a claim, and a test that names a claim for no technical one", () => {
     project.rewriteResults(withTest({ title: "[sample/clean] [sample/technical] adds the prices" }));
     expect(project.claim("clean")?.status).toBe("passes");
@@ -136,7 +151,7 @@ test/extra.test.ts
     project.write("test/price.test.ts", "export {};\n");
     project.rewriteResults(withTest({ title: "[sample/technical] adds the prices" }));
     expect(project.claim("clean")?.status).toBe("no test");
-    expect(project.check().said).toMatch(/^ {2}technical {3}1 test, 1 passed\n\nEvery test names a claim or its feature\.$/m);
+    expect(project.check().said).toMatch(/^ {2}technical {3}1 test, 1 passed\n\nEvery recorded test names a claim or its feature\.$/m);
 
     project.rewriteResults(withTest({ title: "adds the prices" }));
     expect(project.check().said).toContain("1 of 1 tests is not sorted, because it names no claim and no feature.");
@@ -165,7 +180,7 @@ test/extra.test.ts
     for (const answer of [empty, testless, absent]) {
       expect(answer.exit).toBe(1);
       expect(answer.said).toContain("0 of 3 claims pass");
-      expect(answer.said).not.toMatch(/Every test names|not sorted/);
+      expect(answer.said).not.toMatch(/Every recorded test names|not sorted/);
     }
     for (const { said } of [empty, testless]) expect(said).toContain("it holds no recorded test");
     expect(absent.said).toContain("error  nowhere.json\n       there are no recorded test results");

@@ -9,6 +9,7 @@ export interface TestsOfFile {
 export interface TestsSeen {
   readonly recorded: number;
   readonly unsorted: readonly TestsOfFile[];
+  readonly notLoaded: readonly string[];
 }
 
 const testsWhere = (
@@ -28,4 +29,5 @@ export const technicalTestsOf = (intent: string, results: Results): readonly Tes
 export const testsSeenIn = (results: Results): TestsSeen => ({
   recorded: results.files.flatMap(({ tests }) => tests).length,
   unsorted: testsWhere(results, (tags) => tags.length === 0),
+  notLoaded: results.files.filter(({ loaded, tests }) => !loaded && tests.length === 0).map(({ file }) => file),
 });
