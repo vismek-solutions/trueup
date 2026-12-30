@@ -5,6 +5,8 @@ description: Install trueup, write down the shape of your project in one file, a
 
 This takes about ten minutes on an ordinary project. You need Node 24 or newer.
 
+Would you rather see a finished setup first? Copy the [config demo](https://github.com/vismek-solutions/trueup/tree/main/examples/config), a small shop with a rulebook you can break.
+
 Install it as a development dependency:
 
 ```sh

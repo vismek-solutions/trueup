@@ -17,6 +17,8 @@ Update both together, because these guides describe the two at one version. When
 
 It works without a rulebook, so you can use it in a project that has no zones yet. Once your promises stand, you can also [compare them on every pull request](/checks/promise-changes/), so that nobody weakens one unseen.
 
+The [intents demo](https://github.com/vismek-solutions/trueup/tree/main/examples/intents) is a small shop with all of this set up. The [combined demo](https://github.com/vismek-solutions/trueup/tree/main/examples/all) adds a rulebook.
+
 ## Writing the promises down
 
 Write one YAML file for each feature, in a directory called `.intents` at the root of your repository:

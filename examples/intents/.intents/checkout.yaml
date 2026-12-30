@@ -1,0 +1,16 @@
+intent: checkout
+goal: A shopper pays the price they were shown.
+about: >
+  The shelf shows a price for each thing. This feature adds up the basket and makes sure that the
+  shopper is charged those same prices, less the discount they were given.
+covers: ["src/checkout/**", "src/catalog/**"]
+claims:
+  - id: discount-once
+    says: A discount code is taken off once, however often it is entered.
+    check: test
+  - id: empty-basket
+    says: An empty basket cannot be paid for.
+    check: test
+  - id: clear-refusal
+    says: The message for an empty basket tells the shopper what to do next.
+    check: person

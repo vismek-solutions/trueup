@@ -72,6 +72,8 @@ Then run it:
 npx trueup
 ```
 
+To see it at work first, copy one of the [three demo projects](https://github.com/vismek-solutions/trueup/tree/main/examples). Each is a small shop you can start and break.
+
 Every finding arrives with an explanation of what it means and how to resolve it:
 
 ```
