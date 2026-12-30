@@ -16,6 +16,7 @@ error  [checkout/discount-once]
        this claim says something else
        was: A discount code is taken off once, however often it is entered.
        now: A discount code is taken off the price.
+       no test file that names this claim changed, so a pass may still prove only the old sentence
 
 error  [checkout/empty-basket]
        fewer tests name this claim
@@ -26,11 +27,13 @@ added  [checkout/free-delivery]
        A basket over 50 euros is delivered for free.
        found no test that names this claim, and a name put together from parts is not counted
 
-Differences from e767421: 2.
+Differences from 4183e8c: 2.
 Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.
 ```
 
 An error does not mean that the change is wrong. Promises do change, and the command makes sure that somebody decides it. Once that person agrees, merge while the job is still red. The next pull request is compared with the new main branch, so the job is green again.
+
+The first promise above got a new sentence and kept its old test. The check command still calls it passing, because that test names it and passes. So ask whether the test proves the new sentence too. The hint is not a second error, since a sentence can become clearer without a new test.
 
 Please do not put the claim into the title of an unrelated test to bring the number back. The error goes away, and so does the only sign that a promise lost its test.
 
@@ -112,22 +115,23 @@ Here somebody shortened a promise and changed the Vitest settings:
 ```json
 {
   "version": 1,
-  "trueupRelease": "0.19.0",
+  "trueupRelease": "0.21.0",
   "compared": true,
-  "commit": "271dc1218b62182a50d18986d5276a104f2ac814",
+  "commit": "2fa116825ff53ff758c02b10fca751248e0269f8",
   "differences": [
     {
       "kind": "reworded",
       "intent": "checkout",
       "claim": "discount-once",
       "was": "A discount code is taken off once, however often it is entered.",
-      "now": "A discount code is taken off the price."
+      "now": "A discount code is taken off the price.",
+      "testsUnchanged": true
     },
     {
       "kind": "settings-changed",
       "file": "vitest.config.ts",
-      "was": "bb118465cf9cf4338c7423ec48e6a4f49d39fcc5",
-      "now": "c96fc2b2ac2924218d501d43f6e8f5fb0eafcedb"
+      "was": "39b1ac6cf8cbb50cac5fece0d6f04baa929405d5",
+      "now": "c2895a2ec3d43ed4ee19f3baf230cce9a5933ca6"
     }
   ],
   …
@@ -137,7 +141,7 @@ Each entry of `differences` has a `kind`:
 
 | kind | what it holds |
 |---|---|
-| `reworded` | the claim, with its old and its new sentence |
+| `reworded` | the claim, with its old and its new sentence, and `testsUnchanged`, which is true when a file names the claim and no such file changed |
 | `check-changed` | the claim, with who checked it and who checks it now |
 | `removed` | the claim that is gone, with its old sentence |
 | `fewer-tests` | the claim, with the number of tests that named it and that name it now |
@@ -173,7 +177,7 @@ It hides every error of the first command. So let your program refuse an empty t
 ## What the comparison cannot see
 
 - **Whether a promise holds.** The command runs no test, and a skipped one still counts. So run the [check command](/checks/intents/#reading-the-answer) in your build too.
-- **Whether a changed test still asks the same.** The comparison counts the places in your code that name a claim, comments included. A test rewritten to check less goes unnoticed, so read the changed tests yourself.
+- **Whether a changed test still asks the same.** The comparison counts the places in your code that name a claim, comments included. A test rewritten to check less goes unnoticed, so read the changed tests yourself. The same goes for a helper file that a test imports.
 - **A name put together from parts.** Write the whole name in the title, or the comparison never sees that test go.
 - **Whether the comparison itself was changed.** A pull request can edit the workflow that runs it, or a file that your Vitest settings load. Read those changes with the same care.
 - **Who approved a change.** The command records no approval. The pull request is the place to write it down.

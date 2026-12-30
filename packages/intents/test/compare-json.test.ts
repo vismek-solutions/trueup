@@ -69,7 +69,7 @@ claims:
         differences: [
           { kind: "goal-changed", intent: "sample", was: goal, now: "A shopper sees a number." },
           { kind: "covers-less", intent: "sample", was: ["src/**"], now: ["src/another-*", "test/**"] },
-          { kind: "reworded", intent: "sample", claim: "clean", was: clean.says, now: listed.says },
+          { kind: "reworded", intent: "sample", claim: "clean", was: clean.says, now: listed.says, testsUnchanged: false },
           { kind: "check-changed", intent: "sample", claim: "clean", was: "test", now: "person" },
           { kind: "fewer-tests", intent: "sample", claim: "clean", was: 2, now: 1 },
           { kind: "removed", intent: "sample", claim: "judged", was: judged.says },
@@ -132,7 +132,7 @@ claims:
         compared: false,
         problems: [{ file: INTENT, says: expect.stringContaining("1000 at most") }],
         commit: project.git("rev-parse", "HEAD"),
-        differences: [{ kind: "reworded", claim: "judged", was: judged.says, now: long }],
+        differences: [{ kind: "reworded", claim: "judged", was: judged.says, now: long, testsUnchanged: false }],
         before: [sample],
         now: [{ ...sample, claims: [clean, { ...judged, says: long }] }],
       },

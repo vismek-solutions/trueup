@@ -41,9 +41,31 @@ describe("comparing the promises with an earlier commit", () => {
        this claim says something else
        was: The prices are added up.
        now: The prices are listed.
+       no test file that names this claim changed, so a pass may still prove only the old sentence
 
 Differences from ${project.git("rev-parse", "--short=7", "HEAD")}: 1.
 Show each one to the person who decides about the feature, and merge only when they agree. Undo the others.`);
+  });
+
+  it("says that a reworded claim kept its tests, until a file that names it is edited, moved or missing", () => {
+    const kept = "no test file that names this claim changed";
+    changing(INTENT, "are added up", "are listed");
+    project.git("config", "core.autocrlf", "true");
+    project.write(TESTS, TESTED.replaceAll("\n", "\r\n"));
+    isError(kept);
+
+    project.write("test/more.test.ts", 'it("[sample/clean] adds one price", () => {});\n');
+    expect(compare().said).not.toContain(kept);
+    commit();
+    changing(INTENT, "are added up", "are counted");
+    isError(kept);
+
+    project.write(TESTS, `${TESTED}// edited\n`);
+    expect(compare().said).not.toContain(kept);
+
+    project.write(TESTS, TESTED);
+    project.remove("test/more.test.ts");
+    expect(compare().said).not.toContain(kept);
   });
 
   it("[kept-promises/both-shown] prints both sentences also when one of them is too long", () => {

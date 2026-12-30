@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `trueup intents compare` says when a promise got a new sentence and no test file that names it changed. The old test still passes then, so `trueup intents check` calls the new sentence proven. Before, the comparison showed both sentences and said nothing about the test. The JSON answer holds the same as `testsUnchanged`, and its format is still version 1.
+
 ### Fixed
 
 - `trueup --dots` names each claim that warns, in one line, and `trueup --next` shows the warning with its advice once nothing fails. Both only counted it before. An agent that uses these short reports never read, for example, that its change nears the review budget. The problems recorded in your baseline still come last in `trueup --next`, and `trueup --dots` still only counts them.
