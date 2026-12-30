@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/vismek-solutions/trueup/main/packages/schema/schemas/intent.schema.json",
+  "title": "trueup intent file",
+  "description": "What one feature promises, and how each promise is checked.",
+  "type": "object",
+  "required": ["intent", "goal", "covers", "claims"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "description": "The number of the format this file is written in. A file without it is read as format 1.",
+      "const": 1
+    },
+    "intent": {
+      "description": "The name of the feature, which test titles use.",
+      "$ref": "#/definitions/name"
+    },
+    "goal": {
+      "description": "What the feature is for, in one sentence.",
+      "$ref": "#/definitions/sentence"
+    },
+    "about": {
+      "description": "Background for a reader who meets the feature for the first time.",
+      "$ref": "#/definitions/text"
+    },
+    "covers": {
+      "description": "The paths of the code this feature lives in.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/text" }
+    },
+    "claims": {
+      "description": "What the feature promises.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/claim" }
+    }
+  },
+  "definitions": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "sentence": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 1000
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 100
+    },
+    "claim": {
+      "type": "object",
+      "required": ["id", "says", "check"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "The name of the claim, which test titles use after the name of the feature.",
+          "allOf": [{ "$ref": "#/definitions/name" }, { "not": { "const": "technical" } }]
+        },
+        "says": {
+          "description": "The promise, in one sentence.",
+          "$ref": "#/definitions/sentence"
+        },
+        "check": {
+          "description": "Who decides whether the promise holds: a test, or a person.",
+          "enum": ["test", "person"]
+        }
+      }
+    }
+  }
+}

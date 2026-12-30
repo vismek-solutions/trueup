@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Problem } from "../src/intent/model.ts";
+import type { Problem } from "@vismek-solutions/trueup-schema";
 import { type Project, projectFrom } from "./support/project.ts";
 import { INTENT } from "./support/sample.ts";
 

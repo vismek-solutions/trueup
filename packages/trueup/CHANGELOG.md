@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- An intent file can give the number of its format under the key `format`, which is 1. A file without the key is read as format 1, so your files stay as they are. When a file names a newer format, `trueup intents` asks you to update trueup. Before, the key was refused as unknown.
+- Your editor can suggest the keys of an intent file and mark mistakes while you type. A JSON Schema now describes the format, and the guide on intents shows the comment that connects the two.
+
 ## 0.22.0
 
 ### Added

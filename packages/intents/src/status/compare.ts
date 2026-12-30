@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import type { Claim, Intent, Term } from "../intent/model.ts";
+import type { Claim, Intent, Term } from "@vismek-solutions/trueup-schema";
 import { covering } from "./changes.ts";
 import { tagOf } from "./tags.ts";
 import { termsIn } from "./terms.ts";

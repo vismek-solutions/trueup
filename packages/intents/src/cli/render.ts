@@ -1,4 +1,4 @@
-import type { Problem, Term } from "../intent/model.ts";
+import type { Problem, Term } from "@vismek-solutions/trueup-schema";
 import type { Finding, JudgedClaim, JudgedIntent } from "../status/model.ts";
 import { TECHNICAL } from "../status/tags.ts";
 import { termsIn } from "../status/terms.ts";

@@ -208,15 +208,31 @@ importers:
 
   packages/intents:
     dependencies:
+      '@vismek-solutions/trueup-schema':
+        specifier: workspace:*
+        version: link:../schema
       picomatch:
         specifier: ^4.0.7
         version: 4.0.7
       vitest:
         specifier: '>=5'
         version: 5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1))
+
+  packages/schema:
+    dependencies:
+      picomatch:
+        specifier: ^4.0.7
+        version: 4.0.7
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
+    devDependencies:
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.2)(vite@8.4.2(@types/node@24.19.2)(esbuild@0.28.2)(yaml@2.9.1))
 
   packages/trueup:
     dependencies:

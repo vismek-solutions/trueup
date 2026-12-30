@@ -1,6 +1,6 @@
 intent: intents-checker
 goal: Nobody can call a feature done unless real check results stand behind every claim.
-covers: ["packages/intents/**"]
+covers: ["packages/intents/**", "packages/schema/**"]
 claims:
   - id: check-required
     says: A claim that names no kind of check is refused as invalid.

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
+import type { Problem } from "@vismek-solutions/trueup-schema";
 import { GitFailed } from "../adapters/repository.ts";
-import type { Problem } from "../intent/model.ts";
 import { BLOCKS } from "../status/model.ts";
 import { type Comparison, compareWith } from "./comparison.ts";
 import { comparedJson, comparedLines } from "./differences.ts";

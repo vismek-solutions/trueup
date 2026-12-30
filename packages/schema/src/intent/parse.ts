@@ -7,7 +7,8 @@ export type ParsedIntent =
   | { readonly kind: "invalid"; readonly problems: readonly Problem[] };
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const INTENT_KEYS = ["intent", "goal", "about", "covers", "claims"];
+const FORMAT = 1;
+const INTENT_KEYS = ["format", "intent", "goal", "about", "covers", "claims"];
 const CLAIM_KEYS = ["id", "says", "check"];
 const KINDS = ["test", "person"] satisfies readonly CheckKind[];
 
@@ -15,6 +16,14 @@ const refuseUnknownKeys = (fields: Fields, known: readonly string[], refuse: Ref
   for (const key of Object.keys(fields)) {
     if (!known.includes(key)) refuse(`"${key}" is not a key it can hold`, `use only ${known.join(", ")}`);
   }
+};
+
+const isNewer = (format: unknown): boolean =>
+  typeof format === "number" && Number.isInteger(format) && format > FORMAT;
+
+const refuseUnknownFormat = (fields: Fields, refuse: Refuse): void => {
+  if (!("format" in fields) || fields.format === FORMAT) return;
+  refuse('"format" is not the number of a format', `write format: ${FORMAT}, or remove the line`);
 };
 
 const idIn = (value: unknown, key: string, refuse: Refuse): string => {
@@ -101,6 +110,12 @@ export const parseIntent = (file: string, text: string): ParsedIntent => {
   const fields = readFields(text, refuse);
   if (fields === undefined) return { kind: "invalid", problems };
 
+  if (isNewer(fields.format)) {
+    refuse(`it is written in format ${fields.format}, and this version reads format ${FORMAT}`, "update trueup");
+    return { kind: "invalid", problems };
+  }
+
+  refuseUnknownFormat(fields, refuse);
   refuseUnknownKeys(fields, INTENT_KEYS, refuse);
   const intent: Intent = {
     file,

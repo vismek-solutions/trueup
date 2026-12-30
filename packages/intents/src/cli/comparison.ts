@@ -1,3 +1,4 @@
+import type { Problem } from "@vismek-solutions/trueup-schema";
 import {
   changedSince,
   contentIdAt,
@@ -8,7 +9,6 @@ import {
   textsAt,
   textsIn,
 } from "../adapters/repository.ts";
-import type { Problem } from "../intent/model.ts";
 import { type LineChange, lineChange } from "../status/changes.ts";
 import { type Compared, comparePromises, type Promises } from "../status/compare.ts";
 import { type NewTests, newTestsIn } from "../status/new-tests.ts";

@@ -1,11 +1,16 @@
+import {
+  type Intent,
+  MISNAMED_TERMS,
+  MISNAMED_TERMS_FILE,
+  type Problem,
+  parseIntent,
+  parseTerms,
+  TERMS_FILE,
+  unfitIn,
+} from "@vismek-solutions/trueup-schema";
 import type { Texts } from "../adapters/repository.ts";
-import { overlongIn } from "../intent/lengths.ts";
-import type { Intent, Problem } from "../intent/model.ts";
-import { parseIntent } from "../intent/parse.ts";
-import { MISNAMED_TERMS, MISNAMED_TERMS_FILE, parseTerms, TERMS_FILE } from "../intent/terms.ts";
 import type { Place, Promises } from "../status/compare.ts";
 import { mentionsIn } from "../status/tags.ts";
-import { reservedIn } from "../status/unknown.ts";
 
 export interface WrittenPromises extends Promises {
   readonly invalid: readonly Problem[];
@@ -55,6 +60,6 @@ export const promisesIn = (texts: Texts): WrittenPromises => {
     namedIn: mentionedIn(texts),
     invalid: [...invalid, ...repeatedIds(intents)],
     unexplained: texts.has(MISNAMED_TERMS_FILE) ? [...problems, MISNAMED_TERMS] : problems,
-    unfit: intents.flatMap((intent) => [...overlongIn(intent), ...reservedIn(intent)]),
+    unfit: intents.flatMap(unfitIn),
   };
 };

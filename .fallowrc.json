@@ -8,6 +8,8 @@
     "packages/intents/src/reporter.ts",
     "packages/intents/src/adapters/vitest-worker.ts",
     "packages/intents/trueup.config.ts",
+    "packages/schema/src/index.ts",
+    "packages/schema/trueup.config.ts",
     "trueup.config.ts",
     "apps/docs/src/styles/custom.css"
   ],

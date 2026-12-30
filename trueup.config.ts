@@ -10,6 +10,8 @@ const PATHS = [
   "packages/trueup/bin",
   "packages/intents/src",
   "packages/intents/test",
+  "packages/schema/src",
+  "packages/schema/test",
   "scripts",
 ];
 
@@ -71,6 +73,7 @@ export default defineConfig({
       "packages/trueup/src/guard/**",
       "packages/trueup/src/ratchet/**",
       "packages/intents/src/**",
+      "packages/schema/src/**",
     ],
     marks: ["—", "–", "--", "·"],
     words: [...PLAINER, ...MODEL_TICS],
