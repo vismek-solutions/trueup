@@ -141,6 +141,7 @@ A shopper pays the price they were shown.
   not signed  clear-refusal: The message for a refused card tells the shopper what to do next.
                 a person has to judge this claim, and signing is not supported yet
 
+2 of 3 tests name no claim. Add --unclaimed to list them.
 1 of 3 claims pass. Nobody has checked whether the tests match the claims.
 ```
 
@@ -158,6 +159,33 @@ Each claim gets one status. When several tests name it, the worst of them decide
 A claim without a test does not fail the command, so you can write the promises before the tests and the code exist.
 
 A pass belongs to the code it was recorded on. When the test file or anything under the covered paths changes afterwards, the claim shows as not run until you run the tests again. A narrow list of paths makes the command quieter without making the feature any safer.
+
+### Finding what nobody promised
+
+A test that names no claim may check something your application does and no intent file mentions. The command counts these tests and never fails because of them. To see their titles, ask for the list:
+
+```sh
+npx trueup intents check --results=.trueup-intents.json --unclaimed
+```
+
+The list stands below the claims:
+
+```
+These tests name no claim.
+
+test/basket.test.ts
+  keeps a basket for 30 days
+
+test/price.test.ts
+  rounds a price to whole cents
+
+2 of 3 tests name no claim.
+1 of 3 claims pass. Nobody has checked whether the tests match the claims.
+```
+
+Look for titles that describe something a user would notice, such as the basket kept for 30 days. If you want the application to do that, write it down as a promise and name the claim in the test. A test of a technical detail can stay as it is.
+
+The list holds only tests from the recorded run. Something the application does without any test does not show up here.
 
 ### Looking up one feature
 

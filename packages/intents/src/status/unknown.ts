@@ -23,6 +23,21 @@ export const unknownTags = (intents: readonly Intent[], results: Results): reado
   );
 };
 
+export interface TestsSeen {
+  readonly recorded: number;
+  readonly unclaimed: readonly { readonly file: string; readonly titles: readonly string[] }[];
+}
+
+export const testsSeenIn = ({ files }: Results): TestsSeen => ({
+  recorded: files.flatMap(({ tests }) => tests).length,
+  unclaimed: files
+    .map(({ file, tests }) => ({
+      file,
+      titles: tests.map(({ title }) => title).filter((title) => tagsIn(title).length === 0),
+    }))
+    .filter(({ titles }) => titles.length > 0),
+});
+
 export const unheldNames = (intents: readonly Intent[], namedIn: FilesByName): FilesByName => {
   const held = heldBy(intents);
   return new Map([...namedIn].filter(([tag]) => !held.has(tag)));

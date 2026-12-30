@@ -41,6 +41,13 @@ const FAILS = `import { expect, it } from "vitest";
 it("is wrong", () => expect(1).toBe(2));
 `;
 
+const ADDS_TWO_WITHOUT_A_CLAIM = `import { describe, expect, it } from "vitest";
+describe("rounding", () => {
+  it("goes up", () => expect(Math.ceil(1.5)).toBe(2));
+});
+it("goes [down]", () => expect(Math.floor(1.5)).toBe(1));
+`;
+
 describe("checking every claim", () => {
   it("[intents-checker/exit-code] exits with an error as soon as one claim blocks", () => {
     project.write(".intents/other.yaml", `${INTENT.replace("sample", "other")}    check: test\n`);
@@ -67,7 +74,34 @@ A shopper sees what the basket costs.
   not signed  judged: The total is easy to find.
                 a person has to judge this claim, and signing is not supported yet
 
+Every test names a claim.
 1 of 3 claims pass. Nobody has checked whether the tests match the claims.`);
+  });
+
+  it("counts the tests that name no claim, lists them only when asked, and fails for none of them", () => {
+    project.write("test/extra.test.ts", ADDS_TWO_WITHOUT_A_CLAIM);
+    project.runTests();
+    const listed = project.ask("check", "--results=results.json", "--unclaimed");
+
+    expect(project.check()).toMatchObject({
+      exit: 0,
+      said: expect.stringMatching(/\n2 of 3 tests name no claim\. Add --unclaimed to list them\.\n1 of 3 claims pass\..*$/),
+    });
+    expect(listed).toMatchObject({
+      exit: 0,
+      said: expect.stringContaining(`These tests name no claim.
+
+test/extra.test.ts
+  rounding > goes up
+  goes [down]
+
+2 of 3 tests name no claim.
+1 of 3 claims pass.`),
+    });
+    expect(JSON.parse(project.ask("check", "--results=results.json", "--json").said).tests).toEqual({
+      recorded: 3,
+      unclaimed: [{ file: "test/extra.test.ts", titles: ["rounding > goes up", "goes [down]"] }],
+    });
   });
 
   it("gives a script the same answer as one object", () => {
@@ -93,6 +127,7 @@ A shopper sees what the basket costs.
     for (const answer of [empty, testless, absent]) {
       expect(answer.exit).toBe(1);
       expect(answer.said).toContain("0 of 3 claims pass");
+      expect(answer.said).not.toMatch(/Every test names|tests name no claim/);
     }
     for (const { said } of [empty, testless]) expect(said).toContain("it holds no recorded test");
     expect(absent.said).toContain("error  nowhere.json\n       there are no recorded test results");
