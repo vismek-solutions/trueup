@@ -112,9 +112,12 @@ const lineChangeLines = ({ gone, added }: LineChange): readonly string[] => {
     : ["       no line is new or gone, so only their order, the space around them or the file's permissions changed"];
 };
 
+const SAME_TESTS = "       no test file that names this claim changed, so a pass may still prove only the old sentence";
+
 const sideLines = (one: Difference): readonly string[] => [
-  ...("was" in one ? [`       was: ${asText(one.was)}`] : []),
+  `       was: ${asText(one.was)}`,
   ...("now" in one ? [`       now: ${asText(one.now)}`] : []),
+  ...(one.kind === "reworded" && one.testsUnchanged ? [SAME_TESTS] : []),
 ];
 
 const differenceLines = (one: Difference, linesIn: (file: string) => LineChange): readonly string[] => [

@@ -74,7 +74,8 @@ export const compareWith = (cwd: string, since: string): Comparison => {
     return { kind: "refused", problems: [...unread, ...overlong, ...unreadBefore] };
   }
 
-  const changedSettings = changedSince(root, commit)
+  const changed = changedSince(root, commit);
+  const changedSettings = changed
     .filter(isVitestSettings)
     .map((file) => ({
       file,
@@ -86,7 +87,7 @@ export const compareWith = (cwd: string, since: string): Comparison => {
     commit,
     before,
     now,
-    compared: comparePromises(before, now, { changedSettings, present: filesIn(root) }),
+    compared: comparePromises(before, now, { changed: new Set(changed), changedSettings, present: filesIn(root) }),
     overlong,
     linesIn: (file) => lineChange(had.get(file) ?? "", has.get(file) ?? ""),
   };

@@ -18,13 +18,15 @@ export interface ChangedFile {
 }
 
 export interface ProjectFiles {
+  readonly changed: ReadonlySet<string>;
   readonly changedSettings: readonly ChangedFile[];
   readonly present: readonly string[];
 }
 
 // scripts read these names and fields, so a changed or removed one needs a new format version
 export type Difference =
-  | Readonly<{ kind: "reworded" | "check-changed"; intent: string; claim: string; was: string; now: string }>
+  | Readonly<{ kind: "reworded"; intent: string; claim: string; was: string; now: string; testsUnchanged: boolean }>
+  | Readonly<{ kind: "check-changed"; intent: string; claim: string; was: string; now: string }>
   | Readonly<{ kind: "removed"; intent: string; claim: string; was: string }>
   | Readonly<{ kind: "fewer-tests"; intent: string; claim: string; was: number; now: number }>
   | Readonly<{ kind: "goal-changed"; intent: string; was: string; now: string }>
@@ -66,7 +68,13 @@ const goalsIn = ({ intents }: Promises): ReadonlyMap<string, string> =>
 const differing = <Found extends { readonly was: unknown; readonly now: unknown }>(found: Found): readonly Found[] =>
   found.was === found.now ? [] : [found];
 
-const claimDifferences = ({ before, now }: Versions): readonly Difference[] => {
+const keptItsTests = ({ before, now }: Versions, tag: string, changed: ReadonlySet<string>): boolean => {
+  const files = [before, now].flatMap(({ namedIn }) => namedIn.get(tag) ?? []);
+  return files.length > 0 && !files.some((file) => changed.has(file));
+};
+
+const claimDifferences = (versions: Versions, changed: ReadonlySet<string>): readonly Difference[] => {
+  const { before, now } = versions;
   const claims = claimsIn(now);
   return [...claimsIn(before)].flatMap(([tag, { intent, claim, says, check }]): readonly Difference[] => {
     const still = claims.get(tag);
@@ -74,8 +82,9 @@ const claimDifferences = ({ before, now }: Versions): readonly Difference[] => {
 
     const had = testCountOf(before, tag);
     const has = testCountOf(now, tag);
+    const testsUnchanged = keptItsTests(versions, tag, changed);
     return [
-      ...differing({ kind: "reworded" as const, intent, claim, was: says, now: still.says }),
+      ...differing({ kind: "reworded" as const, intent, claim, was: says, now: still.says, testsUnchanged }),
       ...differing({ kind: "check-changed" as const, intent, claim, was: check, now: still.check }),
       ...(has < had ? [{ kind: "fewer-tests" as const, intent, claim, was: had, now: has }] : []),
     ];
@@ -148,7 +157,7 @@ export const comparePromises = (before: Promises, now: Promises, files: ProjectF
     differences: [
       ...goalDifferences(versions),
       ...coverDifferences(versions, files.present),
-      ...claimDifferences(versions),
+      ...claimDifferences(versions, files.changed),
       ...wordDifferences(versions),
       ...settingsDifferences(versions, files.changedSettings),
     ],
