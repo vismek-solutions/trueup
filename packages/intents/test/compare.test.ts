@@ -84,6 +84,15 @@ Show each one to the person who decides about the feature, and merge only when t
 `);
   });
 
+  it("refuses a claim called technical, and still compares with a commit that holds one", () => {
+    changing(INTENT, "id: clean", "id: technical");
+    commit();
+    isError(`error  ${INTENT}\n       claim "technical": [sample/technical] marks a test`, "No promise differs");
+
+    project.write(INTENT, PROMISES);
+    isError("error  [sample/technical]\n       this claim is gone\n       was: The prices are added up.");
+  });
+
   it("[kept-promises/removed] is an error when a claim, its intent or its whole file is gone", () => {
     const gone = "       this claim is gone\n       was: The total is easy to find.\n\n";
 

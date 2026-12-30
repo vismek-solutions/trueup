@@ -4,7 +4,8 @@
 
 ### Added
 
-- `trueup intents check` says how many tests name no claim, and `--unclaimed` lists their titles. Such a test may check something your application does and nobody promised. Before, the command showed a promise without a test, but never a test without a promise. The exit code does not change. The JSON answer always holds the list, under `tests`.
+- `trueup intents` tells the tests of a promise apart from technical tests. Put `[checkout/technical]` in the title of a test that checks only how the feature is built. The commands `show` and `check` count these tests under their feature, with how many passed, and `trueup intents show --technical` lists their titles. A technical test never fails the command. The word is reserved now, so a claim with the id `technical` is refused.
+- `trueup intents check` says how many tests are not sorted, because they name no claim and no feature. The flag `--unsorted` lists their titles. Such a test may check something your application does and nobody promised. Before, the command showed a promise without a test, but never a test without a promise. The JSON answer holds both kinds, under `technical` in each intent and under `tests`.
 - `trueup intents compare` says when a promise got a new sentence and no test file that names it changed. The old test still passes then, so `trueup intents check` calls the new sentence proven. Before, the comparison showed both sentences and said nothing about the test. The JSON answer holds the same as `testsUnchanged`, and its format is still version 1.
 
 ### Fixed

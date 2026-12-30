@@ -21,7 +21,7 @@ export type Comparison =
       readonly before: Promises;
       readonly now: Promises;
       readonly compared: Compared;
-      readonly overlong: readonly Problem[];
+      readonly unfit: readonly Problem[];
       readonly linesIn: (file: string) => LineChange;
     };
 
@@ -67,11 +67,11 @@ export const compareWith = (cwd: string, since: string): Comparison => {
   const has = textsIn(root, isCompared);
   const before = promisesIn(had);
   const now = promisesIn(has);
-  const { overlong } = now;
+  const { unfit } = now;
   const unread = problemsIn(now);
   const unreadBefore = problemsIn(before).map((problem) => ({ ...problem, file: `${shortName(commit)}:${problem.file}` }));
   if (unread.length + unreadBefore.length > 0) {
-    return { kind: "refused", problems: [...unread, ...overlong, ...unreadBefore] };
+    return { kind: "refused", problems: [...unread, ...unfit, ...unreadBefore] };
   }
 
   const changed = changedSince(root, commit);
@@ -88,7 +88,7 @@ export const compareWith = (cwd: string, since: string): Comparison => {
     before,
     now,
     compared: comparePromises(before, now, { changed: new Set(changed), changedSettings, present: filesIn(root) }),
-    overlong,
+    unfit,
     linesIn: (file) => lineChange(had.get(file) ?? "", has.get(file) ?? ""),
   };
 };

@@ -3,6 +3,7 @@ import type { CheckKind, Intent } from "../intent/model.ts";
 import { covering, firstChange, type InScope } from "./changes.ts";
 import { type Finding, type JudgedIntent, worstOf } from "./model.ts";
 import { tagOf } from "./tags.ts";
+import { technicalTestsOf } from "./tests.ts";
 
 export interface Evidence {
   readonly results: Results | undefined;
@@ -158,9 +159,11 @@ const FINDINGS: Readonly<Record<CheckKind, (asked: Asked) => readonly Finding[]>
 
 export const judgeIntent = (intent: Intent, evidence: Evidence): JudgedIntent => {
   const inScope = covering(intent.covers);
-  const claims = intent.claims.map(({ id, says, check }) => {
-    const findings = FINDINGS[check]({ tag: tagOf(intent.id, id), inScope, evidence });
-    return { id, says, status: worstOf(findings), findings };
+  const { file, id, goal, about } = intent;
+  const claims = intent.claims.map(({ says, check, ...claim }) => {
+    const findings = FINDINGS[check]({ tag: tagOf(id, claim.id), inScope, evidence });
+    return { id: claim.id, says, status: worstOf(findings), findings };
   });
-  return { file: intent.file, id: intent.id, goal: intent.goal, about: intent.about, claims };
+  const technical = evidence.results === undefined ? undefined : technicalTestsOf(id, evidence.results);
+  return { file, id, goal, about, claims, technical };
 };

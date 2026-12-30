@@ -62,6 +62,9 @@ describe("reading an intent file", () => {
     expect(refusalsOf(`${VALID}    command: rm\n`)).toEqual([
       'claim "clean": "command" is not a key it can hold',
     ]);
+    expect(refusalsOf(`${VALID}  - { id: technical, says: It rounds., check: test }\n`)).toEqual([
+      'claim "technical": [sample/technical] marks a test that proves no claim, so no claim can have this id',
+    ]);
   });
 
   it("refuses a file that does not say which feature it describes, or where its code is", () => {
@@ -183,6 +186,36 @@ A shopper sees what the basket costs.
     expect(project.ask("show", "smaple")).toMatchObject({ exit: 1, said: 'no intent is called "smaple"' });
   });
 
+  it("counts the technical tests of a feature, and lists their titles when asked to", () => {
+    const listing = (name: string, results: string): string =>
+      project.ask("show", name, "--technical", `--results=${results}`).said;
+    expect(listing("sample", "results.json")).toContain("\n  technical   0 tests\n");
+
+    project.write(
+      "test/rounding.test.ts",
+      `import { expect, it } from "vitest";
+it("[sample/technical] rounds up", () => expect(Math.ceil(1.5)).toBe(2));
+it.skip("[sample/technical] rounds down", () => {});
+`,
+    );
+    project.runTests();
+    const counted = project.ask("show", "sample", "--results=results.json").said;
+    expect(counted).toContain("\n  technical   2 tests, 1 passed, 1 skipped\n");
+    expect(counted).not.toContain("rounds up");
+    expect(listing("sample", "results.json")).toContain(`
+  technical   2 tests, 1 passed, 1 skipped
+              test/rounding.test.ts
+                [sample/technical] rounds up
+                [sample/technical] rounds down (skipped)
+`);
+
+    project.write("notes.json", "{}");
+    project.write(".intents/planned.yaml", `${INTENT.replace("sample", "planned")}    check: test\n`);
+    expect(listing("planned", "notes.json")).toContain(
+      "The technical tests are not listed, because no test results were read.",
+    );
+  });
+
   it("says why claims with a test show as not run when it read no results", () => {
     const untested = `${INTENT.replace("sample", "planned").replace("clean", "later")}    check: test\n`;
     project.write(".intents/planned.yaml", untested);
@@ -255,6 +288,9 @@ terms
       "check reads every intent, so it does not take sample other": ["check", "sample", "other"],
       "show takes one intent, not sample other": ["show", "sample", "other"],
       "show does not take --json": ["show", "--json"],
+      "show does not take --unsorted": ["show", "--unsorted"],
+      "show --technical needs --results=<path>": ["show", "--technical"],
+      "check does not take --technical": ["check", "--results=results.json", "--technical"],
       "compare needs --since=<commit>": ["compare"],
       "compare reads every intent, so it does not take sample": ["compare", "sample", "--since=HEAD"],
       "compare does not take --results": ["compare", "--since=HEAD", "--results=results.json"],

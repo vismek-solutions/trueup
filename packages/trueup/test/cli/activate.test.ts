@@ -28,6 +28,7 @@ const ADVICE = [
   "  Name every topic in one call; a claim name works as a topic. With no topic it lists the pages.",
   "- `trueup intents show` — what each feature promises, when the project has a `.intents` directory.",
   "  Read it before changing a feature, and name the promise in the title of the test that proves it.",
+  "  A test of a technical detail names `[<feature>/technical]` instead.",
   "",
   "Every finding is printed with an explanation of what it means and how to resolve it. Read that",
   "explanation before changing anything.",

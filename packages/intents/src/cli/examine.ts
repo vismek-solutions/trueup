@@ -5,7 +5,8 @@ import type { Intent, Problem, Term } from "../intent/model.ts";
 import { covering } from "../status/changes.ts";
 import { judgeIntent } from "../status/judge.ts";
 import type { JudgedIntent, Status } from "../status/model.ts";
-import { type FilesByName, type TestsSeen, testsSeenIn, unheldNames, unknownTags } from "../status/unknown.ts";
+import { type TestsSeen, testsSeenIn } from "../status/tests.ts";
+import { type FilesByName, unheldNames, unknownTags } from "../status/unknown.ts";
 import { holdsPromises, isIntentFile, promisesIn, type WrittenPromises } from "./promises.ts";
 
 export interface Examined {
@@ -72,7 +73,7 @@ const namedByATest = ({ claims }: JudgedIntent): boolean =>
 export const examine = (cwd: string, resultsPath: string | undefined): Examined => {
   const root = repositoryRoot(cwd);
   const sources = sourcesIn(root);
-  const { intents, terms, namedIn, unexplained, overlong, ...written } = promisesIn(textsIn(root, holdsPromises));
+  const { intents, terms, namedIn, unexplained, unfit, ...written } = promisesIn(textsIn(root, holdsPromises));
   const recorded = recordedAt(root, resultsPath);
   const evidence = {
     results: recorded.results,
@@ -89,7 +90,7 @@ export const examine = (cwd: string, resultsPath: string | undefined): Examined 
   const invalid = [...absent(sources), ...written.invalid, ...misplaced];
 
   return {
-    invalid: [...invalid, ...unexplained, ...overlong],
+    invalid: [...invalid, ...unexplained, ...unfit],
     untrusted: doubted(recorded, { intents, invalid }),
     unread: recorded.unread,
     unheld: invalid.length > 0 ? new Map() : unheldNames(intents, namedIn),

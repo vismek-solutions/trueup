@@ -1,3 +1,5 @@
+import type { TestsOfFile } from "./tests.ts";
+
 export type Status = "fails" | "not run" | "unstable" | "no test" | "not signed" | "passes";
 
 export const BLOCKS: Readonly<Record<Status, boolean>> = {
@@ -32,6 +34,8 @@ export interface JudgedIntent {
   readonly goal: string;
   readonly about: string | undefined;
   readonly claims: readonly JudgedClaim[];
+  // undefined without results, since only a run shows which tests there are
+  readonly technical: readonly TestsOfFile[] | undefined;
 }
 
 // a claim with no finding has no evidence, so it can never read as passing
