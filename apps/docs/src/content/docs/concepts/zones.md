@@ -82,7 +82,7 @@ zones: [
 - **The tests role** marks a test suite. The checks on [exports for tests](/checks/placement/#exports-that-exist-only-for-a-test) and on [internals](/checks/placement/#tests-that-reach-an-internal) need it to know which imports belong to a test.
 - **The api role** marks a package's public surface. In a [monorepo](/concepts/monorepos/) it is the only zone another package may enter.
 
-A zone with any of the three never counts as the only consumer of a name in the [colocation check](/checks/placement/).
+The [colocation check](/checks/placement/) does not count a zone with any of the three as a reader, also when another zone reads the same name.
 
 ## Asking where a file belongs
 
