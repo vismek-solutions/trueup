@@ -16,7 +16,7 @@
     "minLines": 19,
     "minTokens": 30
   },
-  "ignorePatterns": ["**/fixtures/**"],
+  "ignorePatterns": ["**/fixtures/**", "examples/**"],
   "usedClassMembers": [
     { "implements": "Reporter", "members": ["onInit", "onTestRunStart", "onTestRunEnd"] }
   ],

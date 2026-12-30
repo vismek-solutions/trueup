@@ -1,0 +1,20 @@
+{
+  "name": "shop",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/app.ts",
+    "check": "trueup",
+    "test": "vitest run",
+    "promises": "trueup intents check --results=.trueup-intents.json",
+    "compare": "trueup intents compare --since=main"
+  },
+  "devDependencies": {
+    "@vismek-solutions/trueup": "latest",
+    "@vismek-solutions/trueup-intents": "latest",
+    "vitest": "^5.1.2"
+  }
+}

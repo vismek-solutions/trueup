@@ -54,7 +54,7 @@ export default defineConfig({
     { from: "scripts", allow: [] },
   ],
   externals: ["astro:*"],
-  ignoreDirectories: [...IGNORED_DIRECTORIES, "fixtures", ".astro", ".stryker-tmp", ".brainstorm"],
+  ignoreDirectories: [...IGNORED_DIRECTORIES, "fixtures", ".astro", ".stryker-tmp", ".brainstorm", "examples"],
   command: "node ./packages/trueup/bin/trueup.js",
   maxFilesPerDirectory: 12,
   duplication: 60,

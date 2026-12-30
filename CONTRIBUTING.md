@@ -42,6 +42,7 @@ node ../trueup/packages/trueup/bin/trueup.js
 | `packages/trueup` | the checker, the command line and the guard |
 | `packages/intents` | the intents command and its Vitest reporter |
 | `apps/docs` | the guides, which are published as a site and ship with the package |
+| `examples` | three demo projects that install trueup from npm, apart from our workspace |
 | `.intents` | what trueup promises about itself |
 
 The rulebook at the root and the one in each package say which code may use which. Before you add a file, ask what it may reach from there:

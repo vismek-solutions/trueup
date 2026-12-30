@@ -1,44 +1,16 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { trialsIn } from "./support/trial.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "trueup-release-"));
 const project = join(root, "project");
 
-const FILES = {
-  "package.json": '{ "name": "fresh", "private": true, "type": "module" }\n',
-  ".gitignore": "node_modules\n.trueup-cache\n.trueup-intents.json\n",
-  "src/cart.ts": "export const cart = 1;\n",
-  "test/cart.test.ts": `import { expect, test } from "vitest";
-import { cart } from "../src/cart.ts";
-
-test("[cart/counted] holds one item", () => {
-  expect(cart).toBe(1);
-});
-`,
-  "vitest.config.ts": `import IntentsReporter from "@vismek-solutions/trueup-intents/reporter";
-import { defineConfig } from "vitest/config";
-
-export default defineConfig({
-  test: {
-    expect: { requireAssertions: true },
-    reporters: ["default", new IntentsReporter({ outputFile: ".trueup-intents.json" })],
-  },
-});
-`,
-  ".intents/cart.yaml": `intent: cart
-goal: A shopper sees what they buy.
-covers:
-  - "src/**"
-claims:
-  - id: counted
-    says: The cart shows how many items it holds.
-    check: test
-`,
-};
+const DEMO = "examples/all";
+const RULEBOOK = "trueup.config.ts";
+const NOT_COPIED = new Set([RULEBOOK, "node_modules", "package-lock.json"]);
 
 function run(command, args, { cwd = project, quiet = false } = {}) {
   process.stdout.write(`\n$ ${command} ${args.join(" ")}\n`);
@@ -71,16 +43,15 @@ if (!Object.hasOwn(SOURCES, source ?? "")) {
 
 const lines = linesFile === undefined ? undefined : await import(pathToFileURL(resolve(linesFile)).href);
 
-for (const [path, text] of Object.entries(FILES)) {
-  mkdirSync(dirname(join(project, path)), { recursive: true });
-  writeFileSync(join(project, path), text);
-}
+cpSync(DEMO, project, { recursive: true, filter: (path) => !NOT_COPIED.has(basename(path)) });
 
 run("git", ["init", "--quiet"]);
 // npm keeps its last answer for some minutes, so a version approved just now would look missing
 run("npm", ["install", "--prefer-online", "--no-audit", "--no-fund", "--save-dev", "vitest", ...SOURCES[source]()]);
 run("npm", ["ls", "--depth=0"]);
 run("npx", ["trueup", "init"]);
+run("npx", ["trueup", "--dots"]);
+cpSync(join(DEMO, RULEBOOK), join(project, RULEBOOK));
 run("npx", ["trueup", "--dots"]);
 run("npx", ["vitest", "run"]);
 run("npx", ["trueup", "intents", "check", "--results=.trueup-intents.json"]);
