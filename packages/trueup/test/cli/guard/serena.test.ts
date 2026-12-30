@@ -164,6 +164,17 @@ describe("a replacement across files that changed a protected file", () => {
     }
   });
 
+  it("is still told when another session or a shell command took its own notes in between", async () => {
+    const elsewhere = { ...replacement, relative_path: "src" };
+    await said(beforeTool("replace_in_files", elsewhere));
+    loosenRulebook();
+    await said(beforeTool("replace_in_files", elsewhere), "two");
+    await said({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "ls" } });
+
+    const { user } = await said(afterTool("replace_in_files", elsewhere));
+    expect(user).toContain("changed  trueup.config.ts");
+  });
+
   it("is not told again when the user was asked about that file, and the review goes on", async () => {
     const { ruling } = await said(beforeTool("replace_in_files", replacement));
     loosenRulebook();

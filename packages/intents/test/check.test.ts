@@ -41,7 +41,14 @@ const FAILS = `import { expect, it } from "vitest";
 it("is wrong", () => expect(1).toBe(2));
 `;
 
-const ADDS_FOUR_WITHOUT_A_CLAIM = `import { describe, expect, it } from "vitest";
+const FAILS_IN_A_HOOK = `import { beforeAll, expect, it } from "vitest";
+beforeAll(() => {
+  throw new Error("no database");
+});
+it("[sample/technical] rounds", () => expect(Math.ceil(1.5)).toBe(2));
+`;
+
+const ADDS_FOUR_WITHOUT_A_CLAIM =`import { describe, expect, it } from "vitest";
 describe("rounding", () => {
   it("goes up", () => expect(Math.ceil(1.5)).toBe(2));
 });
@@ -129,12 +136,13 @@ test/extra.test.ts
     ]);
   });
 
-  it("names a test file that did not load, because its tests are in no list", () => {
+  it("names a test file that did not load, and no file that failed after its tests were recorded", () => {
     project.write("test/broken.test.ts", 'import "./gone.ts";\n');
+    project.write("test/hook.test.ts", FAILS_IN_A_HOOK);
     project.runTests();
     const { tests } = JSON.parse(project.ask("check", "--results=results.json", "--json").said);
 
-    expect(tests).toEqual({ recorded: 1, unsorted: [], notLoaded: ["test/broken.test.ts"] });
+    expect(tests).toEqual({ recorded: 2, unsorted: [], notLoaded: ["test/broken.test.ts"] });
     expect(project.check()).toMatchObject({
       exit: 0,
       said: expect.stringContaining(`Every recorded test names a claim or its feature.
