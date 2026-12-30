@@ -2,7 +2,7 @@ import { without } from "./changes.ts";
 import type { Place, Promises } from "./compare.ts";
 import { tagOf, technicalTagOf } from "./tags.ts";
 
-// scripts read these names and fields, so a changed or removed one needs a new format version
+// scripts read every name and field here except code, so a changed or removed one needs a new format version
 export type NewTests =
   | Readonly<{ kind: "for-claim"; intent: string; claim: string; places: readonly Place[] }>
   | Readonly<{ kind: "technical"; intent: string; places: readonly Place[] }>;

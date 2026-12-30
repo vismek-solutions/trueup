@@ -33,7 +33,9 @@ const repeatedIds = (intents: readonly Intent[]): readonly Problem[] =>
 const mentionedIn = (texts: Texts): ReadonlyMap<string, readonly Place[]> => {
   const places = new Map<string, Place[]>();
   const scripts = [...texts].filter(([file, text]) => SCRIPT_FILE.test(file) && mentionsIn(text).length > 0);
-  const lines = scripts.flatMap(([file, text]) => text.split("\n").map((line) => ({ file, code: line.trim() })));
+  const lines = scripts.flatMap(([file, text]) =>
+    text.split("\n").map((code, above) => ({ file, line: above + 1, code: code.trim() })),
+  );
   for (const place of lines) {
     for (const tag of mentionsIn(place.code)) places.set(tag, [...(places.get(tag) ?? []), place]);
   }

@@ -6,6 +6,7 @@ import { termsIn } from "./terms.ts";
 
 export interface Place {
   readonly file: string;
+  readonly line: number;
   readonly code: string;
 }
 
