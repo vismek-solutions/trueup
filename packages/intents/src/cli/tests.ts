@@ -18,11 +18,16 @@ export const titleLines = ({ file, tests }: TestsOfFile): readonly string[] => [
   ...tests.map(({ title, state }) => `  ${title}${state === "passed" ? "" : ` (${state})`}`),
 ];
 
-export const unsortedLines = ({ recorded, unsorted }: TestsSeen, listed: boolean): readonly string[] => {
+const sortingLines = ({ recorded, unsorted }: TestsSeen, listed: boolean): readonly string[] => {
   const count = countOf(unsorted);
-  if (count === 0) return ["Every test names a claim or its feature."];
+  if (count === 0) return ["Every recorded test names a claim or its feature."];
   const why = count === 1 ? "is not sorted, because it names" : "are not sorted, because they name";
   const counted = `${count} of ${recorded} tests ${why} no claim and no feature.`;
   if (!listed) return [`${counted} Add --unsorted to list them.`];
   return ["Tests that are not sorted:", "", ...unsorted.flatMap((one) => [...titleLines(one), ""]), counted];
 };
+
+export const testsSeenLines = (seen: TestsSeen, listed: boolean): readonly string[] => [
+  ...sortingLines(seen, listed),
+  ...seen.notLoaded.map((file) => `${file} did not load, so its tests are missing here.`),
+];

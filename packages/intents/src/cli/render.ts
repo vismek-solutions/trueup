@@ -4,7 +4,7 @@ import { TECHNICAL } from "../status/tags.ts";
 import { termsIn } from "../status/terms.ts";
 import { type FilesByName, halfRight } from "../status/unknown.ts";
 import type { Examined } from "./examine.ts";
-import { tallyOf, titleLines, unsortedLines } from "./tests.ts";
+import { tallyOf, titleLines, testsSeenLines } from "./tests.ts";
 
 const STATUS_WIDTH = 12;
 const INDENT = " ".repeat(STATUS_WIDTH + 2);
@@ -94,7 +94,7 @@ export const checkedLines = (
     ...intent.claims.flatMap((claim) => [claimLine(claim), ...claim.findings.flatMap(findingLines), ""]),
     ...technicalLines(intent, false).flatMap((line) => [line, ""]),
   ]),
-  ...(tests === undefined ? [] : unsortedLines(tests, listed)),
+  ...(tests === undefined ? [] : testsSeenLines(tests, listed)),
   `${passing(intents)} of ${claimsOf(intents).length} claims pass. Nobody has checked whether the tests match the claims.`,
 ];
 

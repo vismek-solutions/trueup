@@ -203,7 +203,7 @@ test/basket.test.ts
 
 Look for titles that describe something a user would notice, such as the basket kept for 30 days. If you want the application to do that, write it down as a promise and name the claim in the test. [Mark the others as technical](#marking-a-technical-test).
 
-The list holds only tests from the recorded run. Something the application does without any test does not show up here.
+The list holds only tests from the recorded run. Something the application does without any test does not show up here. When a test file did not load, a line below the count names the file, because its tests are missing.
 
 ### Looking up one feature
 
