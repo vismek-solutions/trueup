@@ -2,11 +2,11 @@ import {
   type Intent,
   MISNAMED_TERMS,
   MISNAMED_TERMS_FILE,
+  type ParsedIntent,
   type Problem,
   parseIntent,
   parseTerms,
   TERMS_FILE,
-  unfitIn,
 } from "@vismek-solutions/trueup-schema";
 import type { Texts } from "../adapters/repository.ts";
 import type { Place, Promises } from "../status/compare.ts";
@@ -26,6 +26,12 @@ const TERMS_FILES = new Set([TERMS_FILE, MISNAMED_TERMS_FILE]);
 export const isIntentFile = (file: string): boolean => INTENT_FILE.test(file) && !TERMS_FILES.has(file);
 
 export const holdsPromises = (file: string): boolean => INTENT_FILE.test(file) || SCRIPT_FILE.test(file);
+
+const refusalsOf = (file: string, read: Exclude<ParsedIntent, { kind: "valid" }>): readonly Problem[] => {
+  if (read.kind === "invalid") return read.problems;
+  const says = `it is written in format ${read.format}, and this version reads format ${read.reads}`;
+  return [{ file, says, fix: "update trueup and trueup-intents" }];
+};
 
 const repeatedIds = (intents: readonly Intent[]): readonly Problem[] =>
   intents.flatMap(({ file, id }, index) => {
@@ -48,9 +54,11 @@ const mentionedIn = (texts: Texts): ReadonlyMap<string, readonly Place[]> => {
 };
 
 export const promisesIn = (texts: Texts): WrittenPromises => {
-  const parsed = [...texts].filter(([file]) => isIntentFile(file)).map(([file, text]) => parseIntent(file, text));
-  const intents = parsed.flatMap((one) => (one.kind === "valid" ? [one.intent] : []));
-  const invalid = parsed.flatMap((one) => (one.kind === "invalid" ? one.problems : []));
+  const files = [...texts].filter(([file]) => isIntentFile(file));
+  const parsed = files.map(([file, text]) => ({ file, read: parseIntent(file, text) }));
+  const valid = parsed.flatMap(({ read }) => (read.kind === "valid" ? [read] : []));
+  const intents = valid.map(({ intent }) => intent);
+  const invalid = parsed.flatMap(({ file, read }) => (read.kind === "valid" ? [] : refusalsOf(file, read)));
 
   const explained = texts.get(TERMS_FILE);
   const { terms, problems } = explained === undefined ? { terms: [], problems: [] } : parseTerms(explained);
@@ -60,6 +68,6 @@ export const promisesIn = (texts: Texts): WrittenPromises => {
     namedIn: mentionedIn(texts),
     invalid: [...invalid, ...repeatedIds(intents)],
     unexplained: texts.has(MISNAMED_TERMS_FILE) ? [...problems, MISNAMED_TERMS] : problems,
-    unfit: intents.flatMap(unfitIn),
+    unfit: valid.flatMap(({ unfit }) => unfit),
   };
 };

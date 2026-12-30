@@ -7,17 +7,20 @@ This package describes the format of an intent file, in which [trueup](https://w
 You hand over the name and the text of the file, because the package reads nothing from the disk itself:
 
 ```ts
-import { parseIntent, unfitIn } from "@vismek-solutions/trueup-schema";
+import { parseIntent } from "@vismek-solutions/trueup-schema";
 
 const parsed = parseIntent(".intents/checkout.yaml", text);
-const problems = parsed.kind === "invalid" ? parsed.problems : unfitIn(parsed.intent);
 ```
 
-- **parseIntent** answers with the intent, or with every problem that makes the file unreadable.
-- **unfitIn** lists what is wrong with an intent that could be read, such as a sentence that is too long.
-- **parseTerms** reads the list of terms, which is the file `terms.yaml`.
+The answer has one of three kinds:
+
+- **valid** holds the intent. Look at its list `unfit` too, which names what trueup still refuses, such as a sentence that is too long.
+- **invalid** holds the problems that make the file unreadable.
+- **newer** holds the format the file is written in, and under `reads` the newest one this version knows. Tell your users what to update.
 
 Each problem names the file, says what is wrong and tells how to fix it.
+
+The list of terms has a reader of its own, called parseTerms. It takes the text of `terms.yaml`.
 
 ## Checking a file without this code
 
@@ -30,6 +33,6 @@ A few rules need the code above, because a schema cannot express them:
 
 ## The number of the format
 
-A file may give its format as a number under the key `format`. A file without the key is read as format 1. When the number is higher, parseIntent reports only that trueup needs an update. The other keys may mean something new there.
+A file may give its format as a number under the key `format`. A file without the key is read as format 1. When the number is higher, parseIntent reads none of the other keys, because they may mean something new there.
 
 The list of terms has no number, because every key in it is a word.

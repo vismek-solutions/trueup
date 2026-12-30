@@ -1,10 +1,12 @@
 import picomatch from "picomatch";
 import { type Fields, isFields, isText, readFields, type Refuse } from "./fields.ts";
 import type { CheckKind, Claim, Intent, Problem } from "./model.ts";
+import { unfitIn } from "./unfit.ts";
 
 export type ParsedIntent =
-  | { readonly kind: "valid"; readonly intent: Intent }
-  | { readonly kind: "invalid"; readonly problems: readonly Problem[] };
+  | { readonly kind: "valid"; readonly intent: Intent; readonly unfit: readonly Problem[] }
+  | { readonly kind: "invalid"; readonly problems: readonly Problem[] }
+  | { readonly kind: "newer"; readonly format: number; readonly reads: number };
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FORMAT = 1;
@@ -18,7 +20,7 @@ const refuseUnknownKeys = (fields: Fields, known: readonly string[], refuse: Ref
   }
 };
 
-const isNewer = (format: unknown): boolean =>
+const isNewer = (format: unknown): format is number =>
   typeof format === "number" && Number.isInteger(format) && format > FORMAT;
 
 const refuseUnknownFormat = (fields: Fields, refuse: Refuse): void => {
@@ -110,10 +112,7 @@ export const parseIntent = (file: string, text: string): ParsedIntent => {
   const fields = readFields(text, refuse);
   if (fields === undefined) return { kind: "invalid", problems };
 
-  if (isNewer(fields.format)) {
-    refuse(`it is written in format ${fields.format}, and this version reads format ${FORMAT}`, "update trueup");
-    return { kind: "invalid", problems };
-  }
+  if (isNewer(fields.format)) return { kind: "newer", format: fields.format, reads: FORMAT };
 
   refuseUnknownFormat(fields, refuse);
   refuseUnknownKeys(fields, INTENT_KEYS, refuse);
@@ -126,5 +125,5 @@ export const parseIntent = (file: string, text: string): ParsedIntent => {
     claims: claimsIn(fields.claims, refuse),
   };
 
-  return problems.length > 0 ? { kind: "invalid", problems } : { kind: "valid", intent };
+  return problems.length > 0 ? { kind: "invalid", problems } : { kind: "valid", intent, unfit: unfitIn(intent) };
 };

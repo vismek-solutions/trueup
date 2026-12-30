@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { Ajv } from "ajv";
 import { describe, expect, it } from "vitest";
 import { stringify } from "yaml";
-import { type Problem, parseIntent, unfitIn } from "../src/index.ts";
+import { type ParsedIntent, parseIntent } from "../src/index.ts";
 
 const FILE = ".intents/checkout.yaml";
 
@@ -67,9 +67,11 @@ const REFUSED: Readonly<Record<string, unknown>> = {
   "a claim with an unknown check": claiming({ check: "maybe" }),
 };
 
-const problemsOf = (written: unknown): readonly Problem[] => {
-  const parsed = parseIntent(FILE, stringify(written));
-  return parsed.kind === "invalid" ? parsed.problems : unfitIn(parsed.intent);
+const read = (written: unknown): ParsedIntent => parseIntent(FILE, stringify(written));
+
+const isFit = (written: unknown): boolean => {
+  const parsed = read(written);
+  return parsed.kind === "valid" && parsed.unfit.length === 0;
 };
 
 describe("the format of an intent file", () => {
@@ -82,18 +84,26 @@ describe("the format of an intent file", () => {
         .map(([name]) => name);
 
     expect(refusedBy((written) => fits(written))).toEqual(Object.keys(REFUSED));
-    expect(refusedBy((written) => problemsOf(written).length === 0)).toEqual(Object.keys(REFUSED));
+    expect(refusedBy(isFit)).toEqual(Object.keys(REFUSED));
   });
 
   it("names only the format of a file that a newer version wrote", () => {
-    expect(problemsOf({ format: 2, promises: [] })).toEqual([
-      { file: FILE, says: "it is written in format 2, and this version reads format 1", fix: "update trueup" },
-    ]);
+    expect(read({ format: 2, promises: [] })).toEqual({ kind: "newer", format: 2, reads: 1 });
   });
 
   it("asks for a number when the format is something else", () => {
-    expect(problemsOf({ ...INTENT, format: "1" })).toEqual([
-      { file: FILE, says: '"format" is not the number of a format', fix: "write format: 1, or remove the line" },
-    ]);
+    const fix = "write format: 1, or remove the line";
+    expect(read({ ...INTENT, format: "1" })).toEqual({
+      kind: "invalid",
+      problems: [{ file: FILE, says: '"format" is not the number of a format', fix }],
+    });
+  });
+
+  it("hands over an intent it could read together with what is wrong with it", () => {
+    expect(read(claiming({ id: "technical" }))).toMatchObject({
+      kind: "valid",
+      intent: { id: "checkout" },
+      unfit: [{ file: FILE, says: expect.stringContaining("no claim can have this id") }],
+    });
   });
 });
