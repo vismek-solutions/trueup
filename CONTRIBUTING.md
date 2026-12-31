@@ -41,7 +41,7 @@ node ../trueup/packages/trueup/bin/trueup.js
 |---|---|
 | `packages/trueup` | the checker, the command line and the guard |
 | `packages/intents` | the intents command and its Vitest reporter |
-| `packages/schema` | the format of an intent file, with the code that reads it |
+| `packages/schema` | the formats of `trueup.yaml` and of an intent file, with the code that reads them |
 | `apps/docs` | the guides, which are published as a site and ship with the package |
 | `examples` | three demo projects that install trueup from npm, apart from our workspace |
 | `.intents` | what trueup promises about itself |
