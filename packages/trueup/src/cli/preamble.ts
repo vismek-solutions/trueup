@@ -87,7 +87,7 @@ const noRulebookAbove = (cwd: string): string => {
     const misnamed = misnamedConfigIn(directory);
     if (misnamed !== null) return misnamed;
   }
-  return "no trueup.config.ts or trueup.yaml found";
+  return "no trueup.yaml or trueup.config.ts found";
 };
 
 export type RulebookRequest = Pick<CommandInput, "cwd" | "config" | "write">;

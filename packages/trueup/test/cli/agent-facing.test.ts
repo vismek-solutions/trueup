@@ -68,6 +68,6 @@ describe("the block a project pastes into its agent instructions", () => {
     const code = await runAgentInstructions({ cwd: "/", write: (line) => (output += line) });
 
     expect(code).toBe(3);
-    expect(output).toContain("no trueup.config.ts");
+    expect(output).toContain("no trueup.yaml or trueup.config.ts found");
   });
 });

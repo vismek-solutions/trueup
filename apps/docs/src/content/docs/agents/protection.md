@@ -16,7 +16,7 @@ Your rulebook is the file your rules are read from, at the root of the project o
 ```
 This edit needs your approval under the project's architecture rules.
 
-no-edit-changes-the-rules-themselves  trueup.config.ts
+no-edit-changes-the-rules-themselves  trueup.yaml
   An agent is asking to change a protected file.
 
   Approve it if this is setup, or a change you meant to make.
@@ -97,7 +97,7 @@ An agent can also change a rulebook with a command such as `rm` or `mv`, or with
 ```
 Protected files changed while a shell command was running.
 
-  removed  packages/cart/trueup.config.ts
+  removed  packages/cart/trueup.yaml
 
 trueup left them as they are. Undo what you did not want.
 ```
