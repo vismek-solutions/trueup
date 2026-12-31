@@ -9,7 +9,8 @@ const AS_EMITTED: Readonly<Record<string, string>> = {
   ".cjs": ".cts",
 };
 
-const sourceFor = (specifier: string): string | null => {
+/** The TypeScript file that an import of its compiled name falls back to. */
+export const sourceFor = (specifier: string): string | null => {
   const emitted = Object.keys(AS_EMITTED).find((extension) => specifier.endsWith(extension));
   if (emitted === undefined) return null;
 

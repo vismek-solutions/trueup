@@ -3,7 +3,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { ResolverFactory } from "oxc-resolver";
 import type { Rule } from "../../claims/custom.ts";
 import { importedFrom, settled } from "../specifiers.ts";
-import { isWritten, type WrittenRule } from "./read.ts";
+import type { WrittenRule } from "./read.ts";
 
 const packages = new ResolverFactory({
   conditionNames: ["node", "import", "default"],
@@ -14,7 +14,7 @@ const isFile = (path: string): boolean => statSync(path, { throwIfNoEntry: false
 
 const INSTALLED = `${sep}node_modules${sep}`;
 
-const isInstalled = (path: string): boolean => path.includes(INSTALLED);
+export const isInstalled = (path: string): boolean => path.includes(INSTALLED);
 
 /** Finds the file of a rule and runs nothing in it. */
 export const ruleFileOf = (configPath: string, { use }: WrittenRule): string => {
@@ -49,7 +49,6 @@ export const ruleFilesNamedIn = (
   configPath: string,
   read: (path: string) => { readonly rules?: readonly WrittenRule[] | undefined },
 ): readonly string[] => {
-  if (!isWritten(configPath)) return [];
   try {
     return (read(configPath).rules ?? []).flatMap((rule) => placesOf(configPath, rule));
   } catch {

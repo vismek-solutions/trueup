@@ -135,7 +135,7 @@ Settings with several options, such as zones and text, have a section of their o
 | `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. An exclamation mark in front of a pattern is refused beside other patterns. |
 | `externals` | `string[]` | none | [Specifiers your build tool supplies](/concepts/boundaries/#imports-your-build-tool-supplies). |
 | `ignoreDirectories` | `string[]` | `.git node_modules dist build out coverage .next .turbo .trueup-cache` | Directory basenames never walked into. Replaces the list. The package exports the defaults as `IGNORED_DIRECTORIES`, so `[...IGNORED_DIRECTORIES, "generated"]` adds one name and keeps the rest. In YAML, [copy the list](#adding-a-folder-to-the-ignored-ones). A git worktree inside the project is passed over whatever its name, and a submodule is read. |
-| `protect` | `string[]` or `{ paths?, except?, decision? }` | every rulebook, the rule files a trueup.yaml names, the baseline and the hook settings | [Extra paths an agent may not edit](/agents/protection/#the-rulebook-goes-through-you), and [the files opened to it](/agents/protection/#opening-single-files). |
+| `protect` | `string[]` or `{ paths?, except?, decision? }` | every rulebook, your rule files with what they import, the baseline and the hook settings | [Extra paths an agent may not edit](/agents/protection/#the-rulebook-goes-through-you), and [the files opened to it](/agents/protection/#opening-single-files). |
 | `deferAtWrite` | `string[]` | none | [Claims the guard lets through at write time](/agents/guard/#claims-that-can-wait-for-the-full-check). The full check still reports them. |
 | `maxFilesPerDirectory` | `number` | off | [Directory size limit](/checks/placement/#directory-size). |
 | `duplication` | `number` | off | [Shortest declaration worth reporting](/checks/duplication/), in characters. |
@@ -236,7 +236,7 @@ protect: { paths: ["CLAUDE.md"], decision: "deny" }
 protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
 ```
 
-Every rulebook, the rule files a trueup.yaml names, the baseline and the hook settings are [covered with no configuration at all](/agents/protection/#the-rulebook-goes-through-you).
+Every rulebook, your rule files with what they import, the baseline and the hook settings are [covered with no configuration at all](/agents/protection/#the-rulebook-goes-through-you).
 
 - **paths** adds files of your own. A plain list is the short form of it.
 - **except** opens a file to agents in every mode, also one of those that need no configuration. Every run names the files you opened. See [when to make an exception](/agents/protection/#opening-single-files).

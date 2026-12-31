@@ -10,6 +10,7 @@ import { memberDirectories, rulebookPathsIn } from "../../config/member-folders.
 import { exceptionsIn, listedIn, pathsIn, rulebookGuarded } from "../../guard/protected.ts";
 import type { FileStates } from "../../ports/protection.ts";
 import { rootsFrom, type Start } from "./asked.ts";
+import { withImports } from "./imported.ts";
 
 // the command may have removed the folder that is searched here
 const orNone = (search: () => readonly string[]): readonly string[] => {
@@ -34,7 +35,7 @@ export const watchedFrom = async (start: Start): Promise<Watched> => {
     members: rules?.members ?? [],
     protect: pathsIn(rules?.protect),
     except: exceptionsIn(rules?.protect),
-    ruleFiles: orNone(() => rules?.ruleFiles() ?? []),
+    ruleFiles: orNone(() => withImports(rules?.ruleFiles() ?? [])),
   }));
 
   return {

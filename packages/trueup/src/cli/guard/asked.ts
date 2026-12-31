@@ -7,6 +7,7 @@ import { type Root, rootAt, rootsAbove } from "../../config/roots.ts";
 import { protectionOf } from "../../guard/protected.ts";
 import { RULEBOOK } from "../../paths/rulebook.ts";
 import type { Decision, HookRequest } from "../../ports/proposal.ts";
+import { withImports } from "./imported.ts";
 
 export interface Start {
   readonly cwd: string;
@@ -75,7 +76,7 @@ export const protectionUnder = ({ root, rules }: Root, { start, ...touched }: To
     root,
     always: [
       baselinePathIn(root),
-      ...rules.ruleFiles(),
+      ...withImports(rules.ruleFiles()),
       ...paths.filter((path) => governsFrom(start, path) || rules.owns(path)),
       ...folders.flatMap(hookSettingsIn),
     ],
