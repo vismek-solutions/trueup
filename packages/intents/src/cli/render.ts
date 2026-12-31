@@ -24,7 +24,12 @@ const findingLines = ({ status, file, title, says, fix }: Finding): readonly str
 ];
 
 export const problemLines = (problems: readonly Problem[]): readonly string[] =>
-  problems.flatMap(({ file, says, fix }) => [`error  ${file}`, `       ${says}`, `       fix: ${fix}`, ""]);
+  problems.flatMap(({ file, line, says, fix }) => [
+    `error  ${line === undefined ? file : `${file}:${line}`}`,
+    `       ${says}`,
+    `       fix: ${fix}`,
+    "",
+  ]);
 
 const aboutLines = ({ about }: JudgedIntent): readonly string[] =>
   about === undefined ? [] : [...about.split("\n"), ""];

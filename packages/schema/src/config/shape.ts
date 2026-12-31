@@ -1,3 +1,4 @@
+import { keyIn } from "../shared/place.ts";
 import { type Fields, isFields, isText, type Refuse } from "../shared/written.ts";
 
 export interface Shape<Value> {
@@ -34,7 +35,7 @@ const shapeOf = <Raw, Value = Raw>(
   fits,
   refuseIn: (value, at, refuse) => {
     if (fits(value)) lookInto(value, at, refuse);
-    else refuse(`"${at}" is not ${expects}`, fix);
+    else refuse(`"${at}" is not ${expects}`, fix, at);
   },
 });
 
@@ -42,8 +43,6 @@ const isAmount = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 
 const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
-
-const keyIn = (at: string, key: string): string => (at === "" ? key : `${at}.${key}`);
 
 export const text = shapeOf({
   expects: "a text",
@@ -88,7 +87,8 @@ export const distinctBy = <Item>(key: string, list: Shape<readonly Item[]>): Sha
     for (const [index, entry] of value.entries()) {
       const held = isFields(entry) ? entry[key] : undefined;
       if (!isText(held)) continue;
-      if (seen.has(held)) refuse(`"${at}[${index}].${key}" repeats "${held}"`, `give each entry a ${key} of its own`);
+      const place = `${at}[${index}].${key}`;
+      if (seen.has(held)) refuse(`"${place}" repeats "${held}"`, `give each entry a ${key} of its own`, place);
       seen.add(held);
     }
   },
@@ -128,7 +128,8 @@ export const fields = <const Needed extends Shapes, const Extra extends Shapes>(
 
   const refuseMissing = (value: Fields, at: string, refuse: Refuse): void => {
     for (const [key, { expects }] of Object.entries(needed)) {
-      if (!Object.hasOwn(value, key)) refuse(`"${keyIn(at, key)}" is missing`, `add the key with ${expects}`);
+      const place = keyIn(at, key);
+      if (!Object.hasOwn(value, key)) refuse(`"${place}" is missing`, `add the key with ${expects}`, place);
     }
   };
 
@@ -136,8 +137,9 @@ export const fields = <const Needed extends Shapes, const Extra extends Shapes>(
     refuseMissing(value, at, refuse);
     for (const [key, held] of Object.entries(value)) {
       const shape = shapes.get(key);
-      if (shape !== undefined) shape.refuseIn(held, keyIn(at, key), refuse);
-      else refuse(`"${keyIn(at, key)}" is not a key of ${named}`, moved.get(key) ?? `use only ${known}`);
+      const place = keyIn(at, key);
+      if (shape !== undefined) shape.refuseIn(held, place, refuse);
+      else refuse(`"${place}" is not a key of ${named}`, moved.get(key) ?? `use only ${known}`, place);
     }
   });
 };
@@ -153,8 +155,9 @@ export const chosenBy = <const Variants extends Shapes>(
     { expects: `a mapping with the key ${key}`, fix: `set ${key} to one of ${known}`, fits: isFields },
     (value, at, refuse) => {
       const shape = shapes.get(String(value[key]));
+      const place = keyIn(at, key);
       if (shape !== undefined) shape.refuseIn(value, at, refuse);
-      else refuse(`"${keyIn(at, key)}" is not one of ${known}`, `set ${key} to one of these names`);
+      else refuse(`"${place}" is not one of ${known}`, `set ${key} to one of these names`, place);
     },
   );
 };

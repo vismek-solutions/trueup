@@ -37,13 +37,20 @@
     }
   },
   "definitions": {
+    "stray": {
+      "description": "A code that stands for no character: NUL, or half of a surrogate pair.",
+      "type": "string",
+      "pattern": "[\\u0000\\ud800-\\udfff]"
+    },
     "text": {
       "type": "string",
-      "pattern": "\\S"
+      "pattern": "\\S",
+      "not": { "$ref": "#/definitions/stray" }
     },
     "sentence": {
       "type": "string",
       "pattern": "\\S",
+      "not": { "$ref": "#/definitions/stray" },
       "maxLength": 1000
     },
     "name": {

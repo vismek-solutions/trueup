@@ -170,7 +170,8 @@ const unexplainedKeysIn = (node: unknown, definitions: unknown, path: string): r
 
 const problemsIn = (text: string): readonly string[] => {
   const parsed = CONFIG_FORMAT.parseRoot(FILE, text);
-  return parsed.kind === "invalid" ? parsed.problems.map(({ says, fix }) => `${says}: ${fix}`) : [parsed.kind];
+  if (parsed.kind !== "invalid") return [parsed.kind];
+  return parsed.problems.map(({ line, says, fix }) => `line ${line}, ${says}: ${fix}`);
 };
 
 describe("the format of trueup.yaml", () => {
@@ -243,18 +244,18 @@ rules:
   - use: "#one"
 `;
     expect(problemsIn(text)).toEqual([
-      '"zones[0].patterns" is not a list: write each entry on its own line, with a hyphen in front of it',
-      '"allow" is not a key of the main configuration: move it to the trueup.yaml of the package it is about',
-      expect.stringMatching(/^"colour" is not a key of the main configuration: use only zones, boundaries, /),
-      expect.stringMatching(/^"constructor" is not a key of the main configuration: use only zones, boundaries, /),
-      expect.stringMatching(/^"rulePackages.@acme\/rules" is not a version in quotes: /),
-      expect.stringMatching(/^"rules\[0\].use" is not the path of a rule: /),
+      'line 4, "zones[0].patterns" is not a list: write each entry on its own line, with a hyphen in front of it',
+      'line 5, "allow" is not a key of the main configuration: move it to the trueup.yaml of the package it is about',
+      expect.stringMatching(/^line 6, "colour" is not a key of the main configuration: use only zones, boundaries, /),
+      expect.stringMatching(/^line 7, "constructor" is not a key of the main configuration: use only zones, /),
+      expect.stringMatching(/^line 9, "rulePackages.@acme\/rules" is not a version in quotes: /),
+      expect.stringMatching(/^line 11, "rules\[0\].use" is not the path of a rule: /),
     ]);
   });
 
   it("names the line of each key that is written twice", () => {
     const twice = (line: number, column: number): string =>
-      `it is not valid YAML: Map keys must be unique at line ${line}, column ${column}: correct the line it names`;
+      `line ${line}, it is not valid YAML: Map keys must be unique at line ${line}, column ${column}: correct the line it names`;
 
     expect(problemsIn("zones:\n  - name: core\n    patterns: [a]\n    name: shop\nzones: []\n")).toEqual([
       twice(5, 1),
@@ -266,9 +267,9 @@ rules:
   it("refuses each zone that repeats a name, in the main file and in a package", () => {
     const text = stringify({ zones: [ZONE, { ...ZONE, name: "shop" }, ZONE, { patterns: ["a"] }, ZONE] });
     const problems = [
-      { file: FILE, says: '"zones[3].name" is missing', fix: "add the key with a text" },
-      { file: FILE, says: '"zones[2].name" repeats "core"', fix: "give each entry a name of its own" },
-      { file: FILE, says: '"zones[4].name" repeats "core"', fix: "give each entry a name of its own" },
+      { file: FILE, line: 9, says: '"zones[3].name" is missing', fix: "add the key with a text" },
+      { file: FILE, line: 8, says: '"zones[2].name" repeats "core"', fix: "give each entry a name of its own" },
+      { file: FILE, line: 11, says: '"zones[4].name" repeats "core"', fix: "give each entry a name of its own" },
     ];
 
     expect(CONFIG_FORMAT.parseRoot(FILE, text)).toEqual({ kind: "invalid", problems });
@@ -285,8 +286,8 @@ rules:
     const pattern = (written: string): readonly string[] =>
       problemsIn(`zones:\n  - name: core\n    patterns:\n      - ${written}\n`);
 
-    expect(pattern("!(old)/**")).toEqual([expect.stringContaining("it is not valid YAML")]);
-    expect(pattern("**/*.ts")).toEqual([expect.stringContaining("it is not valid YAML")]);
+    expect(pattern("!(old)/**")).toEqual([expect.stringMatching(/^line 4, it is not valid YAML/)]);
+    expect(pattern("**/*.ts")).toEqual([expect.stringMatching(/^line 4, it is not valid YAML/)]);
     expect(pattern('"!(old)/**"')).toEqual(["valid"]);
   });
 });

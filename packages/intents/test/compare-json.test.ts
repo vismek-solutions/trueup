@@ -115,18 +115,18 @@ claims:
       },
     });
 
-    const refused = (file: string): object => ({
+    const refused = (place: { file: string; line?: number }): object => ({
       exit: 1,
       answer: {
         version: 1,
         trueupRelease,
         compared: false,
-        problems: [{ file, says: expect.any(String), fix: expect.any(String) }],
+        problems: [{ ...place, says: expect.any(String), fix: expect.any(String) }],
       },
     });
-    expect(read("origin/main")).toEqual(refused("origin/main"));
+    expect(read("origin/main")).toEqual(refused({ file: "origin/main" }));
     changeIn(project, INTENT, ["check: person", "check: nobody"]);
-    expect(read()).toEqual(refused(INTENT));
+    expect(read()).toEqual(refused({ file: INTENT, line: 10 }));
   });
 
   it("compares also when a sentence is too long, and is no accepted comparison until it is short enough", () => {

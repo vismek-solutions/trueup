@@ -14,8 +14,10 @@ export class NewerFormat extends Error {}
 
 export const isWritten = (path: string): boolean => basename(path).toLowerCase() === CONFIG_FORMAT.file;
 
-const sentenceOf = ({ file, says, fix }: Problem): string =>
-  `${file}: ${says}. ${fix.charAt(0).toUpperCase()}${fix.slice(1)}.`;
+const sentenceOf = ({ file, line, says, fix }: Problem): string => {
+  const place = line === undefined ? file : `${file}:${line}`;
+  return `${place}: ${says}. ${fix.charAt(0).toUpperCase()}${fix.slice(1)}.`;
+};
 
 export const misnamedConfigIn = (directory: string): string | null => {
   const path = join(directory, CONFIG_FORMAT.misnamedFile);

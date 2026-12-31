@@ -65,6 +65,9 @@ describe("reading an intent file", () => {
     expect(refusalsOf(`${VALID}  - { id: technical, says: It rounds., check: test }\n`)).toEqual([
       'claim "technical": [sample/technical] marks a test that proves no claim, so no claim can have this id',
     ]);
+
+    project.write(".intents/sample.yaml", `${VALID}  - { id: next, says: It rounds. }\n`);
+    expect(project.check().said).toContain('error  .intents/sample.yaml:8\n       claim "next": it names no kind');
   });
 
   it("refuses a file that does not say which feature it describes, or where its code is", () => {

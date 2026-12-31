@@ -1,13 +1,17 @@
-import { isScalar, LineCounter, parseDocument, visit } from "yaml";
+import { isAlias, isNode, isScalar, LineCounter, parseDocument, visit, type YAMLError } from "yaml";
+import { type LineOf, lineFinder } from "./lines.ts";
 
 export interface Problem {
   readonly file: string;
+  /** Counted from 1. Left out when no line holds the problem, such as a key that is missing at the top. */
+  readonly line?: number;
   readonly says: string;
   readonly fix: string;
 }
 
 export type Fields = Record<string, unknown>;
-export type Refuse = (says: string, fix: string) => void;
+/** The last text names the key it is about, as in `zones[0].patterns`. */
+export type Refuse = (says: string, fix: string, at?: string) => void;
 
 export const isFields = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -27,19 +31,36 @@ export interface Source {
   readonly strict?: boolean | undefined;
 }
 
+type Document = ReturnType<typeof parseDocument>;
+type Position = ReturnType<LineCounter["linePos"]>;
+
+interface Fault {
+  readonly message: string;
+  readonly line: number | undefined;
+  readonly fix: string;
+}
+
+const CORRECT = "correct the line it names";
 const QUOTES = "put quotes around a text that starts with a sign such as * or !";
 
+const faultOf = ({ message, linePos }: YAMLError, fix: string): Fault => ({ message, line: linePos?.[0].line, fix });
+
+const faultAt = ({ line, col }: Position, message: string, fix: string): Fault => ({
+  message: `${message} at line ${line}, column ${col}`,
+  line,
+  fix,
+});
+
 // the library compares each key with every earlier one, which takes seconds for a long text
-const repeatedKeysIn = (document: ReturnType<typeof parseDocument>, lines: LineCounter): readonly string[] => {
-  const repeated: string[] = [];
+const repeatedKeysIn = (document: Document, lines: LineCounter): readonly Fault[] => {
+  const repeated: Fault[] = [];
   visit(document, {
     Map: (_, { items }) => {
       const seen = new Set<unknown>();
       for (const { key } of items) {
         if (!isScalar(key)) continue;
         if (seen.has(key.value)) {
-          const { line, col } = lines.linePos(key.range?.[0] ?? 0);
-          repeated.push(`Map keys must be unique at line ${line}, column ${col}`);
+          repeated.push(faultAt(lines.linePos(key.range?.[0] ?? 0), "Map keys must be unique", CORRECT));
         }
         seen.add(key.value);
       }
@@ -48,29 +69,48 @@ const repeatedKeysIn = (document: ReturnType<typeof parseDocument>, lines: LineC
   return repeated;
 };
 
-const readFields = ({ text, strict = false }: Source, refuse: Refuse): Fields | undefined => {
-  const lineCounter = new LineCounter();
-  const document = parseDocument(text, { uniqueKeys: false, lineCounter });
-  const refuseFor = (message: string, fix: string): void =>
-    refuse(`it is not valid YAML: ${message.replace(/:?\n.*/s, "")}`, fix);
+const unknownAliasesIn = (document: Document, lines: LineCounter): readonly Fault[] => {
+  const anchors = new Set<string>();
+  const unknown: Fault[] = [];
+  visit(document, (_, node) => {
+    if (isAlias(node)) {
+      if (anchors.has(node.source)) return;
+      unknown.push(faultAt(lines.linePos(node.range?.[0] ?? 0), `Unresolved alias *${node.source}`, QUOTES));
+    } else if (isNode(node) && node.anchor !== undefined) {
+      anchors.add(node.anchor);
+    }
+  });
+  return unknown;
+};
 
-  const faults = [...document.errors.map(({ message }) => message), ...repeatedKeysIn(document, lineCounter)];
-  for (const fault of faults) refuseFor(fault, "correct the line it names");
-  const doubts = strict ? document.warnings : [];
-  for (const { message } of doubts) refuseFor(message, QUOTES);
-  if (faults.length + doubts.length > 0) return undefined;
+type ReadFields =
+  | { readonly fields: Fields; readonly lineOf: LineOf }
+  | { readonly fields: undefined; readonly faults: readonly Fault[] };
+
+const readFields = ({ text, strict = false }: Source): ReadFields => {
+  const lines = new LineCounter();
+  const document = parseDocument(text, { uniqueKeys: false, lineCounter: lines });
+
+  const faults = [
+    ...document.errors.map((error) => faultOf(error, CORRECT)),
+    ...repeatedKeysIn(document, lines),
+    ...(strict ? document.warnings.map((warning) => faultOf(warning, QUOTES)) : []),
+    ...unknownAliasesIn(document, lines),
+  ];
+  if (faults.length > 0) return { fields: undefined, faults };
 
   try {
     const written: unknown = document.toJS();
-    return isFields(written) ? written : {};
+    return { fields: isFields(written) ? written : {}, lineOf: lineFinder(document.contents, lines) };
   } catch (failure) {
-    refuseFor((failure as Error).message, QUOTES);
-    return undefined;
+    return { fields: undefined, faults: [{ message: (failure as Error).message, line: undefined, fix: QUOTES }] };
   }
 };
 
 const isFormat = (format: unknown): format is number =>
   typeof format === "number" && Number.isInteger(format) && format >= 1;
+
+const invalidYaml = (message: string): string => `it is not valid YAML: ${message.replace(/:?\n.*/s, "")}`;
 
 export type Parsed<Value> = { readonly kind: "valid"; readonly value: Value } | Unread;
 
@@ -79,24 +119,31 @@ export const parseWritten = <Value>(
   source: Source,
   valueIn: (fields: Fields, refuse: Refuse) => Value,
 ): Parsed<Value> => {
+  const { file, reads } = source;
+  const problemAt = (line: number | undefined, says: string, fix: string): Problem =>
+    line === undefined ? { file, says, fix } : { file, line, says, fix };
+
+  const read = readFields(source);
+  if (read.fields === undefined) {
+    const problems = read.faults.map(({ message, line, fix }) => problemAt(line, invalidYaml(message), fix));
+    return { kind: "invalid", problems };
+  }
+
+  const { fields, lineOf } = read;
   const problems: Problem[] = [];
-  const refuse: Refuse = (says, fix) => {
-    problems.push({ file: source.file, says, fix });
+  const refuse: Refuse = (says, fix, at) => {
+    problems.push(problemAt(at === undefined ? undefined : lineOf(at), says, fix));
   };
   const settled = (judged: Fields): Parsed<Value> => {
     const value = valueIn(judged, refuse);
     return problems.length > 0 ? { kind: "invalid", problems } : { kind: "valid", value };
   };
 
-  const fields = readFields(source, refuse);
-  if (fields === undefined) return { kind: "invalid", problems };
-
-  const { reads } = source;
   if (reads === undefined) return settled(fields);
 
   const { format = 1, ...rest } = fields;
   if (!isFormat(format)) {
-    refuse('"format" is not the number of a format', `write format: ${reads}, or remove the line`);
+    refuse('"format" is not the number of a format', `write format: ${reads}, or remove the line`, "format");
     return settled(rest);
   }
   return format > reads ? { kind: "newer", format, reads } : settled(rest);

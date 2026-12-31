@@ -41,4 +41,32 @@ const reservedIn = ({ file, id, claims }: Intent): readonly Problem[] =>
       fix: "choose another id, and use it in the titles of its tests too",
     }));
 
-export const unfitIn = (intent: Intent): readonly Problem[] => [...overlongIn(intent), ...reservedIn(intent)];
+const STRAY = /[\0\p{Surrogate}]/u;
+
+const strayIn = ({ file, goal, about = "", covers, claims }: Intent): readonly Problem[] => {
+  const stray = (holder: string, text: string): readonly Problem[] => {
+    const code = STRAY.exec(text)?.[0].codePointAt(0);
+    if (code === undefined) return [];
+    const named = `U+${code.toString(16).toUpperCase().padStart(4, "0")}`;
+    return [
+      {
+        file,
+        says: `${holder} holds ${named}, which stands for no character and gets lost in other programs`,
+        fix: "take it out; between double quotes it can be written as an escape, such as \\0 or \\ud83d",
+      },
+    ];
+  };
+
+  return [
+    ...stray('"goal"', goal),
+    ...stray('"about"', about),
+    ...stray('"covers"', covers.join("\n")),
+    ...claims.flatMap(({ id, says }) => stray(`claim "${id}": "says"`, says)),
+  ];
+};
+
+export const unfitIn = (intent: Intent): readonly Problem[] => [
+  ...overlongIn(intent),
+  ...reservedIn(intent),
+  ...strayIn(intent),
+];
