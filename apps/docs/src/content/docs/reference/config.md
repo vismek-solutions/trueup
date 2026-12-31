@@ -57,6 +57,22 @@ Further down, this page gives the shape of each setting in the notation of TypeS
 
 The file has to be called trueup.yaml. When it is named trueup.yml, the run stops and tells you the right name.
 
+### Getting help from your editor
+
+An editor can suggest the keys, explain each one and mark a mistake while you type. It needs a schema, which is a file that describes the format. In VS Code, install the [YAML extension by Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) and put this comment on the first line of the trueup.yaml in the main folder:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/vismek-solutions/trueup/main/packages/schema/schemas/config.schema.json
+```
+
+The trueup.yaml of a package takes other keys, so it has a schema of its own:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/vismek-solutions/trueup/main/packages/schema/schemas/member.schema.json
+```
+
+A run checks a little more than the editor can. Only the run notices, for example, that two zones have the same name.
+
 ### The number of the format
 
 The first line of the example says which format the file is written in. A file without it is read as format 1.

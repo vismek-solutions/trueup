@@ -42,7 +42,7 @@ The guide explains [every key of the config](https://vismek-solutions.github.io/
 These JSON Schemas ship with the package, for editors and for programs in other languages:
 
 - `intent.schema.json` describes an intent file. The guide shows [how to connect it to your editor](https://vismek-solutions.github.io/trueup/checks/intents/#getting-help-from-your-editor).
-- `config.schema.json` describes the `trueup.yaml` in the main folder.
+- `config.schema.json` describes the `trueup.yaml` in the main folder. The guide shows [how to connect both config schemas](https://vismek-solutions.github.io/trueup/reference/config/#getting-help-from-your-editor).
 - `member.schema.json` describes the one of a package. It refers to `config.schema.json`, so load both.
 
 A few rules for intent files need the code above, because a schema cannot express them:

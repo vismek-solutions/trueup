@@ -36,13 +36,16 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "paths": { "$ref": "#/definitions/texts" },
+            "paths": {
+              "description": "More files to protect. The config files, your rule files, the baseline and the hook settings are always protected.",
+              "$ref": "#/definitions/texts"
+            },
             "except": {
               "description": "Files an agent may edit, whichever other part of the setting holds them.",
               "$ref": "#/definitions/texts"
             },
             "decision": {
-              "description": "What happens when an agent tries to edit one of them.",
+              "description": "What happens when an agent tries to edit one of them. Without this key, you are asked.",
               "enum": ["allow", "ask", "deny"]
             }
           }
@@ -58,7 +61,7 @@
       "$ref": "#/definitions/amount"
     },
     "colocation": {
-      "description": "Refuses an exported value that only one other zone reads.",
+      "description": "Refuses an exported value that only one other zone reads. With a zone of the role tests, also an export that only tests read.",
       "type": "boolean"
     },
     "readerships": {
@@ -66,7 +69,7 @@
       "type": "boolean"
     },
     "testInternals": {
-      "description": "Refuses an export that only tests read.",
+      "description": "Refuses a test that imports a symbol nobody outside the folder of that symbol uses.",
       "type": "boolean"
     },
     "reviewable": {
@@ -75,12 +78,30 @@
       "required": ["additions", "deletions"],
       "additionalProperties": false,
       "properties": {
-        "additions": { "$ref": "#/definitions/amount" },
-        "deletions": { "$ref": "#/definitions/amount" },
-        "severity": { "$ref": "#/definitions/severity" },
-        "nearing": { "$ref": "#/definitions/amount" },
-        "base": { "$ref": "#/definitions/text" },
-        "except": { "$ref": "#/definitions/texts" }
+        "additions": {
+          "description": "The most added lines one change may have.",
+          "$ref": "#/definitions/amount"
+        },
+        "deletions": {
+          "description": "The most removed lines one change may have.",
+          "$ref": "#/definitions/amount"
+        },
+        "severity": {
+          "description": "What going over the limit means. Without this key, it is a warning.",
+          "$ref": "#/definitions/severity"
+        },
+        "nearing": {
+          "description": "The part of the limit from which a warning comes early, such as 0.8 for four fifths.",
+          "$ref": "#/definitions/amount"
+        },
+        "base": {
+          "description": "The branch a change is measured against. Without this key, it is main.",
+          "$ref": "#/definitions/text"
+        },
+        "except": {
+          "description": "Files whose lines do not count, such as a lock file.",
+          "$ref": "#/definitions/texts"
+        }
       }
     },
     "text": {
@@ -89,27 +110,61 @@
       "required": ["files"],
       "additionalProperties": false,
       "properties": {
-        "files": { "$ref": "#/definitions/texts" },
-        "comments": { "type": "boolean" },
-        "strings": { "$ref": "#/definitions/texts" },
-        "marks": { "$ref": "#/definitions/texts" },
+        "files": {
+          "description": "The markdown files to read.",
+          "$ref": "#/definitions/texts"
+        },
+        "comments": {
+          "description": "Also reads the comments in the source code.",
+          "type": "boolean"
+        },
+        "strings": {
+          "description": "Source files whose strings a person reads, such as error messages.",
+          "$ref": "#/definitions/texts"
+        },
+        "marks": {
+          "description": "Punctuation marks that prose may not use.",
+          "$ref": "#/definitions/texts"
+        },
         "words": {
+          "description": "Words that prose may not use, each with the one to write instead.",
           "type": "array",
           "items": {
             "type": "object",
             "required": ["word", "instead"],
             "additionalProperties": false,
             "properties": {
-              "word": { "$ref": "#/definitions/text" },
-              "instead": { "$ref": "#/definitions/text" }
+              "word": {
+                "description": "The word to refuse, in any letter case. Another form of it needs an entry of its own.",
+                "$ref": "#/definitions/text"
+              },
+              "instead": {
+                "description": "What to write in its place.",
+                "$ref": "#/definitions/text"
+              }
             }
           }
         },
-        "maxSentenceWords": { "$ref": "#/definitions/amount" },
-        "maxParagraphSentences": { "$ref": "#/definitions/amount" },
-        "maxInlineCodeWords": { "$ref": "#/definitions/amount" },
-        "links": { "type": "boolean" },
-        "maxSectionWordsWithoutExample": { "$ref": "#/definitions/amount" }
+        "maxSentenceWords": {
+          "description": "The most words one sentence may have.",
+          "$ref": "#/definitions/amount"
+        },
+        "maxParagraphSentences": {
+          "description": "The most sentences one paragraph may have.",
+          "$ref": "#/definitions/amount"
+        },
+        "maxInlineCodeWords": {
+          "description": "The most plain words one piece of inline code may have.",
+          "$ref": "#/definitions/amount"
+        },
+        "links": {
+          "description": "Refuses a link whose text does not say where it goes, such as here.",
+          "type": "boolean"
+        },
+        "maxSectionWordsWithoutExample": {
+          "description": "The most words a section may have before it needs an example. Going over is a warning.",
+          "$ref": "#/definitions/amount"
+        }
       }
     },
     "runners": {
@@ -138,7 +193,7 @@
       "$ref": "#/definitions/texts"
     },
     "assets": {
-      "description": "Files that are not source code and still belong to a zone.",
+      "description": "Files that are not source code and that your own rules may read as text, such as stylesheets. They need no zone.",
       "$ref": "#/definitions/texts"
     }
   },
@@ -164,13 +219,22 @@
         "required": ["name", "patterns"],
         "additionalProperties": false,
         "properties": {
-          "name": { "$ref": "#/definitions/text" },
-          "patterns": { "$ref": "#/definitions/texts" },
+          "name": {
+            "description": "The name that every other rule uses for this zone.",
+            "$ref": "#/definitions/text"
+          },
+          "patterns": {
+            "description": "The files of the zone, as patterns such as src/api/**. They count from the folder of this config.",
+            "$ref": "#/definitions/texts"
+          },
           "role": {
-            "description": "What the zone is for, when it is not ordinary code.",
+            "description": "What the zone is for, when it is not ordinary code. Wiring puts the program together, tests holds the tests, and api is what other packages may import.",
             "enum": ["wiring", "tests", "api"]
           },
-          "shared": { "type": "boolean" }
+          "shared": {
+            "description": "Marks a zone that is written to serve the one that uses it, such as components for pages. The colocation check then counts parts of that zone.",
+            "type": "boolean"
+          }
         }
       }
     },
@@ -182,10 +246,22 @@
         "required": ["from", "allow"],
         "additionalProperties": false,
         "properties": {
-          "from": { "$ref": "#/definitions/text" },
-          "allow": { "$ref": "#/definitions/texts" },
-          "anchor": { "enum": ["declaring-file", "imported-module"] },
-          "ignoreTypeOnly": { "type": "boolean" }
+          "from": {
+            "description": "The zone this rule is about.",
+            "$ref": "#/definitions/text"
+          },
+          "allow": {
+            "description": "The zones it may import from. Every other zone is refused, except itself.",
+            "$ref": "#/definitions/texts"
+          },
+          "anchor": {
+            "description": "The file that is judged: the one where the imported thing is written, or the one that the import names. Without this key, it is the declaring file.",
+            "enum": ["declaring-file", "imported-module"]
+          },
+          "ignoreTypeOnly": {
+            "description": "Lets an import through when it is marked with the word type.",
+            "type": "boolean"
+          }
         }
       }
     },
@@ -197,10 +273,22 @@
         "required": ["generic", "domain"],
         "additionalProperties": false,
         "properties": {
-          "generic": { "$ref": "#/definitions/text" },
-          "domain": { "$ref": "#/definitions/texts" },
-          "allow": { "$ref": "#/definitions/texts" },
-          "minLiteralLength": { "$ref": "#/definitions/amount" }
+          "generic": {
+            "description": "The zone that has to stay free of the words.",
+            "$ref": "#/definitions/text"
+          },
+          "domain": {
+            "description": "The zones that own the words.",
+            "$ref": "#/definitions/texts"
+          },
+          "allow": {
+            "description": "Words that both sides may use.",
+            "$ref": "#/definitions/texts"
+          },
+          "minLiteralLength": {
+            "description": "The length from which a string in the code counts as a word. Without this key, it is 4.",
+            "$ref": "#/definitions/amount"
+          }
         }
       }
     },
@@ -212,8 +300,12 @@
         "required": ["siblings"],
         "additionalProperties": false,
         "properties": {
-          "siblings": { "$ref": "#/definitions/text" },
+          "siblings": {
+            "description": "The folders to keep apart, as a pattern such as src/routes/*.",
+            "$ref": "#/definitions/text"
+          },
           "except": {
+            "description": "The names of folders that all the others may import from.",
             "type": "array",
             "items": {
               "anyOf": [
@@ -223,14 +315,23 @@
                   "required": ["shared", "allow"],
                   "additionalProperties": false,
                   "properties": {
-                    "shared": { "$ref": "#/definitions/text" },
-                    "allow": { "$ref": "#/definitions/texts" }
+                    "shared": {
+                      "description": "The name of the shared folder.",
+                      "$ref": "#/definitions/text"
+                    },
+                    "allow": {
+                      "description": "The other shared folders this one may import from.",
+                      "$ref": "#/definitions/texts"
+                    }
                   }
                 }
               ]
             }
           },
-          "wiring": { "$ref": "#/definitions/texts" }
+          "wiring": {
+            "description": "The files that may stand directly beside the folders. Without this key, nothing is checked there.",
+            "$ref": "#/definitions/texts"
+          }
         }
       }
     },
@@ -261,10 +362,16 @@
           "required": ["use"],
           "additionalProperties": false,
           "properties": {
-            "use": { "const": "biome" },
-            "command": { "$ref": "#/definitions/texts" },
+            "use": {
+              "description": "Starts biome.",
+              "const": "biome"
+            },
+            "command": { "$ref": "#/definitions/toolCommand" },
             "paths": { "$ref": "#/definitions/linterPaths" },
-            "maxDiagnostics": { "$ref": "#/definitions/amount" },
+            "maxDiagnostics": {
+              "description": "The most findings biome may print. The check fails when biome has more.",
+              "$ref": "#/definitions/amount"
+            },
             "write": { "$ref": "#/definitions/write" }
           }
         },
@@ -273,10 +380,16 @@
           "required": ["use"],
           "additionalProperties": false,
           "properties": {
-            "use": { "const": "oxlint" },
-            "command": { "$ref": "#/definitions/texts" },
+            "use": {
+              "description": "Starts oxlint.",
+              "const": "oxlint"
+            },
+            "command": { "$ref": "#/definitions/toolCommand" },
             "paths": { "$ref": "#/definitions/linterPaths" },
-            "categories": { "$ref": "#/definitions/texts" },
+            "categories": {
+              "description": "The only rules to report, such as eslint/max-params. Each one has to be on in the config of oxlint.",
+              "$ref": "#/definitions/texts"
+            },
             "write": { "$ref": "#/definitions/write" }
           }
         },
@@ -285,10 +398,16 @@
           "required": ["use"],
           "additionalProperties": false,
           "properties": {
-            "use": { "const": "eslint" },
-            "command": { "$ref": "#/definitions/texts" },
+            "use": {
+              "description": "Starts eslint.",
+              "const": "eslint"
+            },
+            "command": { "$ref": "#/definitions/toolCommand" },
             "patterns": { "$ref": "#/definitions/linterPaths" },
-            "reportSuppressed": { "type": "boolean" },
+            "reportSuppressed": {
+              "description": "Also reports each finding that an eslint-disable comment hides.",
+              "type": "boolean"
+            },
             "write": { "$ref": "#/definitions/write" }
           }
         },
@@ -297,19 +416,38 @@
           "required": ["use"],
           "additionalProperties": false,
           "properties": {
-            "use": { "const": "fallow" },
-            "command": { "$ref": "#/definitions/texts" },
-            "categories": { "$ref": "#/definitions/texts" },
+            "use": {
+              "description": "Starts fallow.",
+              "const": "fallow"
+            },
+            "command": { "$ref": "#/definitions/toolCommand" },
+            "categories": {
+              "description": "The kinds of findings to ask for, such as unused_files. This list replaces the default one.",
+              "$ref": "#/definitions/texts"
+            },
             "duplication": {
+              "description": "Turns on the search for copied blocks of code.",
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "mode": { "enum": ["strict", "mild", "weak", "semantic"] },
-                "minLines": { "$ref": "#/definitions/amount" },
-                "minTokens": { "$ref": "#/definitions/amount" }
+                "mode": {
+                  "description": "How far two copies may differ. Weak ignores the text inside strings, and semantic also finds renamed copies.",
+                  "enum": ["strict", "mild", "weak", "semantic"]
+                },
+                "minLines": {
+                  "description": "The fewest lines a copied block has to have.",
+                  "$ref": "#/definitions/amount"
+                },
+                "minTokens": {
+                  "description": "The fewest tokens a copied block has to have. A token is a name, a number or a sign.",
+                  "$ref": "#/definitions/amount"
+                }
               }
             },
-            "severity": { "$ref": "#/definitions/severity" }
+            "severity": {
+              "description": "Gives every finding of fallow this severity.",
+              "$ref": "#/definitions/severity"
+            }
           }
         }
       ]
@@ -317,6 +455,10 @@
     "write": {
       "description": "Lets the tool repair files during a full run. It never does so while the variable CI is set.",
       "type": "boolean"
+    },
+    "toolCommand": {
+      "description": "How to start the tool, as a list of words. Without this key, it is the copy in node_modules/.bin, and fallow comes through npx. A command for biome ends with lint.",
+      "$ref": "#/definitions/texts"
     }
   }
 }

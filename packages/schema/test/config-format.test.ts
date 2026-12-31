@@ -148,6 +148,26 @@ const refusedBy = (takes: (written: unknown) => boolean, tried: Written): readon
     .filter(([, written]) => !takes(written))
     .map(([name]) => name);
 
+type SchemaNode = Readonly<Record<string, unknown>>;
+
+const isNode = (value: unknown): value is SchemaNode => typeof value === "object" && value !== null;
+
+const isExplained = (key: unknown, definitions: unknown): boolean => {
+  if (!isNode(key)) return false;
+  if (typeof key.description === "string") return true;
+  const name = String(key.$ref).split("#/definitions/")[1];
+  return name !== undefined && isNode(definitions) && isExplained(definitions[name], definitions);
+};
+
+const unexplainedKeysIn = (node: unknown, definitions: unknown, path: string): readonly string[] => {
+  if (!isNode(node)) return [];
+  const keys = isNode(node.properties) ? Object.entries(node.properties) : [];
+  return [
+    ...keys.filter(([, key]) => !isExplained(key, definitions)).map(([name]) => `${path}/${name}`),
+    ...Object.entries(node).flatMap(([name, inner]) => unexplainedKeysIn(inner, definitions, `${path}/${name}`)),
+  ];
+};
+
 const problemsIn = (text: string): readonly string[] => {
   const parsed = CONFIG_FORMAT.parseRoot(FILE, text);
   return parsed.kind === "invalid" ? parsed.problems.map(({ says, fix }) => `${says}: ${fix}`) : [parsed.kind];
@@ -172,6 +192,18 @@ describe("the format of trueup.yaml", () => {
     expect(refusedBy((written) => CONFIG_FORMAT.parseMember(FILE, stringify(written)).kind === "valid", tried)).toEqual(
       Object.keys(MEMBER_REFUSED),
     );
+  });
+
+  it("explains every key to an editor", () => {
+    const config = schemaIn("config");
+    const definitions = isNode(config) ? config.definitions : undefined;
+
+    expect(isNode(definitions)).toBe(true);
+    expect(unexplainedKeysIn(config, definitions, "config")).toEqual([]);
+    expect(unexplainedKeysIn(schemaIn("member"), definitions, "member")).toEqual([]);
+    expect(unexplainedKeysIn({ properties: { bare: { $ref: "#/definitions/text" } } }, definitions, "")).toEqual([
+      "/bare",
+    ]);
   });
 
   it("hands over the settings as they are written, without the format", () => {
