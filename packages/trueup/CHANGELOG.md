@@ -4,6 +4,7 @@
 
 ### Changed
 
+- The guard asks you before an agent changes a file that one of your own rules imports by its path, directly or through another file. The same holds for the files that a `trueup.config.ts` imports, so a rule in a file of its own is held there too. Before, an agent could empty a rule in such a file and nobody was asked. In a permission mode that asks nothing, the edit is refused. To open a file, name it under `except` in the `protect` setting.
 - A `trueup.yaml` can no longer name a rule file outside your project. The run stops and names the path, and nothing there runs. Before, a path such as `../rule.js` could run any file on the machine. A rule from an installed package works as before, and a package of a monorepo may still name a rule in the main folder.
 - The config of a package can no longer give two zones the same name. The run stops and names the zone, as it already did for the main config. Before, both counted as one zone. When one of them had the api role, other packages could import the files of both, and the check stayed green. The same holds for a zone called api beside `doorsFromExports`.
 

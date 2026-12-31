@@ -43,12 +43,10 @@ describe("a rule file that a trueup.yaml names", () => {
     "rules/helper.ts": 'export const said = "Do not.";\n',
   });
 
-  it("is protected, before it exists too, while a helper it imports is not", async () => {
+  it("is protected, before it exists too", async () => {
     const held = ["rules/held.ts", "rules/new.ts", "packages/lib/own.ts"];
-    const project = temporaryProject(files({}));
 
-    expect(await decisionsOn(project, held)).toEqual(asked(held));
-    expect(await decisionsOn(project, ["rules/helper.ts"])).toEqual(free(["rules/helper.ts"]));
+    expect(await decisionsOn(temporaryProject(files({})), held)).toEqual(asked(held));
   });
 
   it("is left open where protect makes an exception for it", async () => {
@@ -58,6 +56,49 @@ describe("a rule file that a trueup.yaml names", () => {
       free(["rules/held.ts", "rules/new.ts"]),
     );
     expect(await decisionsOn(project, ["packages/lib/own.ts"])).toEqual(asked(["packages/lib/own.ts"]));
+  });
+});
+
+describe("a file that a rule or a config in code imports by path", () => {
+  const HELPERS = {
+    "rules/helper.ts": 'import { deep } from "./deep.js";\nimport type { Shape } from "./shape.ts";\nexport const said: Shape = deep;\n',
+    "rules/deep.ts": 'import "./helper.ts";\nimport "#words" with { type: "json" };\nimport "installed";\nexport const deep = "Do not.";\n',
+    "rules/shape.ts": "export type Shape = string;\n",
+    "rules/words.json": "[]\n",
+    "node_modules/installed/index.js": "export {};\n",
+    "package.json": JSON.stringify({ type: "module", imports: { "#words": "./rules/words.json" } }),
+  };
+  const held = ["rules/helper.ts", "rules/deep.ts", "rules/deep.js", "rules/words.json"];
+  const open = ["rules/shape.ts", "rules/other.ts", "node_modules/installed/index.js"];
+
+  it("is protected at any depth, before it exists too, and a type or a package is not", async () => {
+    const project = temporaryProject({
+      ...HELPERS,
+      "trueup.yaml": yamlOf({ ...ZONES, rules: [{ use: "./rules/held.ts" }] }),
+      "rules/held.ts": `import "./gone.ts";\n${RULE}`,
+    });
+
+    expect(await decisionsOn(project, [...held, "rules/gone.ts"])).toEqual(asked([...held, "rules/gone.ts"]));
+    expect(await decisionsOn(project, open)).toEqual(free(open));
+  });
+
+  it("is protected behind a trueup.config.ts of the root and of a package, unless protect opens it", async () => {
+    const configOf = (root: object): string =>
+      `import "./rules/held.ts";\nexport default ${JSON.stringify({ members: ["packages/*"], zones: [{ name: "rules", patterns: ["rules/**"] }], ...root })};\n`;
+    const files = {
+      ...HELPERS,
+      "rules/held.ts": RULE,
+      "packages/lib/trueup.config.ts": `import "./own.ts";\nexport default ${JSON.stringify(ZONES)};\n`,
+      "packages/lib/own.ts": "export {};\n",
+    };
+    const behind = [...held, "rules/held.ts", "packages/lib/own.ts"];
+
+    const closed = temporaryProject({ ...files, "trueup.config.ts": configOf({}) });
+    expect(await decisionsOn(closed, behind)).toEqual(asked(behind));
+    expect(await decisionsOn(closed, open)).toEqual(free(open));
+
+    const opened = temporaryProject({ ...files, "trueup.config.ts": configOf({ protect: { except: ["rules/**"] } }) });
+    expect(await decisionsOn(opened, held)).toEqual(free(held));
   });
 });
 

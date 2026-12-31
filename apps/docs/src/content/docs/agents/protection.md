@@ -30,10 +30,17 @@ These files are covered with no configuration at all:
 
 - **Every rulebook in the project.** An edit there can widen the boundary that objected. The first rulebook of a new package counts too.
 - **Every rule file that a trueup.yaml names**, also before the file exists. An edit there can empty [the rule](/checks/custom-rules/#rules-in-a-yaml-config).
+- **Every file that such a rule file imports by its path**, directly or through another file. An edit there can empty the rule just as well. The same holds for a file that a config in code imports, such as a trueup.config.ts.
 - **The baseline.** An edit there can record the violation as already known.
 - **The hook settings of Claude Code**, at the root and in each package. An edit there can switch the guard itself off. The files are .claude/settings.json and .claude/settings.local.json.
 
-A helper that a rule file imports is not covered. Neither is a rule file that a trueup.config.ts imports. Anything else that should come to you first, you can name.
+Some files behind a rule are not covered:
+
+- **A package that is imported by its name**, also one of your own workspace.
+- **A file that a rule only reads**, such as a list of words.
+- **A file that gives only a type.** It cannot change what the rule does.
+
+Name such a file yourself, like anything else that should come to you first:
 
 ```ts
 protect: [".github/workflows/**", "CLAUDE.md"]
@@ -56,6 +63,8 @@ An agent may then edit these two files in every permission mode, and with a shel
 Be aware of what this pair gives up. The hooks that start the guard stand in those files, so an agent that may edit them can also switch the guard off. That is why every report names what you opened.
 
 An exception wins over the list of paths, so it can also free one part of a folder you hold. Patterns are read from the root of the project. To open the same file in every package as well, start the pattern with two stars, as in `**/.claude/settings.json`.
+
+A rule may also import a file of your product, and an agent then asks you about every change there. If that is too often, name that file as an exception.
 
 ### Handing the rulebook over
 
@@ -116,7 +125,7 @@ To stop such a change from happening at all, use the sandbox of Claude Code. It 
 
 Without the second setting, an agent may ask to run a refused command again outside the sandbox.
 
-- **The list names your files.** If your config is a trueup.yaml, write that name instead, and add the rule files it names.
+- **The list names your files.** If your config is a trueup.yaml, write that name instead. Add your rule files and what they import.
 - **The hook settings need no entry.** The sandbox refused a command's writes to both files by itself when we tried it on macOS.
 - **The star works on macOS only.** On Linux, and on Windows under WSL2, name the rulebook of each package in full.
 - **Moving a whole package still works.** The rulebook travels with its folder, and the sandbox does not object to that. The guard's message afterwards is how you hear about it.

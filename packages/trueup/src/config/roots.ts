@@ -3,13 +3,13 @@ import { RULEBOOK } from "../paths/rulebook.ts";
 import type { Protection } from "../ports/protection.ts";
 import { rootSettingsAt, rulebooksInCheckoutAbove } from "./load.ts";
 import { configIn, memberDirectories, type Membership, membershipIn } from "./member-folders.ts";
-import { NewerFormat, writtenMemberAt, writtenRootAt } from "./written/read.ts";
+import { isWritten, NewerFormat, writtenMemberAt, writtenRootAt } from "./written/read.ts";
 import { ruleFilesNamedIn } from "./written/rules.ts";
 
 export interface RootRules extends Membership {
   readonly protect: Protection | undefined;
   readonly members: readonly string[];
-  /** The files of this repository that a `trueup.yaml` names as rules. */
+  /** The files of this repository that a `trueup.yaml` names as rules, and each configuration that is code itself. */
   readonly ruleFiles: () => readonly string[];
 }
 
@@ -19,11 +19,14 @@ export interface Root {
   readonly rules: RootRules | null;
 }
 
+const ruleFilesOf = (rulebook: string, read: typeof writtenRootAt | typeof writtenMemberAt): readonly string[] =>
+  isWritten(rulebook) ? ruleFilesNamedIn(rulebook, read) : [rulebook];
+
 const ruleFilesUnder = (path: string, members: readonly string[]): readonly string[] => [
-  ...ruleFilesNamedIn(path, writtenRootAt),
+  ...ruleFilesOf(path, writtenRootAt),
   ...memberDirectories(dirname(path), members).flatMap((directory) => {
     const rulebook = configIn(directory);
-    return rulebook === null ? [] : ruleFilesNamedIn(rulebook, writtenMemberAt);
+    return rulebook === null ? [] : ruleFilesOf(rulebook, writtenMemberAt);
   }),
 ];
 
