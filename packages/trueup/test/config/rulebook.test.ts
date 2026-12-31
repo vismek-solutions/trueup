@@ -144,6 +144,25 @@ const refusalOf = async (config: object, packages: Readonly<Record<string, objec
 const refusalOfProtect = async (protect: unknown): Promise<string> =>
   refusalOf({ zones: [{ name: "app", patterns: ["src/**"] }], protect });
 
+describe("two zones of a package that share a name", () => {
+  it("are refused, since the role of one would open the files of the other", async () => {
+    const door = { name: "app", patterns: ["src/index.ts"], role: "api" };
+    const lib = { zones: [door, { name: "app", patterns: ["src/secret.ts"] }] };
+    const web = { zones: [{ name: "app", patterns: ["src/**"] }] };
+    const packages = { "packages/lib": lib, "packages/web": web };
+
+    expect(await refusalOf({ members: ["packages/*"] }, packages)).toBe("lib/app is claimed more than once, by 2 zones.");
+  });
+
+  it("are refused when one of them is the door that trueup derives", async () => {
+    const lib = { doorsFromExports: true, zones: [{ name: "api", patterns: ["src/**"] }] };
+
+    expect(await refusalOf({ members: ["packages/*"] }, { "packages/lib": lib })).toMatch(
+      /lib sets `doorsFromExports` and also names a zone api\. Give that zone another name/,
+    );
+  });
+});
+
 describe("a protect pattern that starts with an exclamation mark", () => {
   it("is refused in the list of held files, with the way to open a file instead", async () => {
     const said =

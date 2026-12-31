@@ -22,6 +22,8 @@ zones: [
 
 The last pattern in that list is deliberately wide. It catches whatever the first three did not.
 
+Each zone needs a name of its own, and a config that repeats one is refused. To give one zone two places, write both patterns in its list.
+
 ## The first pattern that matches wins
 
 A file belongs to the first zone whose pattern matches it, so the order you write them in is part of the rule. Put the narrow zones first and the catch-all last.

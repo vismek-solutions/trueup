@@ -88,7 +88,7 @@ const listsIn = (config: ReadConfig): readonly PatternList[] => [
   { at: "reviewable.except", patterns: config.reviewable?.except ?? [], effect: SPARES_THE_REST, allowedAlone: true },
 ];
 
-export const negatedIn = (config: ReadConfig): readonly string[] =>
+const negatedIn = (config: ReadConfig): readonly string[] =>
   listsIn(config).flatMap(({ at, patterns, effect, allowedAlone }) => {
     if (allowedAlone && patterns.length === 1) return [];
 
@@ -96,3 +96,8 @@ export const negatedIn = (config: ReadConfig): readonly string[] =>
     if (negated.length === 0) return [];
     return [`lists ${named(negated)} in ${at}. The exclamation mark turns a pattern around, so it ${effect}`];
   });
+
+export const assertNoneNegated = (path: string, config: ReadConfig): void => {
+  const negated = negatedIn(config);
+  if (negated.length > 0) throw new Error(negated.map((said) => `${path} ${said}`).join("\n"));
+};

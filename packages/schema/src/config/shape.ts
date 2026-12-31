@@ -77,6 +77,23 @@ export const listOf = <Item>(item: Shape<Item>): Shape<readonly Item[]> =>
     },
   );
 
+/** Refuses each entry that repeats the text an earlier one holds under the key. */
+export const distinctBy = <Item>(key: string, list: Shape<readonly Item[]>): Shape<readonly Item[]> => ({
+  ...list,
+  refuseIn: (value, at, refuse) => {
+    list.refuseIn(value, at, refuse);
+    if (!isList(value)) return;
+
+    const seen = new Set<string>();
+    for (const [index, entry] of value.entries()) {
+      const held = isFields(entry) ? entry[key] : undefined;
+      if (!isText(held)) continue;
+      if (seen.has(held)) refuse(`"${at}[${index}].${key}" repeats "${held}"`, `give each entry a ${key} of its own`);
+      seen.add(held);
+    }
+  },
+});
+
 export const mapOf = <Item>(item: Shape<Item>): Shape<Readonly<Record<string, Item>>> =>
   shapeOf(
     { expects: "a list of names with a value", fix: "write each one as a name, a colon and its value", fits: isFields },

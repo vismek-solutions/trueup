@@ -5,11 +5,13 @@
 ### Changed
 
 - A `trueup.yaml` can no longer name a rule file outside your project. The run stops and names the path, and nothing there runs. Before, a path such as `../rule.js` could run any file on the machine. A rule from an installed package works as before, and a package of a monorepo may still name a rule in the main folder.
+- The config of a package can no longer give two zones the same name. The run stops and names the zone, as it already did for the main config. Before, both counted as one zone. When one of them had the api role, other packages could import the files of both, and the check stayed green. The same holds for a zone called api beside `doorsFromExports`.
 
 ### Fixed
 
 - A YAML file with thousands of keys is read in less than a second. Before, 100,000 characters could take 17 seconds, because each key was compared with every earlier one. This holds for a `trueup.yaml` and for an intent file.
 - A key such as `constructor` in a `trueup.yaml` is refused with advice, like every other unknown key. Before, the advice was a piece of internal code.
+- The reader in `@vismek-solutions/trueup-schema` refuses a config in which two zones have the same name, and says which entry repeats it. Before, it called such a file valid, and trueup then stopped.
 - The guide "Move to trueup.yaml" asks you to install the new version in every checkout. A trueup older than 0.23.0 does not protect the new file.
 
 ## 0.23.0

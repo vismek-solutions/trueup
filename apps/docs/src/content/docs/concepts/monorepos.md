@@ -282,7 +282,7 @@ export default defineMember({
 });
 ```
 
-This only works where exports points at source, not at build output.
+This only works where exports points at source, not at build output. The derived zone is called api, so give your own zones other names.
 
 ### A grant with no dependency
 
