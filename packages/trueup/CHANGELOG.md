@@ -10,6 +10,7 @@
 ### Fixed
 
 - The guide on linters says what the modes of fallow's clone detector find. Before, it said that `weak` ignores names. It ignores only the text inside strings, and `semantic` is the mode that finds a renamed copy.
+- The sandbox example in the guide on protection also names `trueup.config.*`. Before, a shell command could create a `trueup.config.ts` beside your `trueup.yaml`, and the new file replaced your rules. If you copied the example, add the two new lines to your `.claude/settings.json`.
 
 ## 0.24.0
 
