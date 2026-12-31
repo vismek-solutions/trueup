@@ -23,7 +23,7 @@ import {
   type Member,
 } from "./members.ts";
 import type { ArchitectureConfig, MemberConfig, ReadConfig, ResolvedConfig } from "./model.ts";
-import { negatedIn } from "./negated.ts";
+import { assertNoneNegated } from "./negated.ts";
 import { importedFrom, settled } from "./specifiers.ts";
 import { agreedPackagesIn } from "./written/packages.ts";
 import { isWritten, misnamedConfigIn, shadowedBy, writtenMemberAt, writtenRootAt } from "./written/read.ts";
@@ -83,11 +83,6 @@ const declaresZones = (config: object): boolean => {
   return Array.isArray(zones) && zones.length > 0;
 };
 
-const assertNoneNegated = (path: string, config: ReadConfig): void => {
-  const negated = negatedIn(config);
-  if (negated.length > 0) throw new Error(negated.map((said) => `${path} ${said}`).join("\n"));
-};
-
 type MemberNames = Readonly<Record<string, string>>;
 
 const folderOf = (root: string, directory: string): string => toPosix(relative(root, directory));
@@ -141,12 +136,14 @@ const withMembers = (
   root: string,
 ): ResolvedConfig => {
   const own = config.zones ?? [];
+  const zones = [...zonesInnermostFirst(members), ...own];
   assertClaimedOnce(members, own);
+  assertClaimedOnce([], zones);
   assertReachable(members);
 
   return {
     ...config,
-    zones: [...zonesInnermostFirst(members), ...own],
+    zones,
     assets: [...(config.assets ?? []), ...(config.text?.files ?? [])],
     boundaries: [
       ...boundariesOf(members),

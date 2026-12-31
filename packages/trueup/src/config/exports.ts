@@ -66,6 +66,12 @@ export const withDerivedDoors = (config: MemberConfig, directory: string): Membe
     );
   }
 
+  if (config.zones.some((zone) => zone.name === DERIVED_DOOR)) {
+    throw new Error(
+      `${directory} sets \`doorsFromExports\` and also names a zone ${DERIVED_DOOR}. Give that zone another name, because \`doorsFromExports\` derives one with this name`,
+    );
+  }
+
   const exported = exportedFilesIn(directory);
   if (exported === null) {
     throw new Error(`${directory} sets \`doorsFromExports\` but its package.json exports nothing readable`);

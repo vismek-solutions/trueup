@@ -152,7 +152,7 @@
     "amount": { "type": "number", "minimum": 0 },
     "severity": { "enum": ["error", "warning"] },
     "zones": {
-      "description": "The parts of the project. A file belongs to the first zone whose patterns match it.",
+      "description": "The parts of the project, each with a name of its own. A file belongs to the first zone whose patterns match it.",
       "type": "array",
       "items": {
         "type": "object",

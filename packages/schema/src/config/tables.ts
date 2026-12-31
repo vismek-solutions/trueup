@@ -1,4 +1,17 @@
-import { amount, chosenBy, either, fields, flag, type Held, listOf, mapOf, oneOf, text, textLike } from "./shape.ts";
+import {
+  amount,
+  chosenBy,
+  distinctBy,
+  either,
+  fields,
+  flag,
+  type Held,
+  listOf,
+  mapOf,
+  oneOf,
+  text,
+  textLike,
+} from "./shape.ts";
 
 const texts = listOf(text);
 const severity = oneOf("error", "warning");
@@ -102,7 +115,7 @@ const runner = chosenBy("use", {
   }),
 });
 
-const zones = { zones: listOf(zone) };
+const zones = { zones: distinctBy("name", listOf(zone)) };
 
 const everywhere = {
   boundaries: listOf(boundary),

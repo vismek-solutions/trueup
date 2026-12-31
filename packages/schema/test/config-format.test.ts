@@ -11,8 +11,8 @@ const ZONE = { name: "core", patterns: ["src/core/**"] };
 const EVERYWHERE = {
   zones: [
     { ...ZONE, role: "wiring", shared: true },
-    { ...ZONE, role: "tests" },
-    { ...ZONE, role: "api", shared: false },
+    { ...ZONE, name: "spec", role: "tests" },
+    { ...ZONE, name: "door", role: "api", shared: false },
   ],
   boundaries: [
     { from: "core", allow: [] },
@@ -224,6 +224,18 @@ rules:
       twice(4, 5),
     ]);
     expect(problemsIn("zones: [{ name: core, patterns: [a], name: shop }]\n")).toEqual([twice(1, 38)]);
+  });
+
+  it("refuses each zone that repeats a name, in the main file and in a package", () => {
+    const text = stringify({ zones: [ZONE, { ...ZONE, name: "shop" }, ZONE, { patterns: ["a"] }, ZONE] });
+    const problems = [
+      { file: FILE, says: '"zones[3].name" is missing', fix: "add the key with a text" },
+      { file: FILE, says: '"zones[2].name" repeats "core"', fix: "give each entry a name of its own" },
+      { file: FILE, says: '"zones[4].name" repeats "core"', fix: "give each entry a name of its own" },
+    ];
+
+    expect(CONFIG_FORMAT.parseRoot(FILE, text)).toEqual({ kind: "invalid", problems });
+    expect(CONFIG_FORMAT.parseMember(FILE, text)).toEqual({ kind: "invalid", problems });
   });
 
   it("reads a file with thousands of keys before the test runs out of time", { timeout: 15_000 }, () => {
