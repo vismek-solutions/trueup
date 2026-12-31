@@ -6,6 +6,7 @@
 
 - The guides show every setting as YAML, the form that `trueup init` writes, and `trueup docs` prints the same pages. Before, most examples stood in TypeScript, and one pasted into a `trueup.yaml` did not work. The page on rules of your own keeps a section for a `trueup.config.ts`.
 - The advice of `every-api-zone-is-exported` says what to do with a file that only its own package reads: give it a zone without the api role, listed before the api zone. Before, it only asked you to make the zone and `package.json` agree, and an export line for such a file opened it to everyone.
+- The advice for a file in no zone, the advice of `every-api-zone-is-exported` and the message about a missing config speak of `trueup.yaml` first. Before, they led with the TypeScript form, although `trueup init` writes the YAML one.
 
 ### Fixed
 

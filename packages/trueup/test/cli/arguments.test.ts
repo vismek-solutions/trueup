@@ -64,7 +64,7 @@ describe("being told which rulebook to read", () => {
   it("checks the tree around that rulebook, not the directory it was run from", async () => {
     const said = await nowhere((cwd) => spokenWith(cwd, config, "--dots"));
 
-    expect(said.join("\n")).not.toContain("no trueup.config.ts or trueup.yaml found");
+    expect(said.join("\n")).not.toContain("no trueup.yaml or trueup.config.ts found");
   });
 
   it("keeps the claim filter apart from the path", async () => {
@@ -83,7 +83,7 @@ describe("being told which rulebook to read", () => {
 
 describe("finding no rulebook at all", () => {
   it("says so rather than reporting a clean run over nothing", async () => {
-    expect(await nowhere((cwd) => spoken(cwd))).toEqual(["no trueup.config.ts or trueup.yaml found"]);
+    expect(await nowhere((cwd) => spoken(cwd))).toEqual(["no trueup.yaml or trueup.config.ts found"]);
   });
 
   it("exits with a code of its own, apart from clean and from failing", async () => {

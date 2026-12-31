@@ -6,7 +6,7 @@ const NO_ZONE = `A file matches no zone, so no boundary or seam rule applies to 
 Do this:
 - Move it under an existing zone.
 - Or declare a zone that covers it.
-- Or leave its folder out with \`ignoreDirectories\`, when the folder is not part of this project. The key replaces the default list, so spread \`IGNORED_DIRECTORIES\` into it, or list the default folders again in a trueup.yaml.
+- Or leave its folder out with \`ignoreDirectories\`, when the folder is not part of this project. The key replaces the default list, so name the default folders in it again. A trueup.config.ts can spread \`IGNORED_DIRECTORIES\` instead.
 - Run \`{trueup} explain <file>\` to see what a location would allow.`;
 
 const UNREAD_RULEBOOK = `The root rulebook does not read this one, so the rules in it hold nothing.

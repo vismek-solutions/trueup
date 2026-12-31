@@ -36,7 +36,7 @@ The claims at the top are always on, and they need nothing from you but zones. E
 | [`no-directory-holds-too-many-files`](/checks/placement/#directory-size) | no directory has grown past the file count you allow | `maxFilesPerDirectory` |
 | [`no-declaration-is-written-twice`](/checks/duplication/) | nothing exists in two copies | `duplication` |
 | [`no-value-is-declared-away-from-its-only-consumer`](/checks/placement/) | nothing sits in one zone when a single file in another is its only user | `colocation` |
-| [`no-export-exists-only-for-a-test`](/checks/placement/#exports-that-exist-only-for-a-test) | nothing is public only so a test can reach it | `colocation`, and a zone with `role: "tests"` |
+| [`no-export-exists-only-for-a-test`](/checks/placement/#exports-that-exist-only-for-a-test) | nothing is public only so a test can reach it | `colocation`, and a zone with `role: tests` |
 | [`no-file-serves-two-readerships`](/checks/placement/#one-file-answering-to-two-audiences) | no file holds two sets of exports whose readers never overlap | `readerships` |
 | [`no-test-reaches-an-internal`](/checks/placement/#tests-that-reach-an-internal) | no test is pinned to a split the callers of its subject cannot see | `testInternals` |
 | [`no-change-outgrows-its-review`](#how-big-a-change-can-be-reviewed) | no change has grown past the size a person can review | `reviewable` |

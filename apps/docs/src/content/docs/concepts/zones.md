@@ -63,7 +63,8 @@ ignoreDirectories:
   - notes
 ```
 
-- **Keep the other entries.** Your list replaces the default one, which leaves out node_modules and the usual build folders. A trueup.config.ts can [take over the defaults by name](/reference/config/#adding-a-folder-to-the-ignored-ones) instead.
+- **Keep the other entries.** Your list replaces the default one, which leaves out node_modules and the usual build folders. In a trueup.config.ts, spread `IGNORED_DIRECTORIES` from the package into the list instead.
+- **Compare the two lists when you update.** A later version of trueup may add a folder to its defaults, and your copy does not get it.
 - **Pick a name no other folder has.** The name counts at any depth, so a folder src/notes would lose its rules too, and no line of the report would say so.
 
 ### Planning zones before their code

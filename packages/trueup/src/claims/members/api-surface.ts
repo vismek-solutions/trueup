@@ -8,7 +8,7 @@ export interface ApiSurface {
   readonly complete: boolean;
 }
 
-const GUIDANCE = `A package's \`package.json\` exports and its zones marked \`role: "api"\` have drifted.
+const GUIDANCE = `A package's \`package.json\` exports and its zones marked \`role: api\` have drifted.
 
 Do this:
 - Make the two agree. Export a file only when another package needs it.
