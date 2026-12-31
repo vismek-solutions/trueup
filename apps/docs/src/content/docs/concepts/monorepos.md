@@ -265,6 +265,21 @@ every-api-zone-is-exported                  3 errors
 - **The second** is a door nobody outside the workspace can walk through, because the file is not published.
 - **The third** is how a package quietly comes open. Its api zone grew by one pattern, so every package with a grant can now reach that file directly, past the barrel.
 
+Please do not export a file only to close the third finding, because that opens it to every reader. When only the package itself reads the file, give it a zone without the role. List that zone before the api zone, since the first match counts:
+
+```yaml
+# packages/widened/trueup.yaml
+format: 1
+zones:
+  - name: inner
+    patterns: [src/warrants.ts]
+  - name: api
+    patterns: [src/**]
+    role: api
+```
+
+When the api zone has a boundary of its own, add the new zone to its allow list.
+
 One entry in exports that names build output or uses a wildcard switches off the second and the third finding for the whole package. A package without an exports field is not compared at all.
 
 You can also let trueup derive the door, so there is one list and nothing left to drift:
