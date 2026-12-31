@@ -12,11 +12,15 @@ One rule says that for the whole row, and a route added tomorrow is covered as s
 
 ## Declaring a group
 
-```ts
-export default defineConfig({
-  zones: [{ name: "routes", patterns: ["src/routes/**"] }],
-  isolate: [{ siblings: "src/routes/*", except: ["_shared"] }],
-});
+```yaml
+# trueup.yaml
+format: 1
+zones:
+  - name: routes
+    patterns: [src/routes/**]
+isolate:
+  - siblings: src/routes/*
+    except: [_shared]
 ```
 
 The star stands for each directory in the row. Files in one of these directories may import each other, and may not reach into a sibling. Everything outside the group stays open to them, as far as your [boundaries](/concepts/boundaries/) allow.
@@ -29,21 +33,27 @@ A pattern may hold more than one star. The pattern `apps/*/src/routes/*` keeps e
 
 A second rule one level down keeps the parts inside each route apart. Its pattern leaves out the shared directory, or the folders in there would be kept apart too:
 
-```ts
-isolate: [
-  { siblings: "src/routes/*", except: ["_shared"] },
-  { siblings: "src/routes/!(_*)/*", except: ["_shared"] },
-]
+```yaml
+isolate:
+  - siblings: src/routes/*
+    except: [_shared]
+  - siblings: src/routes/!(_*)/*
+    except: [_shared]
 ```
 
 ### An order among the shared directories
 
 A group often shares more than one directory. Listed as names, the shared directories may also reach each other.
 
-To set an order among them, write an entry as an object. Its allow list names the shared directories it may reach, as patterns.
+To set an order among them, write an entry with the keys shared and allow. The allow list names the shared directories it may reach, as patterns.
 
-```ts
-isolate: [{ siblings: "src/routes/*", except: ["_shared", { shared: "_state", allow: [] }] }]
+```yaml
+isolate:
+  - siblings: src/routes/*
+    except:
+      - _shared
+      - shared: _state
+        allow: []
 ```
 
 Now _state reaches no other shared directory, and _shared, still a plain name, reaches all of them. The routes reach both as before.
@@ -55,14 +65,16 @@ no-sibling-directory-reaches-another        1 error
 
 Move the code into the directory it reached, or into one that may reach both. Please do not add that directory to the allow list. The finding goes away, and so does the order you wrote.
 
-When a directory matches more than one entry, the first one wins. Put an object entry before a wide pattern, or the pattern quietly gives the directory its full reach.
+When a directory matches more than one entry, the first one wins. Put an entry with an allow list before a wide pattern, or the pattern quietly gives the directory its full reach.
 
 ### Leaving one name out of a list
 
 Say every directory with an underscore in front is shared, and only _private is not. Put an exclamation mark in front of the part that must not follow, in round brackets:
 
-```ts
-isolate: [{ siblings: "src/routes/*", except: ["_!(private)"] }]
+```yaml
+isolate:
+  - siblings: src/routes/*
+    except: [_!(private)]
 ```
 
 The allow list and the wiring list take the same form.
@@ -83,8 +95,11 @@ A file directly in src/routes belongs to no part of the group and may import eve
 
 The wiring list says which files may sit there, and writing it down turns this question on. An empty list allows none.
 
-```ts
-isolate: [{ siblings: "src/routes/*", except: ["_shared"], wiring: ["**/index.ts"] }]
+```yaml
+isolate:
+  - siblings: src/routes/*
+    except: [_shared]
+    wiring: ["**/index.ts"]
 ```
 
 ```

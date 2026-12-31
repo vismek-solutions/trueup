@@ -8,8 +8,10 @@ claims:
 
 A boundary is a note saying which [zones](/concepts/zones/) a zone is allowed to reach.
 
-```ts
-boundaries: [{ from: "engine", allow: ["shared"] }]
+```yaml
+boundaries:
+  - from: engine
+    allow: [shared]
 ```
 
 That says the engine may reach shared. Anything you leave off the list is refused.
@@ -76,11 +78,14 @@ Adding a boundary does not break a cycle, because the imports themselves have to
 
 ### Two options on a boundary
 
-```ts
-boundaries: [
-  { from: "components", allow: ["hooks"], ignoreTypeOnly: true },
-  { from: "app", allow: ["api"], anchor: "imported-module" },
-]
+```yaml
+boundaries:
+  - from: components
+    allow: [hooks]
+    ignoreTypeOnly: true
+  - from: app
+    allow: [api]
+    anchor: imported-module
 ```
 
 - **ignoreTypeOnly** lets an import through when it is marked with the word type. Such an import costs nothing when the program runs. An import of real code is still refused.
@@ -134,7 +139,7 @@ Some frameworks supply import names that exist only at build time, such as astro
 
 Name it here, and trueup no longer expects a file:
 
-```ts
+```yaml
 externals: ["astro:*", "virtual:*", "#imports"]
 ```
 

@@ -159,8 +159,8 @@ Some findings are true while work is in flight and gone once it is finished. A f
 
 You can name the claims that may wait, and the guard lets them through.
 
-```ts
-deferAtWrite: ["every-import-resolves", "every-imported-name-is-exported"]
+```yaml
+deferAtWrite: [every-import-resolves, every-imported-name-is-exported]
 ```
 
 The full check still reports them, so the work cannot be called done while one is left. While an import does not resolve, the boundary rules have nothing to judge in it, so they also speak up only later.
@@ -174,13 +174,12 @@ More checks depend on the order of the edits:
 
 Any of them can wait as well:
 
-```ts
-deferAtWrite: [
-  "no-value-is-declared-away-from-its-only-consumer",
-  "no-export-exists-only-for-a-test",
-  "no-file-serves-two-readerships",
-  "no-declaration-is-written-twice",
-]
+```yaml
+deferAtWrite:
+  - no-value-is-declared-away-from-its-only-consumer
+  - no-export-exists-only-for-a-test
+  - no-file-serves-two-readerships
+  - no-declaration-is-written-twice
 ```
 
 The price of waiting is that the agent learns of a real copy, or of code in the wrong place, only from the full check.

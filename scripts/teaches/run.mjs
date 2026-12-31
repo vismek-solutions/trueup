@@ -13,7 +13,7 @@ const MODEL = process.env.TEACHES_MODEL ?? "claude-sonnet-5";
 
 const ASKED = [
   "You are setting up a tool called trueup on a project. The guide page below is all you have.",
-  "Answer with one fenced typescript block holding the whole rulebook file, and nothing else.",
+  "Answer with one fenced yaml block holding the whole trueup.yaml, and nothing else.",
 ];
 
 const filesIn = (dir, base = dir) =>
@@ -51,17 +51,7 @@ const answerTo = (prompt) =>
     { input: prompt, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
   );
 
-const rulebookIn = (answer) => {
-  const block = /```(?:ts|typescript)?\n([\s\S]*?)```/.exec(answer);
-  if (block === null) return null;
-
-  const body = block[1]
-    .split("\n")
-    .filter((line) => !line.startsWith("import "))
-    .join("\n");
-
-  return `const defineConfig = (config) => config;\n\n${body}`;
-};
+const rulebookIn = (answer) => /```(?:ya?ml)?\n([\s\S]*?)```/.exec(answer)?.[1] ?? null;
 
 const reportIn = (dir) => {
   try {
@@ -88,9 +78,9 @@ const verdictFor = (name) => {
   writeFileSync(join(run, "answer.md"), answer);
 
   const rulebook = rulebookIn(answer);
-  if (rulebook === null) return { name, passed: false, said: "no typescript block in the answer", run };
+  if (rulebook === null) return { name, passed: false, said: "no yaml block in the answer", run };
 
-  writeFileSync(join(run, "trueup.config.ts"), rulebook);
+  writeFileSync(join(run, "trueup.yaml"), rulebook);
   const report = reportIn(run);
   if (firedOn(report, expect, file)) return { name, passed: true, said: `${expect} fired on ${file}`, run };
 

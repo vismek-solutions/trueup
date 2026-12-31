@@ -49,7 +49,7 @@ runners:
     paths: [src]
 ```
 
-Many pages show a setting in TypeScript. In YAML, each has the same key and the same shape, with these differences:
+Further down, this page gives the shape of each setting in the notation of TypeScript. In YAML, each has the same keys, with these differences:
 
 - **Some values need quotes.** A value that starts with a sign such as `*`, `@` or `!` means something else in YAML.
 - **A linter is an entry with its name under use.** Its options stand beside the name. See [adding one in YAML](/integrations/linters/#in-a-yaml-config).
@@ -201,8 +201,10 @@ See [when to use the last two](/concepts/boundaries/#two-options-on-a-boundary).
 
 Each exception is a glob matched against those names, so this one exempts every directory whose name starts with an underscore:
 
-```ts
-{ siblings: "src/routes/*", except: ["_*"] }
+```yaml
+isolate:
+  - siblings: src/routes/*
+    except: [_*]
 ```
 
 See also [how to leave one name out](/checks/isolation/#leaving-one-name-out-of-a-list).
@@ -232,15 +234,16 @@ The two required numbers are the most added lines and the most removed lines a s
 
 ### Protection
 
-```ts
-protect: ["CLAUDE.md"]
-protect: { paths: ["CLAUDE.md"], decision: "deny" }
-protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
+```yaml
+protect:
+  paths: [CLAUDE.md, docs/**]
+  except: [docs/drafts/**]
+  decision: deny
 ```
 
 Every rulebook, your rule files with what they import, the baseline and the hook settings are [covered with no configuration at all](/agents/protection/#the-rulebook-goes-through-you).
 
-- **paths** adds files of your own. A plain list is the short form of it.
+- **paths** adds files of your own. A plain list right under `protect` is the short form of it.
 - **except** opens a file to agents in every mode, also one of those that need no configuration. Every run names the files you opened. See [when to make an exception](/agents/protection/#opening-single-files).
 - **decision** is ask, deny or allow, and it defaults to ask. In a permission mode that asks you nothing, [ask becomes a refusal](/agents/protection/#when-nobody-is-there-to-answer). Allow [hands the rulebook to the agent](/agents/protection/#handing-the-rulebook-over).
 
@@ -249,15 +252,10 @@ Every rulebook, your rule files with what they import, the baseline and the hook
 A member is one package inside [a workspace](/concepts/monorepos/) that keeps its own rules.
 
 ```ts
-// packages/lib/trueup.config.ts
-import { defineMember } from "@vismek-solutions/trueup";
-
-export default defineMember({
-  zones, allow?, boundaries?, seams?, isolate?, rules?, maxFilesPerDirectory?, doorsFromExports?
-})
+{ zones: ZoneDefinition[], allow?: string[], boundaries?, seams?, isolate?, rules?, maxFilesPerDirectory?, doorsFromExports?: boolean }
 ```
 
-These are all the keys a member takes. Every other key stays in the root config, and the run refuses a member that sets one. [A member in YAML](/concepts/monorepos/#what-init-writes-for-each-package) takes the same ones.
+These are all the keys a member takes. Every other key stays in the root config, and the run refuses a member that sets one. They stand in [the trueup.yaml of the package](/concepts/monorepos/#what-init-writes-for-each-package). A trueup.config.ts there passes them to defineMember, as the root passes its own to defineConfig.
 
 - **zones** is required, and its patterns count from the package's own folder. So do the ones under isolate.
 - **allow** names the other packages this one may reach. See [what a member may reach](/concepts/monorepos/#what-a-member-may-reach).

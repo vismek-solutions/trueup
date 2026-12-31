@@ -42,8 +42,8 @@ Some files behind a rule are not covered:
 
 Name such a file yourself, like anything else that should come to you first:
 
-```ts
-protect: [".github/workflows/**", "CLAUDE.md"]
+```yaml
+protect: [.github/workflows/**, CLAUDE.md]
 ```
 
 You still edit all of these yourself, directly. The hook only sees the tools an agent works with, and [the tools of Serena](/agents/guard/#if-you-use-serena) only when its matcher names them.
@@ -54,15 +54,16 @@ A change by a shell command cannot be refused, because a command does not reliab
 
 The settings files hold more than hooks, so an agent that wants to add a permission there asks you too. If that happens often, name them as exceptions.
 
-```ts
-protect: { except: [".claude/settings.json", ".claude/settings.local.json"] }
+```yaml
+protect:
+  except: [.claude/settings.json, .claude/settings.local.json]
 ```
 
 An agent may then edit these two files in every permission mode, and with a shell command as well. You get no message about it. Everything else stays held as before.
 
 Be aware of what this pair gives up. The hooks that start the guard stand in those files, so an agent that may edit them can also switch the guard off. That is why every report names what you opened.
 
-An exception wins over the list of paths, so it can also free one part of a folder you hold. Patterns are read from the root of the project. To open the same file in every package as well, start the pattern with two stars, as in `**/.claude/settings.json`.
+An exception wins over the list of paths, so it can also free one part of a folder you hold. Patterns are read from the root of the project. To open the same file in every package as well, start the pattern with two stars, as in `"**/.claude/settings.json"`, and keep the quotes.
 
 A rule may also import a file of your product, and an agent then asks you about every change there. If that is too often, name that file as an exception.
 
@@ -70,8 +71,9 @@ A rule may also import a file of your product, and an agent then asks you about 
 
 You can also open everything at once. That fits when a rule change [waits for you on the pull request](#making-a-rule-change-wait-on-github) anyway, or when you run unattended and would rather the agent kept going.
 
-```ts
-protect: { decision: "allow" }
+```yaml
+protect:
+  decision: allow
 ```
 
 Every rule on this site then becomes optional to the agent it is meant to constrain. So every report says that the rulebook is unguarded.
@@ -80,8 +82,10 @@ Every rule on this site then becomes optional to the agent it is meant to constr
 
 In the default mode with nobody at the desk, the prompt waits, and so does the agent. Ask for a refusal outright instead:
 
-```ts
-protect: { paths: ["CLAUDE.md"], decision: "deny" }
+```yaml
+protect:
+  paths: [CLAUDE.md]
+  decision: deny
 ```
 
 Without paths, the decision covers only the files that need no configuration.

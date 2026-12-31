@@ -11,13 +11,16 @@ A zone is a name you give to a group of files. You choose the files by where the
 
 You pick the files with path patterns. A pattern counts from your project root, which is the folder that holds your [config](/reference/config/), wherever you run the tool from.
 
-```ts
-zones: [
-  { name: "spec", patterns: ["**/*.test.ts"] },
-  { name: "domain", patterns: ["src/domain/**"] },
-  { name: "engine", patterns: ["src/engine/**"] },
-  { name: "app", patterns: ["src/**"] },
-]
+```yaml
+zones:
+  - name: spec
+    patterns: ["**/*.test.ts"]
+  - name: domain
+    patterns: [src/domain/**]
+  - name: engine
+    patterns: [src/engine/**]
+  - name: app
+    patterns: [src/**]
 ```
 
 The last pattern in that list is deliberately wide. It catches whatever the first three did not.
@@ -46,16 +49,21 @@ An empty zone or a dead pattern usually means a directory was renamed and a rule
 
 The run also reads folders that git ignores, such as a folder of private notes with old scripts in it. Name such a folder in the rulebook at the root, and the run passes over it:
 
-```ts
-import { defineConfig, IGNORED_DIRECTORIES } from "@vismek-solutions/trueup";
-
-export default defineConfig({
-  ignoreDirectories: [...IGNORED_DIRECTORIES, "notes"],
-  // your zones and boundaries
-});
+```yaml
+ignoreDirectories:
+  - .git
+  - node_modules
+  - dist
+  - build
+  - out
+  - coverage
+  - .next
+  - .turbo
+  - .trueup-cache
+  - notes
 ```
 
-- **Keep the first entry.** Your list replaces the default one, which leaves out node_modules and the usual build folders. In a trueup.yaml, [copy the default list](/reference/config/#adding-a-folder-to-the-ignored-ones) instead.
+- **Keep the other entries.** Your list replaces the default one, which leaves out node_modules and the usual build folders. A trueup.config.ts can [take over the defaults by name](/reference/config/#adding-a-folder-to-the-ignored-ones) instead.
 - **Pick a name no other folder has.** The name counts at any depth, so a folder src/notes would lose its rules too, and no line of the report would say so.
 
 ### Planning zones before their code
@@ -72,12 +80,17 @@ The build passes from then on, and your boundaries hold from the first file of t
 
 A role says what kind of thing a zone holds. You state it once, on the zone, and the checks take it into account from then on.
 
-```ts
-zones: [
-  { name: "spec", patterns: ["**/*.test.ts", "**/*.fixture.ts"], role: "tests" },
-  { name: "root", patterns: ["src/main.ts"], role: "wiring" },
-  { name: "api", patterns: ["src/index.ts"], role: "api" },
-]
+```yaml
+zones:
+  - name: spec
+    patterns: ["**/*.test.ts", "**/*.fixture.ts"]
+    role: tests
+  - name: root
+    patterns: [src/main.ts]
+    role: wiring
+  - name: api
+    patterns: [src/index.ts]
+    role: api
 ```
 
 - **The wiring role** marks the file that assembles everything and is imported by nothing. In a front end that is usually src/main.tsx, and on a server it is the entry that mounts your routers.
@@ -202,11 +215,12 @@ The cut cost is the price of the move, in four numbers:
 
 Part of a folder may need rules of its own, such as old code you are replacing step by step. Give that part a zone, and write it before the zone that holds the rest:
 
-```ts
-zones: [
-  { name: "old-domain", patterns: ["src/domain/old/**"] },
-  { name: "domain", patterns: ["src/domain/**"] },
-]
+```yaml
+zones:
+  - name: old-domain
+    patterns: [src/domain/old/**]
+  - name: domain
+    patterns: [src/domain/**]
 ```
 
 An exclamation mark in front of a pattern does not do this, although .gitignore uses it that way. In a zone it turns the pattern around, so the pattern stands for every file outside that folder.

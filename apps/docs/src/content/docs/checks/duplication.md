@@ -13,7 +13,7 @@ Three other kinds of tool miss this. Every copy is used, so a dead-code checker 
 
 Turn it on with the length of the shortest declaration worth reporting, in characters:
 
-```ts
+```yaml
 duplication: 60
 ```
 
@@ -74,8 +74,8 @@ Please do not write the shared copy in a different shape so that the rule stops 
 
 The shared copy usually needs a third package. Create it, and name it in the rulebooks of both:
 
-```ts
-allow: ["money"]
+```yaml
+allow: [money]
 ```
 
 The next run then names the zone that package offers to others:
