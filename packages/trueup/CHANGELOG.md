@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- The advice of `every-api-zone-is-exported` and the guide on monorepos say where a helper goes that an inner file and the api zone both use: into the inner zone. Before, they left this out, and a layout made by the advice could end in `no-zones-form-a-cycle`.
+
 ### Fixed
 
 - The reader and the schema of `@vismek-solutions/trueup-schema` refuse the config of a package that sets `doorsFromExports` beside an api zone of its own. Before, they called such a file valid, and trueup then stopped. The message in trueup now also names the line.

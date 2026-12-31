@@ -280,6 +280,8 @@ zones:
 
 When the api zone has a boundary of its own, add the new zone to its allow list.
 
+The inner zone must not read the api zone in return, because the two would then form an import cycle. So a helper that both use moves into the inner zone.
+
 One entry in exports that names build output or uses a wildcard switches off the second and the third finding for the whole package. A package without an exports field is not compared at all.
 
 You can also let trueup derive the door, so there is one list and nothing left to drift:
