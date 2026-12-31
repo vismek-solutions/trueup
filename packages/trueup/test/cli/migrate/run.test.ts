@@ -255,9 +255,7 @@ describe("what trueup migrate leaves to a person", () => {
       projectWith(`export default { ${ZONES} };`, { "trueup.baseline.json": baselineOn("src/a.ts", null) }),
     );
 
-    for (const absent of ["Comments", "write: true", "These rule files", "These lines", "The baseline"]) {
-      expect(said).not.toContain(absent);
-    }
+    expect(said.trimEnd()).toMatch(/Deleting them is the switch:\n {2}trueup\.config\.ts$/);
   });
 
   it("names each line that calculates a value, and none that is written out in a constant or a call", async () => {

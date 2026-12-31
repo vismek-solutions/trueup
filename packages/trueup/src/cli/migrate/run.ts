@@ -34,9 +34,11 @@ const tellWritten = (migrated: Migrated, write: Write): void => {
   write("The old files are unchanged and still in force. Deleting them is the switch:");
   for (const { from } of drafts) write(`  ${shown(from)}`);
 
+  const notes = notesFor(migrated);
+  if (notes.length === 0) return;
   write("");
   write("Before you delete them:");
-  for (const line of notesFor(migrated)) write(line);
+  for (const line of notes) write(line);
 };
 
 export async function runMigrate({ cwd, argv, write }: CommandInput): Promise<number> {
