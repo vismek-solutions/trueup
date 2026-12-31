@@ -16,15 +16,9 @@ runners:
   - use: eslint
 ```
 
-In a [trueup.config.ts](/reference/config/#the-config-as-typescript), a runner is a function that you call:
+The others are biome, oxlint and fallow. Add only the ones your project already installs.
 
-```ts
-import { eslintRunner } from "@vismek-solutions/trueup";
-
-runners: [eslintRunner()]
-```
-
-The others are biomeRunner, oxlintRunner and fallowRunner. Add only the ones your project already installs.
+In a [trueup.config.ts](/reference/config/#the-config-as-typescript), a runner is a function that you call. They are named eslintRunner, biomeRunner, oxlintRunner and fallowRunner, and they take the same options.
 
 [trueup init](/start/getting-started/) adds the ones it finds in your package.json. It also points eslint, biome and oxlint at the directories your [zones](/concepts/zones/) cover. Do the same if you write the config by hand, because a linter pointed at the whole project reads generated files too. The option is called patterns for eslint, and paths for biome and oxlint.
 
@@ -32,7 +26,7 @@ These three run the copy in node_modules/.bin under the project root and never d
 
 ### In a YAML config
 
-In a [trueup.yaml](/reference/config/#the-config-as-yaml), write the name of the tool under `use`, which is eslint, biome, oxlint or fallow. The options on this page stand beside it, with the same names:
+In a [trueup.yaml](/reference/config/#the-config-as-yaml), write the name of the tool under `use`. The options on this page stand beside it:
 
 ```yaml
 runners:
@@ -103,32 +97,71 @@ Leaked private types are the one category you have to ask for, because fallow sh
 { "rules": { "private-type-leaks": "error", "require-suppression-reason": "error" } }
 ```
 
-Then ask for the whole set:
+Then ask for the whole set. A list you write replaces the default one, so in YAML it holds every name:
 
-```ts
-import { FALLOW_CATEGORIES, fallowRunner } from "@vismek-solutions/trueup";
-
-fallowRunner({ categories: [...FALLOW_CATEGORIES] })
+```yaml
+runners:
+  - use: fallow
+    categories:
+      - unused_files
+      - unused_exports
+      - unused_types
+      - unused_enum_members
+      - unused_class_members
+      - unused_dependencies
+      - unused_dev_dependencies
+      - unused_optional_dependencies
+      - unlisted_dependencies
+      - type_only_dependencies
+      - test_only_dependencies
+      - dev_dependencies_in_production
+      - unused_dependency_overrides
+      - misconfigured_dependency_overrides
+      - unused_catalog_entries
+      - empty_catalog_groups
+      - unresolved_catalog_references
+      - private_type_leaks
+      - duplicate_exports
+      - circular_dependencies
+      - re_export_cycles
+      - route_collisions
+      - dynamic_segment_name_conflicts
+      - invalid_client_exports
+      - misplaced_directives
+      - mixed_client_server_barrels
+      - policy_violations
+      - stale_suppressions
 ```
+
+In TypeScript, the package exports the same list as FALLOW_CATEGORIES.
 
 With no command given, the runner fetches fallow 3.57.0 through npx, the version it was checked against. A project that installs fallow itself points the runner at its own copy:
 
-```ts
-fallowRunner({ command: ["node_modules/.bin/fallow"] })
+```yaml
+runners:
+  - use: fallow
+    command: [node_modules/.bin/fallow]
 ```
 
 To see everything fallow finds as warnings only, so that none of it fails the run, give the runner a severity:
 
-```ts
-fallowRunner({ severity: "warning" })
+```yaml
+runners:
+  - use: fallow
+    severity: warning
 ```
 
 ### Copy-paste, from fallow
 
 fallow also has a clone detector. It finds near-miss copies, the same shape written out again in different words, which [the duplication check](/checks/duplication/) cannot see. It is off unless you ask for it:
 
-```ts
-fallowRunner({ duplication: { mode: "weak", minLines: 5, minTokens: 30 } })
+```yaml
+runners:
+  - use: fallow
+    duplication:
+      mode: weak
+      minLines: 5
+      minTokens: 30
 ```
 
 Please do not lower these numbers until the detector finds what the duplication check finds. That [buries you in noise](/checks/duplication/#this-is-not-a-copy-paste-detector).
@@ -141,21 +174,16 @@ The typescript-eslint parser refuses to load against TypeScript 7, which takes e
 
 Some of those rules are off until you turn them on in oxlint's own config. The runner needs nothing more. To hear about certain rules only, name them as categories:
 
-```ts
-oxlintRunner({ paths: ["src"], categories: ["eslint/max-params"] })
+```yaml
+runners:
+  - use: oxlint
+    paths: [src]
+    categories: [eslint/max-params]
 ```
 
 A category whose rule is off fails the run, because it could never report anything. This one is off by default, so turn it on in oxlint's config first.
 
 ### Letting a linter fix what it can
-
-```ts
-biomeRunner({ write: process.env.CI === undefined })
-```
-
-Biome applies its safe fixes, and the report keeps only what it could not fix. The oxlint and eslint runners take the same option. It is off by default, and should stay off in CI, as it does here.
-
-A trueup.yaml cannot read the environment, so trueup does it there. This entry repairs files everywhere except where the variable `CI` is set, and most build servers set it:
 
 ```yaml
 runners:
@@ -163,7 +191,9 @@ runners:
     write: true
 ```
 
-In TypeScript, a plain true repairs in CI too.
+Biome applies its safe fixes, and the report keeps only what it could not fix. The oxlint and eslint runners take the same option. It is off by default.
+
+This entry repairs files everywhere except where the variable `CI` is set, and most build servers set it. In TypeScript, a plain true repairs in CI too, so set it there only while `process.env.CI` is undefined.
 
 Biome's unsafe fixes can change what your code does, so this option does not apply them.
 
@@ -171,8 +201,10 @@ Please keep a flag that starts the repair, such as `--fix` for eslint, out of th
 
 ### Catching a rule the agent silenced
 
-```ts
-eslintRunner({ reportSuppressed: true })
+```yaml
+runners:
+  - use: eslint
+    reportSuppressed: true
 ```
 
 Every eslint-disable comment that hides a finding now becomes a finding itself, with the reason if one was written. Record the ones you already have in the baseline. A new one then counts like any finding of that rule, so it fails the run when the rule is set to error.

@@ -28,8 +28,10 @@ Nothing links these two files, so a boundary has nothing to object to. The day a
 
 A seam rule is what catches it. Name the [zone](/concepts/zones/) that is meant to be generic, and the zones whose words it may not borrow:
 
-```ts
-seams: [{ generic: "components", domain: ["domain"] }]
+```yaml
+seams:
+  - generic: components
+    domain: [domain]
 ```
 
 Now the run says so:
@@ -49,8 +51,12 @@ Please do not add the word to the allow list to make the finding go away. The tw
 
 A short string can also match by accident. The minLiteralLength setting is the length from which a string counts, and it is four unless you set it.
 
-```ts
-seams: [{ generic: "components", domain: ["domain"], allow: ["status"], minLiteralLength: 5 }]
+```yaml
+seams:
+  - generic: components
+    domain: [domain]
+    allow: [status]
+    minLiteralLength: 5
 ```
 
 ## When to turn it on

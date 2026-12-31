@@ -5,31 +5,24 @@ claims:
   - every-rule-package-has-the-agreed-version#one-version-of-a-rule-package-for-everybody
 ---
 
-Some rules fit only your project: a naming convention, a package that one place alone may import, an entry point everything goes through. You write such a rule as a TypeScript function over the project.
+Some rules fit only your project: a naming convention, a package that one place alone may import, an entry point everything goes through. You write such a rule as a TypeScript function over the project, in a file of its own.
 
-It goes in the rules key of your config. This one says that the domain is entered through its index file:
+This one says that the domain is entered through its index file:
 
 ```ts
-import { defineConfig, defineRule } from "@vismek-solutions/trueup";
+// rules/domain-index.ts
+import { defineRule } from "@vismek-solutions/trueup";
 
-export default defineConfig({
-  zones: [
-    { name: "domain", patterns: ["src/domain/**"] },
-    { name: "app", patterns: ["src/**"] },
-  ],
-  rules: [
-    defineRule("domain-is-entered-through-its-index", (project) =>
-      project
-        .reaches({ declaredZone: "domain" })
-        .filter((edge) => edge.fromZone !== "domain" && !edge.via.endsWith("domain/index.ts"))
-        .map((edge) => ({
-          message: `reaches ${edge.imported} without going through the index`,
-          file: edge.from,
-          at: edge.at,
-        })),
-    ),
-  ],
-});
+export const domainIndex = defineRule("domain-is-entered-through-its-index", (project) =>
+  project
+    .reaches({ declaredZone: "domain" })
+    .filter((edge) => edge.fromZone !== "domain" && !edge.via.endsWith("domain/index.ts"))
+    .map((edge) => ({
+      message: `reaches ${edge.imported} without going through the index`,
+      file: edge.from,
+      at: edge.at,
+    })),
+);
 ```
 
 A rule returns a list of issues, and an empty list means it passed. Only the message is required. Add file and at to show where the problem is. An issue counts as an error unless you set its severity to warning.
@@ -40,26 +33,11 @@ A [trueup.yaml](/reference/config/#the-config-as-yaml) holds no code, so it name
 
 ```yaml
 rules:
-  - use: ./rules/prices-in-cents.ts
+  - use: ./rules/domain-index.ts
   - use: "@acme/trueup-rules/no-raw-sql"
 ```
 
-The first entry is a file of your repository. Its path starts with a dot and counts from the folder of the trueup.yaml. The file exports one rule, under any name:
-
-```ts
-// rules/prices-in-cents.ts
-import { defineRule } from "@vismek-solutions/trueup";
-
-export const pricesInCents = defineRule(
-  "prices-are-whole-cents",
-  (project) =>
-    project
-      .filesIn("domain")
-      .filter((file) => project.sourceOf(file)?.includes("parseFloat") === true)
-      .map((file) => ({ message: "reads a price as a decimal number", file })),
-  "A decimal number cannot hold every price exactly. Keep prices as whole cents.",
-);
-```
+The first entry is the file above. Its path starts with a dot and counts from the folder of the trueup.yaml. The file exports one rule, under any name.
 
 - **Each rule has a file of its own.** A file that exports two rules is refused, and so is one without any.
 - **The file lies inside your project.** A path that leads out of the folder of your main config is refused, and nothing there runs. A package of a workspace may name a rule in the main folder.
@@ -93,6 +71,25 @@ Install the version named there. Or raise the number, once you have read what th
 - **It only compares.** npm still installs the package, as your package.json asks.
 - **A range works too**, such as `^2.1.0`. Put a short version such as "2.1" in quotes, or YAML reads it as a number.
 - **It belongs in the trueup.yaml at the root.** In [a workspace](/concepts/monorepos/), it holds for every package that names its rules in a trueup.yaml.
+
+## Rules in a TypeScript config
+
+A [trueup.config.ts](/reference/config/#the-config-as-typescript) takes the rule itself. Import it from its file, or write it in the list with defineRule:
+
+```ts
+// trueup.config.ts
+import { defineConfig } from "@vismek-solutions/trueup";
+import { domainIndex } from "./rules/domain-index.ts";
+
+export default defineConfig({
+  zones: [
+    { name: "domain", patterns: ["src/domain/**"] },
+    { name: "app", patterns: ["src/**"] },
+    { name: "rules", patterns: ["rules/**"] },
+  ],
+  rules: [domainIndex],
+});
+```
 
 ## What an import gives you
 
@@ -159,7 +156,7 @@ A rule sometimes needs a file that is not code. A stylesheet is the usual case, 
 
 Name those files and the run reads them as text:
 
-```ts
+```yaml
 assets: ["**/*.css"]
 ```
 

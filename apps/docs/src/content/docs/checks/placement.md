@@ -15,17 +15,22 @@ These checks ask whether code sits in the right place: near the code that uses i
 
 Say exactly one other [zone](/concepts/zones/) uses a value. Then that value is not shared code. It is that zone's code, sitting in the wrong place.
 
-Two kinds of zone use other zones' code without being where it belongs: your tests, and the files that put the app together. Give both a [role](/concepts/zones/#roles) first, because a zone with a role never counts as a customer. In the shop project from [getting started](/start/getting-started/), these are the two lines that change:
+Two kinds of zone use other zones' code without being where it belongs: your tests, and the files that put the app together. Give both a [role](/concepts/zones/#roles) first, because a zone with a role never counts as a customer. In the shop project from [getting started](/start/getting-started/), these are the two zones that change:
 
-```ts
-{ name: "spec", patterns: ["**/*.test.ts"], role: "tests" },
-{ name: "app", patterns: ["src/**"], role: "wiring" },
+```yaml
+zones:
+  - name: spec
+    patterns: ["**/*.test.ts"]
+    role: tests
+  - name: app
+    patterns: [src/**]
+    role: wiring
 ```
 
 Then turn the check on:
 
-```ts
-colocation: true,
+```yaml
+colocation: true
 ```
 
 Three findings come back:
@@ -93,14 +98,18 @@ Some projects split by kind rather than by feature. Components sit in one folder
 
 Mark the zone that declares the components as shared. The check then counts parts of the consumer rather than zones:
 
-```ts
-{ name: "components", patterns: ["src/components/**"], shared: true },
+```yaml
+zones:
+  - name: components
+    patterns: [src/components/**]
+    shared: true
 ```
 
 Where [sibling isolation](/checks/isolation/) keeps each route directory apart, a route is a part. Without such a rule, each file that reads the component counts as a part.
 
-```ts
-isolate: [{ siblings: "src/routes/*" }],
+```yaml
+isolate:
+  - siblings: src/routes/*
 ```
 
 What is still reported belongs inside one route:
@@ -130,8 +139,10 @@ What the helper is for decides where it goes:
 - **It sits in a layer written to serve the features.** Mark that zone as [shared](#a-layer-that-serves-one-layer). Each feature then counts as a reader of its own.
 - **It belongs to the features and to nothing else.** Move it into a directory beside them that every feature may reach, and name that directory in the except list:
 
-```ts
-isolate: [{ siblings: "src/features/*", except: ["_shared"] }],
+```yaml
+isolate:
+  - siblings: src/features/*
+    except: [_shared]
 ```
 
 ### A layer that keeps the database to itself
@@ -140,16 +151,21 @@ In many projects every query sits in a data layer, so that nothing else talks to
 
 Give the client a zone of its own, and leave that zone off the list of the features:
 
-```ts
-zones: [
-  { name: "client", patterns: ["src/data/client.ts"], shared: true },
-  { name: "data", patterns: ["src/data/**"], shared: true },
-  { name: "features", patterns: ["src/features/**"] },
-],
-boundaries: [
-  { from: "features", allow: ["data"] },
-  { from: "data", allow: ["client"] },
-],
+```yaml
+zones:
+  - name: client
+    patterns: [src/data/client.ts]
+    shared: true
+  - name: data
+    patterns: [src/data/**]
+    shared: true
+  - name: features
+    patterns: [src/features/**]
+boundaries:
+  - from: features
+    allow: [data]
+  - from: data
+    allow: [client]
 ```
 
 A file that imports the client may no longer move into a feature, so the check leaves it where it is. A query that reaches the client through another file of the data layer is still reported. So is a file that never uses the client.
@@ -175,8 +191,11 @@ Test the behaviour through the code that production calls, and make the export p
 
 A helper that exists to serve tests belongs in the tests zone. When your tests stand beside the code, that zone usually matches test files only. Give it one more pattern, and name your helpers to match:
 
-```ts
-{ name: "spec", patterns: ["**/*.test.*", "**/*.fixture.*"], role: "tests" }
+```yaml
+zones:
+  - name: spec
+    patterns: ["**/*.test.*", "**/*.fixture.*"]
+    role: tests
 ```
 
 Please do not add a caller in production code so that the export has one. The finding goes away, and the codebase is worse than before.
@@ -185,8 +204,8 @@ An export is left alone when production loads its whole module, as a lazy import
 
 ## Tests that reach an internal
 
-```ts
-testInternals: true,
+```yaml
+testInternals: true
 ```
 
 This reports a test that imports a symbol nobody outside the symbol's own directory calls.
@@ -204,8 +223,8 @@ The check needs a zone with the tests role, and warns without one. It never repo
 
 ## One file answering to two audiences
 
-```ts
-readerships: true,
+```yaml
+readerships: true
 ```
 
 Some files are two files wearing one name. Every export has readers, and still no reader ever wants both halves. This check sorts a file's exports by who reads them, and reports the file when the groups never meet.
@@ -231,7 +250,7 @@ A reader in a zone with a role is left out, because the file that puts the app t
 
 ## Directory size
 
-```ts
+```yaml
 maxFilesPerDirectory: 8
 ```
 

@@ -26,12 +26,11 @@ The report names the claim, the file and the position, and then it prints the gu
 
 The dash stands in for a mark the writer never chose, and the second sentence carries two ideas at once. You say so in the config. The files key names the markdown to read, and each key after it turns on a check:
 
-```ts
-text: {
-  files: ["docs/**/*.md"],
-  marks: ["—", "–", "--"],
-  maxSentenceWords: 30,
-}
+```yaml
+text:
+  files: [docs/**/*.md]
+  marks: ["—", "–", "--"]
+  maxSentenceWords: 30
 ```
 
 Now the run says so:
@@ -109,11 +108,14 @@ When a metric shows 0 measured, its check is on and has nothing to look at. Look
 
 The list takes the plainer word beside the one it replaces, so the finding can say what to write instead:
 
-```ts
-words: [
-  { word: "leverage", instead: "use" },
-  { word: "utilize", instead: "use" },
-]
+```yaml
+text:
+  files: [docs/**/*.md]
+  words:
+    - word: leverage
+      instead: use
+    - word: utilize
+      instead: use
 ```
 
 A word is found in any letter case, and only where it stands on its own. So leverages and leveraged each need an entry. Write an abbreviation with its full stops, as in `e.g.`, and a phrase of several words as one entry.
@@ -143,8 +145,10 @@ Often the folder is missing from include. Add it there, or leave include out so 
 
 Some pages are not ready for these rules, a folder of drafts for example. Two patterns together read everything in docs but that folder:
 
-```ts
-text: { files: ["docs/*.md", "docs/!(drafts)/**/*.md"], marks: ["—"] },
+```yaml
+text:
+  files: [docs/*.md, docs/!(drafts)/**/*.md]
+  marks: ["—"]
 ```
 
 The first one reads the pages that sit directly in docs. The second reads every folder inside it except drafts, because the exclamation mark stands in front of a group in round brackets.
@@ -153,13 +157,14 @@ The first one reads the pages that sit directly in docs. The second reads every 
 
 One key puts the claims you switched on over the comments in your code as well:
 
-```ts
-text: {
-  files: ["docs/**/*.md"],
-  comments: true,
-  marks: ["—"],
-  words: [{ word: "leverage", instead: "use" }],
-}
+```yaml
+text:
+  files: [docs/**/*.md]
+  comments: true
+  marks: ["—"]
+  words:
+    - word: leverage
+      instead: use
 ```
 
 The claim about long sections is left out, because a comment has no sections.
@@ -170,13 +175,14 @@ Each comment is read on its own, so two comment lines in a row are two passages.
 
 An error message is read by a person too, and it lives in a string rather than a page. Name the modules holding such texts:
 
-```ts
-text: {
-  files: ["docs/**/*.md"],
-  strings: ["src/messages/**"],
-  marks: ["—"],
-  words: [{ word: "leverage", instead: "use" }],
-}
+```yaml
+text:
+  files: [docs/**/*.md]
+  strings: [src/messages/**]
+  marks: ["—"]
+  words:
+    - word: leverage
+      instead: use
 ```
 
 Name those modules rather than the whole tree. The layout of your own output reads as prose too, and you probably do not want a separator judged as punctuation.

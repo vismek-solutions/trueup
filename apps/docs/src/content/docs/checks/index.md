@@ -101,8 +101,11 @@ A check that reports success while enforcing nothing is worse than no check at a
 
 A review budget holds the size of a change to what a person can read:
 
-```ts
-reviewable: { additions: 400, deletions: 400, nearing: 0.8 },
+```yaml
+reviewable:
+  additions: 400
+  deletions: 400
+  nearing: 0.8
 ```
 
 The first two numbers are the most added lines and the most removed lines one change may carry. Going over prints a warning, or fails the run once you set the severity to error. The nearing value asks to hear about it sooner, so 0.8 speaks up once four fifths of the budget is gone. Nothing has to be split at that point: finish the step you are on, and land it before the next one.
@@ -113,8 +116,11 @@ The first two numbers are the most added lines and the most removed lines one ch
 
 A part of a generated folder may still be written by hand. Put an exclamation mark in front of that part, in round brackets, and it stays in the count:
 
-```ts
-reviewable: { additions: 400, deletions: 400, except: ["generated/!(api)/**"] },
+```yaml
+reviewable:
+  additions: 400
+  deletions: 400
+  except: [generated/!(api)/**]
 ```
 
 An agent can hear about the size while it works, before it reaches the full check. For that, let [the guard](/agents/guard/) run after each edit too. Add Write and Edit to the matcher under PostToolUse in .claude/settings.json:
