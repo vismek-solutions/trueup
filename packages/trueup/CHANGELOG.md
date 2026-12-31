@@ -6,6 +6,7 @@
 
 - The advice of `every-api-zone-is-exported` and the guide on monorepos say where a helper goes that an inner file and the api zone both use: into the inner zone. Before, they left this out, and a layout made by the advice could end in `no-zones-form-a-cycle`.
 - The advice of `no-file-serves-two-readerships` and the guide on placement name one more way out. When both groups draw or decide the same thing, they become one export that takes the difference as a value. Before, the advice led to a second file or to moving code into its caller.
+- When the guard refuses an edit of shared code that has one reader so far, it names the next step. Write the other file that will use it, then repeat the edit. It does the same for a file with two audiences. The guide on the guard now starts with the order that is not refused. Before, an agent could move the code away and later move it back.
 
 ### Fixed
 

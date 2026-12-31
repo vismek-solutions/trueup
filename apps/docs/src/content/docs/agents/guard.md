@@ -165,11 +165,13 @@ deferAtWrite: [every-import-resolves, every-imported-name-is-exported]
 
 The full check still reports them, so the work cannot be called done while one is left. While an import does not resolve, the boundary rules have nothing to judge in it, so they also speak up only later.
 
-More checks depend on the order of the edits:
+More checks depend on the order of the edits. Three of them count who reads a file, and one order suits all three: write the shared code before any file uses it. Then write the files that use it. The first of them may bring [a note](#when-an-edit-causes-a-finding-in-another-file), and none is refused.
 
-- **The [colocation check](/checks/placement/#colocation-code-with-only-one-customer)** refuses shared code that has one reader so far. Write the second reader first.
-- **The [check on exports for tests](/checks/placement/#exports-that-exist-only-for-a-test)** refuses code that only its test imports so far. Write the code that calls it first.
-- **The [check for a file serving two audiences](/checks/placement/#one-file-answering-to-two-audiences)** refuses a shared file while its exports have separate readers. If another file will read both, write that one first.
+In another order, this is what each check refuses:
+
+- **The [colocation check](/checks/placement/#colocation-code-with-only-one-customer)** refuses an edit of shared code while it has one reader. Write the second reader first, then repeat the edit. The refusal says so too.
+- **The [check on exports for tests](/checks/placement/#exports-that-exist-only-for-a-test)** refuses an edit of code that only its test imports so far. Write the code that calls it first.
+- **The [check for a file serving two audiences](/checks/placement/#one-file-answering-to-two-audiences)** refuses an edit of a shared file while its exports have separate readers. If another file will read both, write that one first. The refusal says so too.
 - **The [duplication check](/checks/duplication/#the-order-when-the-guard-is-installed)** refuses a copy in a file that exists already, while the old one still stands.
 
 Any of them can wait as well:

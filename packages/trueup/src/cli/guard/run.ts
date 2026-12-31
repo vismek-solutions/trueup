@@ -71,14 +71,18 @@ const withNote = async (
   return { ...decision, reasons: [...decision.reasons, ...noted] };
 };
 
-const taggedReason: ReasonOf = ({ claim, file, findings, guidance }) =>
-  claimTag({
-    attributes: { name: claim, ...(file === null ? {} : { file }), errors: String(findings.length) },
-    findings: findings.map((finding) =>
-      finding.file === null ? finding.message : `${finding.file} ${finding.message}`,
-    ),
-    guidance,
-  }).join("\n");
+// an edit that is only reviewed has landed, so there is nothing to repeat
+const taggedReasonFor =
+  ({ kind }: HookRequest): ReasonOf =>
+  ({ claim, file, findings, guidance, writeFirst }) =>
+    claimTag({
+      attributes: { name: claim, ...(file === null ? {} : { file }), errors: String(findings.length) },
+      findings: findings.map((finding) =>
+        finding.file === null ? finding.message : `${finding.file} ${finding.message}`,
+      ),
+      guidance,
+      after: kind === "propose" && writeFirst !== undefined ? tagged("order", writeFirst) : [],
+    }).join("\n");
 
 interface Answer {
   readonly request: HookRequest;
@@ -184,7 +188,7 @@ async function editAnswer({ parsingIn, ...start }: At, payload: unknown): Promis
       root,
       arriving,
       deferred: config.deferAtWrite,
-      reasonOf: taggedReason,
+      reasonOf: taggedReasonFor(request),
     });
 
   const reportBefore = (): Promise<Report> => checkWith(new Map());

@@ -22,6 +22,7 @@ export interface Claim {
   readonly setting?: string | undefined;
   readonly onePerFile?: boolean | undefined;
   readonly aboutChange?: boolean | undefined;
+  readonly writeFirst?: string | undefined;
   readonly check: (context: CheckContext) => Verdict;
 }
 
