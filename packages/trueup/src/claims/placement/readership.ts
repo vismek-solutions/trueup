@@ -9,6 +9,7 @@ Do this:
 - Split the file so each group sits with its readers.
 - If the finding says \`and only <name> can leave without taking anything else with it\`, move that one.
 - When a group is a single export, dissolve it into its caller if the caller can derive it.
+- When the groups draw or decide the same thing, make them one export that takes the difference as a value. Two unrelated things joined that way only hide the finding.
 - When every export reaches one private thing this file holds, decide about that first. Promote it if it is a real module, and let each group become a file that reads it. If it is not, these exports are one unit, so accept the finding.
 
 Not the fix: reaching for a new home before asking whether a group of one can dissolve.

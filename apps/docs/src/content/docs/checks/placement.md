@@ -241,6 +241,7 @@ Split the file, so that each half lives with its own readers. Which half leaves 
 - **The finding names one that can leave.** Move that one. The other goes through something private in the file, so it stays.
 - **Every export goes through one private object**, such as a client, a connection or a context. This is the case you will meet most often, and it is a question about the object. If you would be content to name it and let other files import it, give it a file of its own, and make each audience a file that reads it. If not, the exports are one unit, and you can [accept the finding](/agents/baseline/).
 - **A group has one member.** Ask first whether its caller can work the value out from what it already holds. Then the value belongs inside that caller, and no new file is needed.
+- **The groups draw or decide the same thing**, such as one mark shown in a row and on a card. Make them one export that takes the difference as a value. Two unrelated things joined that way only hide the finding.
 
 ### How the groups are made
 
