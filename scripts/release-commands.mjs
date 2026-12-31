@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 
-const PACKAGES = ["@vismek-solutions/trueup", "@vismek-solutions/trueup-intents"];
+// the schema goes first, because the other two cannot be installed before it is on npm
+const PACKAGES = ["@vismek-solutions/trueup-schema", "@vismek-solutions/trueup", "@vismek-solutions/trueup-intents"];
 
 const stagedFor = (name) =>
   JSON.parse(execFileSync("npm", ["stage", "list", name, "--json"], { encoding: "utf8" }));
