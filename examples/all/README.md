@@ -33,9 +33,13 @@ Run the tests before you ask for the promises, because the answer comes from the
 
 The rulebook here has two zones more than the one in the config demo. One holds the tests, and the other holds the settings of Vitest:
 
-```ts
-{ name: "tests", patterns: ["test/**"], role: "tests" },
-{ name: "tooling", patterns: ["vitest.config.ts"], role: "wiring" },
+```yaml
+  - name: tests
+    patterns: [test/**]
+    role: tests
+  - name: tooling
+    patterns: [vitest.config.ts]
+    role: wiring
 ```
 
 Every file needs a zone, so a new folder is an error until you say what it is for.

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,7 +9,8 @@ const root = mkdtempSync(join(tmpdir(), "trueup-release-"));
 const project = join(root, "project");
 
 const DEMO = "examples/all";
-const RULEBOOK = "trueup.config.ts";
+const RULEBOOK = "trueup.yaml";
+const WRITTEN_BY_INIT = "trueup.config.ts";
 const NOT_COPIED = new Set([RULEBOOK, "node_modules", "package-lock.json"]);
 
 function run(command, args, { cwd = project, quiet = false } = {}) {
@@ -51,6 +52,7 @@ run("npm", ["install", "--prefer-online", "--no-audit", "--no-fund", "--save-dev
 run("npm", ["ls", "--depth=0"]);
 run("npx", ["trueup", "init"]);
 run("npx", ["trueup", "--dots"]);
+rmSync(join(project, WRITTEN_BY_INIT));
 cpSync(join(DEMO, RULEBOOK), join(project, RULEBOOK));
 run("npx", ["trueup", "--dots"]);
 run("npx", ["vitest", "run"]);
