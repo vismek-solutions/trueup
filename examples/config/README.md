@@ -2,7 +2,7 @@
 
 This project shows the config of trueup, which is called the rulebook. It says which part of your code may use which, and the check refuses everything else.
 
-The whole rulebook is one file, `trueup.config.ts`. You commit it with your code.
+The whole rulebook is one file, `trueup.yaml`. You commit it with your code.
 
 ## Start it
 
