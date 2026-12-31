@@ -11,10 +11,13 @@ export interface ApiSurface {
 const GUIDANCE = `A package's \`package.json\` exports and its zones marked \`role: "api"\` have drifted.
 
 Do this:
-- Make the two agree.
+- Make the two agree. Export a file only when another package needs it.
+- Give a file that only this package reads a zone of its own, without the role and listed before the api zone. When the api zone has a boundary, allow the new zone there.
 - Or set \`doorsFromExports\` on the member and remove its api zones in the same edit, so the door is derived.
 
-Not the fix: deleting the api zone alone. That opens the whole package.`;
+Not the fix:
+- Exporting an inner file so that the finding goes away. That opens the file to every reader.
+- Deleting the api zone alone. That opens the whole package.`;
 
 export function apiSurfaceClaim(surfaces: readonly ApiSurface[]): Claim {
   return {
