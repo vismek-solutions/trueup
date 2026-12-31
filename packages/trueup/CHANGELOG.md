@@ -6,6 +6,10 @@
 
 - The guides show every setting as YAML, the form that `trueup init` writes, and `trueup docs` prints the same pages. Before, most examples stood in TypeScript, and one pasted into a `trueup.yaml` did not work. The page on rules of your own keeps a section for a `trueup.config.ts`.
 
+### Fixed
+
+- The guide on linters says what the modes of fallow's clone detector find. Before, it said that `weak` ignores names. It ignores only the text inside strings, and `semantic` is the mode that finds a renamed copy.
+
 ## 0.24.0
 
 ### Changed

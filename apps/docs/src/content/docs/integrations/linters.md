@@ -153,7 +153,7 @@ runners:
 
 ### Copy-paste, from fallow
 
-fallow also has a clone detector. It finds near-miss copies, the same shape written out again in different words, which [the duplication check](/checks/duplication/) cannot see. It is off unless you ask for it:
+fallow also has a clone detector. It finds a block of code that stands in two places, also when the block is only a part of a function. [The duplication check](/checks/duplication/) compares whole declarations, so it cannot see that. The detector is off unless you ask for it:
 
 ```yaml
 runners:
@@ -164,9 +164,14 @@ runners:
       minTokens: 30
 ```
 
+The mode says how far two copies may differ:
+
+- **weak** ignores what stands inside a string. The names of variables and the numbers have to be the same.
+- **semantic** ignores those as well, so it also finds a copy that was renamed. It reports far more: on trueup's own repository, about 25 times as many copies as weak mode with the numbers above.
+
 Please do not lower these numbers until the detector finds what the duplication check finds. That [buries you in noise](/checks/duplication/#this-is-not-a-copy-paste-detector).
 
-Expect one kind of false positive: two functions with the same shape and different meanings. Weak mode ignores the names, so it cannot tell them apart. Rename them so the next reader can, then put the finding in the baseline.
+In semantic mode, expect one kind of false positive: two functions with the same shape and different meanings. Other names do not close such a finding, so put it in the baseline.
 
 ### oxlint, if you are on TypeScript 7
 
