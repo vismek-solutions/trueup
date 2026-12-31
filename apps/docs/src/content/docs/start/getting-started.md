@@ -60,6 +60,8 @@ export default defineConfig({
 });
 ```
 
+If you prefer plain data to code, write the same settings as [a trueup.yaml](/reference/config/#the-config-as-yaml) instead.
+
 Then run it.
 
 ```sh
@@ -83,7 +85,8 @@ every-file-belongs-to-a-zone                1 error
     - Move it under an existing zone.
     - Or declare a zone that covers it.
     - Or leave its folder out with `ignoreDirectories`, when the folder is not part of this project.
-      The key replaces the default list, so spread `IGNORED_DIRECTORIES` into it.
+      The key replaces the default list, so spread `IGNORED_DIRECTORIES` into it, or list the
+      default folders again in a trueup.yaml.
     - Run `trueup explain <file>` to see what a location would allow.
 
 every-zone-has-a-file                       ok

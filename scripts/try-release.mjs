@@ -21,7 +21,7 @@ function run(command, args, { cwd = project, quiet = false } = {}) {
   process.exit(1);
 }
 
-function packBoth() {
+function packEvery() {
   run("pnpm", ["--filter", "./packages/*", "pack", "--pack-destination", root], { cwd: ".", quiet: true });
   return readdirSync(root)
     .filter((file) => file.endsWith(".tgz"))
@@ -33,7 +33,7 @@ function nameBothOnNpm() {
   return manifests.map((manifest) => JSON.parse(manifest)).map(({ name, version }) => `${name}@${version}`);
 }
 
-const SOURCES = { packed: packBoth, npm: nameBothOnNpm };
+const SOURCES = { packed: packEvery, npm: nameBothOnNpm };
 const [source, linesFile] = process.argv.slice(2);
 
 if (!Object.hasOwn(SOURCES, source ?? "")) {
@@ -56,5 +56,5 @@ run("npx", ["trueup", "--dots"]);
 run("npx", ["vitest", "run"]);
 run("npx", ["trueup", "intents", "check", "--results=.trueup-intents.json"]);
 
-process.stdout.write(`\nboth packages work, and the project stays in ${project}\n`);
+process.stdout.write(`\nthe packages work, and the project stays in ${project}\n`);
 await lines?.default(trialsIn(project));

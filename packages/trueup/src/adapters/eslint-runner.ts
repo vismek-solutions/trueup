@@ -1,7 +1,7 @@
 import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import { createOffsetReader, type OffsetOf } from "./source-offset.ts";
 import { summarize } from "./tool-output.ts";
-import { awaitTool, type ToolInvocation, toolCallFrom, withRepair } from "./tool-process.ts";
+import { asWritten, awaitTool, type ToolInvocation, toolCallFrom, withRepair } from "./tool-process.ts";
 
 const CONFIGURATION_ERROR = 2;
 const WARNING_SEVERITY = 1;
@@ -189,5 +189,5 @@ export function eslintRunner(options: EslintRunnerOptions = {}): Runner {
     return collect(results.results, { offsetOf: createOffsetReader(root), reportSuppressed });
   };
 
-  return withRepair({ name: "eslint", run }, { fixing, invoke });
+  return asWritten(withRepair({ name: "eslint", run }, { fixing, invoke }), { use: "eslint", ...options });
 }

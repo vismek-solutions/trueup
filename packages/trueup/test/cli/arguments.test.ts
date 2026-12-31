@@ -64,7 +64,7 @@ describe("being told which rulebook to read", () => {
   it("checks the tree around that rulebook, not the directory it was run from", async () => {
     const said = await nowhere((cwd) => spokenWith(cwd, config, "--dots"));
 
-    expect(said.join("\n")).not.toContain("no trueup.config.ts found");
+    expect(said.join("\n")).not.toContain("no trueup.config.ts or trueup.yaml found");
   });
 
   it("keeps the claim filter apart from the path", async () => {
@@ -83,7 +83,7 @@ describe("being told which rulebook to read", () => {
 
 describe("finding no rulebook at all", () => {
   it("says so rather than reporting a clean run over nothing", async () => {
-    expect(await nowhere((cwd) => spoken(cwd))).toEqual(["no trueup.config.ts found"]);
+    expect(await nowhere((cwd) => spoken(cwd))).toEqual(["no trueup.config.ts or trueup.yaml found"]);
   });
 
   it("exits with a code of its own, apart from clean and from failing", async () => {
@@ -167,6 +167,7 @@ const HELP = [
   "",
   "commands",
   "  init                    write a rulebook for this project by reading its shape",
+  "  migrate                 write a trueup.yaml beside each trueup.config file, with the same rules",
   "  explain <path>...       the zone each path falls in; with #<name>, who reads it and what a cut costs",
   "  explain --needs=<paths> where a file reaching those may live; --read-by=<paths> narrows it, a <path> beside them is judged",
   "  explain --ungoverned    zone pairs whose traffic no boundary rule refuses, heaviest first",

@@ -1,11 +1,16 @@
 import { dirname } from "node:path";
+import { RULEBOOK } from "../paths/rulebook.ts";
 import type { Protection } from "../ports/protection.ts";
-import { rootConfigAt, rulebooksInCheckoutAbove } from "./load.ts";
-import { type Membership, membershipIn } from "./member-folders.ts";
+import { rootSettingsAt, rulebooksInCheckoutAbove } from "./load.ts";
+import { configIn, memberDirectories, type Membership, membershipIn } from "./member-folders.ts";
+import { NewerFormat, writtenMemberAt, writtenRootAt } from "./written/read.ts";
+import { ruleFilesNamedIn } from "./written/rules.ts";
 
 export interface RootRules extends Membership {
   readonly protect: Protection | undefined;
   readonly members: readonly string[];
+  /** The files of this repository that a `trueup.yaml` names as rules. */
+  readonly ruleFiles: () => readonly string[];
 }
 
 export interface Root {
@@ -14,12 +19,34 @@ export interface Root {
   readonly rules: RootRules | null;
 }
 
+const ruleFilesUnder = (path: string, members: readonly string[]): readonly string[] => [
+  ...ruleFilesNamedIn(path, writtenRootAt),
+  ...memberDirectories(dirname(path), members).flatMap((directory) => {
+    const rulebook = configIn(directory);
+    return rulebook === null ? [] : ruleFilesNamedIn(rulebook, writtenMemberAt);
+  }),
+];
+
+// a rulebook this version is too old for still says that its project wants to be protected
+const HELD_WHOLE: RootRules = {
+  protect: undefined,
+  members: [],
+  holds: () => true,
+  owns: RULEBOOK.isNamedBy,
+  ruleFiles: () => [],
+};
+
 const rulesAt = async (path: string): Promise<RootRules | null> => {
   try {
-    const { protect, members = [] } = await rootConfigAt(path);
-    return { protect, members, ...membershipIn(dirname(path), members) };
-  } catch {
-    return null;
+    const { protect, members = [] } = await rootSettingsAt(path);
+    return {
+      protect,
+      members,
+      ...membershipIn(dirname(path), members),
+      ruleFiles: () => ruleFilesUnder(path, members),
+    };
+  } catch (failure) {
+    return failure instanceof NewerFormat ? HELD_WHOLE : null;
   }
 };
 

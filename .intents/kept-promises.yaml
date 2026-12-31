@@ -6,7 +6,7 @@ about: >
   one is different, the check ends with an error and shows the difference, so a person can decide
   before the merge. It cannot tell when a test was changed to check something else, and it does not
   record who approved a change.
-covers: ["packages/intents/**"]
+covers: ["packages/intents/**", "packages/schema/**"]
 claims:
   - id: reworded
     says: Rewording a claim that is on main ends the check with an error.

@@ -1,4 +1,4 @@
-import type { Term } from "../intent/model.ts";
+import type { Term } from "@vismek-solutions/trueup-schema";
 
 const spaced = (text: string): string => ` ${(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")}`;
 

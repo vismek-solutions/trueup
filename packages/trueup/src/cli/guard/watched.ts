@@ -34,6 +34,7 @@ export const watchedFrom = async (start: Start): Promise<Watched> => {
     members: rules?.members ?? [],
     protect: pathsIn(rules?.protect),
     except: exceptionsIn(rules?.protect),
+    ruleFiles: orNone(() => rules?.ruleFiles() ?? []),
   }));
 
   return {
@@ -58,7 +59,7 @@ const listedAt = (root: string, pattern: string): readonly string[] => {
   );
 };
 
-// notes an older version left behind name no settings and no exceptions
+// notes an older version left behind name no settings, no exceptions and no rule files
 const heldIn = (roots: readonly WatchedRoot[]): ((path: string) => boolean) => {
   const holders = roots.map(({ root, except = [] }) => ({ root, opens: listedIn(root, except) }));
   return (path) => holders.find(({ root }) => within(root, path))?.opens(path) !== true;
@@ -72,6 +73,7 @@ export const statesOf = ({ roots, folders, settings = [] }: Watched): FileStates
       baselinePathIn(watched.root),
       ...foldersOf(watched).flatMap(rulebookPathsIn),
       ...watched.protect.flatMap((pattern) => listedAt(watched.root, pattern)),
+      ...(watched.ruleFiles ?? []),
     ]),
   ];
   return { ...hookStatesAt(settings.filter(isHeld)), ...statesAt(files.filter(isHeld)) };

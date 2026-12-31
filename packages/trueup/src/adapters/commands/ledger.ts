@@ -10,6 +10,7 @@ export interface WatchedRoot {
   readonly members: readonly string[];
   readonly protect: readonly string[];
   readonly except: readonly string[];
+  readonly ruleFiles: readonly string[];
 }
 
 export interface Watched {

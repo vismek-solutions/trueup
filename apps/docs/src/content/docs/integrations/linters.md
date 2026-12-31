@@ -23,6 +23,21 @@ The others are biomeRunner, oxlintRunner and fallowRunner. Add only the ones you
 
 These three run the copy in node_modules/.bin under the project root and never download one. If yours is somewhere else, name it with the command option.
 
+### In a YAML config
+
+In a [trueup.yaml](/reference/config/#the-config-as-yaml), write the name of the tool under `use`, which is eslint, biome, oxlint or fallow. The options on this page stand beside it, with the same names:
+
+```yaml
+runners:
+  - use: biome
+    paths: [src]
+    write: true
+  - use: fallow
+    severity: warning
+```
+
+With the write option, biome [repairs what it can](#letting-a-linter-fix-what-it-can).
+
 ## Silence is not the same as nothing found
 
 A runner fails the check when the tool it wraps is silent, missing, misconfigured or unparseable. It also fails when the tool analysed nothing, or has switched off a rule the runner was counting on.
@@ -66,6 +81,8 @@ Two things may surprise you on the first run.
 ```json
 { "supportEntry": ["trueup.config.ts"] }
 ```
+
+A trueup.yaml is no code, so fallow does not report it. If it names [rule files of your own](/checks/custom-rules/#rules-in-a-yaml-config), list those files there instead.
 
 Use supportEntry rather than entry. Under entry, fallow counts the rulebook as production code, and reports trueup in your devDependencies as a dev dependency used in production.
 
@@ -128,6 +145,16 @@ biomeRunner({ write: process.env.CI === undefined })
 ```
 
 Biome applies its safe fixes, and the report keeps only what it could not fix. The oxlint and eslint runners take the same option. It is off by default, and should stay off in CI, as it does here.
+
+A trueup.yaml cannot read the environment, so trueup does it there. This entry repairs files everywhere except where the variable `CI` is set, and most build servers set it:
+
+```yaml
+runners:
+  - use: biome
+    write: true
+```
+
+In TypeScript, a plain true repairs in CI too.
 
 Biome's unsafe fixes can change what your code does, so this option does not apply them.
 

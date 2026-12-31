@@ -1,13 +1,23 @@
 import picomatch from "picomatch";
-import { type Fields, isFields, isText, readFields, type Refuse } from "./fields.ts";
-import type { CheckKind, Claim, Intent, Problem } from "./model.ts";
+import {
+  type Fields,
+  isFields,
+  isText,
+  parseWritten,
+  type Problem,
+  type Refuse,
+  type Unread,
+} from "../shared/written.ts";
+import type { CheckKind, Claim, Intent } from "./model.ts";
+import { unfitIn } from "./unfit.ts";
 
 export type ParsedIntent =
-  | { readonly kind: "valid"; readonly intent: Intent }
-  | { readonly kind: "invalid"; readonly problems: readonly Problem[] };
+  | { readonly kind: "valid"; readonly intent: Intent; readonly unfit: readonly Problem[] }
+  | Unread;
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const INTENT_KEYS = ["intent", "goal", "about", "covers", "claims"];
+const FORMAT = 1;
+const INTENT_KEYS = ["format", "intent", "goal", "about", "covers", "claims"];
 const CLAIM_KEYS = ["id", "says", "check"];
 const KINDS = ["test", "person"] satisfies readonly CheckKind[];
 
@@ -92,17 +102,9 @@ const coversIn = (value: unknown, refuse: Refuse): readonly string[] => {
   return value;
 };
 
-export const parseIntent = (file: string, text: string): ParsedIntent => {
-  const problems: Problem[] = [];
-  const refuse: Refuse = (says, fix) => {
-    problems.push({ file, says, fix });
-  };
-
-  const fields = readFields(text, refuse);
-  if (fields === undefined) return { kind: "invalid", problems };
-
+const intentIn = (file: string, fields: Fields, refuse: Refuse): Intent => {
   refuseUnknownKeys(fields, INTENT_KEYS, refuse);
-  const intent: Intent = {
+  return {
     file,
     id: idIn(fields.intent, "intent", refuse),
     goal: sentenceIn(fields.goal, "goal", refuse),
@@ -110,6 +112,10 @@ export const parseIntent = (file: string, text: string): ParsedIntent => {
     covers: coversIn(fields.covers, refuse),
     claims: claimsIn(fields.claims, refuse),
   };
+};
 
-  return problems.length > 0 ? { kind: "invalid", problems } : { kind: "valid", intent };
+export const parseIntent = (file: string, text: string): ParsedIntent => {
+  const parsed = parseWritten({ file, text, reads: FORMAT }, (fields, refuse) => intentIn(file, fields, refuse));
+  if (parsed.kind !== "valid") return parsed;
+  return { kind: "valid", intent: parsed.value, unfit: unfitIn(parsed.value) };
 };

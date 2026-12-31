@@ -49,6 +49,7 @@ A claim here is a sentence you write about your feature. The claims on the other
 | `about` | optional, a few sentences for [someone new to the feature](#explaining-it-to-someone-new) |
 | `covers` | where its code lives, as paths or globs from the root of the repository, wide enough to hold all of it |
 | `claims` | the promises, each with an `id`, the sentence it `says`, and the kind of `check` it needs |
+| `format` | optional, the number of the file format, which is 1 |
 
 A test can prove most promises. A few need a person to look and decide, such as whether a message is clear. Those are listed without ever counting as a pass.
 
@@ -66,6 +67,16 @@ refund: Money that goes back to the shopper after a return.
 ```
 
 The [show command](#looking-up-one-feature) prints the description, then the terms the feature uses.
+
+### Getting help from your editor
+
+An editor can suggest the keys and mark a mistake while you type. It needs a schema, which is a file that describes the format. In VS Code, install the [YAML extension by Red Hat](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) and put this comment on the first line of an intent file:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/vismek-solutions/trueup/main/packages/schema/schemas/intent.schema.json
+```
+
+The commands check a little more than the editor can. Only they notice, for example, that two claims have the same id.
 
 ### Leaving a file out of the covered paths
 

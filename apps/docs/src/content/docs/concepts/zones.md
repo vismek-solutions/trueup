@@ -9,7 +9,7 @@ claims:
 
 A zone is a name you give to a group of files. You choose the files by where they sit, and you choose the name yourself. Every other rule on this site is written in those names.
 
-You pick the files with path patterns. A pattern counts from your project root, which is the folder that holds trueup.config.ts, wherever you run the tool from.
+You pick the files with path patterns. A pattern counts from your project root, which is the folder that holds your [config](/reference/config/), wherever you run the tool from.
 
 ```ts
 zones: [
@@ -53,7 +53,7 @@ export default defineConfig({
 });
 ```
 
-- **Keep the first entry.** Your list replaces the default one, which leaves out node_modules and the usual build folders.
+- **Keep the first entry.** Your list replaces the default one, which leaves out node_modules and the usual build folders. In a trueup.yaml, [copy the default list](/reference/config/#adding-a-folder-to-the-ignored-ones) instead.
 - **Pick a name no other folder has.** The name counts at any depth, so a folder src/notes would lose its rules too, and no line of the report would say so.
 
 ### Planning zones before their code

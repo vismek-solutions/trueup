@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/vismek-solutions/trueup/main/packages/schema/schemas/member.schema.json",
+  "title": "trueup configuration of a package",
+  "description": "The trueup.yaml in the folder of one package of a monorepo.",
+  "type": "object",
+  "required": ["zones"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "$ref": "config.schema.json#/definitions/format" },
+    "zones": { "$ref": "config.schema.json#/definitions/zones" },
+    "boundaries": { "$ref": "config.schema.json#/definitions/boundaries" },
+    "seams": { "$ref": "config.schema.json#/definitions/seams" },
+    "isolate": { "$ref": "config.schema.json#/definitions/isolate" },
+    "rules": { "$ref": "config.schema.json#/definitions/rules" },
+    "maxFilesPerDirectory": { "$ref": "config.schema.json#/definitions/maxFilesPerDirectory" },
+    "allow": {
+      "description": "The other packages this one may import from.",
+      "$ref": "config.schema.json#/definitions/texts"
+    },
+    "doorsFromExports": {
+      "description": "Reads the public files of the package from the exports in its package.json.",
+      "type": "boolean"
+    }
+  }
+}

@@ -26,13 +26,14 @@ no-edit-changes-the-rules-themselves  trueup.config.ts
 
 In a permission mode that asks you nothing, the edit is refused instead. Those modes are acceptEdits, auto, dontAsk and bypassPermissions.
 
-Three kinds of files are covered with no configuration at all:
+These files are covered with no configuration at all:
 
 - **Every rulebook in the project.** An edit there can widen the boundary that objected. The first rulebook of a new package counts too.
+- **Every rule file that a trueup.yaml names**, also before the file exists. An edit there can empty [the rule](/checks/custom-rules/#rules-in-a-yaml-config).
 - **The baseline.** An edit there can record the violation as already known.
 - **The hook settings of Claude Code**, at the root and in each package. An edit there can switch the guard itself off. The files are .claude/settings.json and .claude/settings.local.json.
 
-Anything else that should come to you first, you can name.
+A helper that a rule file imports is not covered. Neither is a rule file that a trueup.config.ts imports. Anything else that should come to you first, you can name.
 
 ```ts
 protect: [".github/workflows/**", "CLAUDE.md"]
@@ -74,7 +75,7 @@ In the default mode with nobody at the desk, the prompt waits, and so does the a
 protect: { paths: ["CLAUDE.md"], decision: "deny" }
 ```
 
-Without paths, the decision covers only the three kinds of files that are always held.
+Without paths, the decision covers only the files that need no configuration.
 
 ### When a shell command changes a rulebook
 
@@ -115,6 +116,7 @@ To stop such a change from happening at all, use the sandbox of Claude Code. It 
 
 Without the second setting, an agent may ask to run a refused command again outside the sandbox.
 
+- **The list names your files.** If your config is a trueup.yaml, write that name instead, and add the rule files it names.
 - **The hook settings need no entry.** The sandbox refused a command's writes to both files by itself when we tried it on macOS.
 - **The star works on macOS only.** On Linux, and on Windows under WSL2, name the rulebook of each package in full.
 - **Moving a whole package still works.** The rulebook travels with its folder, and the sandbox does not object to that. The guard's message afterwards is how you hear about it.
@@ -135,6 +137,7 @@ First name yourself as the owner of the files that decide what is checked:
 ```
 # .github/CODEOWNERS
 trueup.config.*            @your-name
+trueup.yaml                @your-name
 trueup.baseline.json       @your-name
 **/.claude/settings*.json  @your-name
 /.github/                  @your-name
@@ -143,6 +146,7 @@ trueup.baseline.json       @your-name
 The file alone only asks you for a review, and the pull request can be merged without it. So open the ruleset of your main branch. Let it require a pull request before merging, and in the same place a [review from code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 
 - **Give your agent an account of its own.** GitHub lets nobody approve their own pull request. When the agent opens it under your account, you count as its author. An account without admin rights cannot change the ruleset either.
+- **Give your own rule files a line too.** When they stand in files of their own, a change there changes what is checked.
 - **Keep these lines at the end of the file.** When several lines match a file, the last one names the owner.
 - **The last line protects the file itself.** It also covers the workflows that run your checks.
 

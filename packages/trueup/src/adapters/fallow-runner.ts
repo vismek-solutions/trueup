@@ -3,7 +3,7 @@ import type { Severity } from "../ports/severity.ts";
 import { clonesIn, type FindingInput } from "./fallow-clones.ts";
 import { createOffsetReader } from "./source-offset.ts";
 import { absoluteIn, explainedBy, numberOf, objectOf, stringOf } from "./tool-output.ts";
-import { jsonRunner, readToolJson } from "./tool-process.ts";
+import { asWritten, jsonRunner, readToolJson } from "./tool-process.ts";
 
 const FALLOW_CHECK_SCHEMAS: ReadonlySet<unknown> = new Set([9, 10, 11, 12, 13]);
 
@@ -206,7 +206,7 @@ export function fallowRunner(options: FallowRunnerOptions = {}): Runner {
   const duplication = options.duplication;
   const extra = duplication === undefined ? [] : duplicationArgs(duplication);
 
-  return jsonRunner({
+  const runner = jsonRunner({
     name: "fallow",
     invoke: (root) => ({
       command,
@@ -241,4 +241,5 @@ export function fallowRunner(options: FallowRunnerOptions = {}): Runner {
       return { kind: "findings", findings: [...found, ...clones] };
     },
   });
+  return asWritten(runner, { use: "fallow", ...options });
 }

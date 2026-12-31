@@ -1,7 +1,7 @@
 import { relative } from "node:path";
+import type { Intent, Problem, Term } from "@vismek-solutions/trueup-schema";
 import { fileAt, repositoryRoot, sourcesIn, textsIn } from "../adapters/repository.ts";
 import { type Results, readResults, type Sources } from "../evidence/results.ts";
-import type { Intent, Problem, Term } from "../intent/model.ts";
 import { covering } from "../status/changes.ts";
 import { judgeIntent } from "../status/judge.ts";
 import type { JudgedIntent, Status } from "../status/model.ts";

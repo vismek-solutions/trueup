@@ -1,18 +1,9 @@
+import type { Intent, Problem } from "@vismek-solutions/trueup-schema";
 import type { Results } from "../evidence/results.ts";
-import type { Intent, Problem } from "../intent/model.ts";
 import type { JudgedIntent } from "./model.ts";
-import { isTechnicalTag, TECHNICAL, tagOf, tagsIn, technicalTagOf } from "./tags.ts";
+import { isTechnicalTag, tagOf, tagsIn, technicalTagOf } from "./tags.ts";
 
 export type FilesByName = ReadonlyMap<string, readonly string[]>;
-
-export const reservedIn = ({ file, id, claims }: Intent): readonly Problem[] =>
-  claims
-    .filter((claim) => claim.id === TECHNICAL)
-    .map(() => ({
-      file,
-      says: `claim "${TECHNICAL}": ${technicalTagOf(id)} marks a test that proves no claim, so no claim can have this id`,
-      fix: "choose another id, and use it in the titles of its tests too",
-    }));
 
 const heldBy = (intents: readonly Intent[]): ReadonlySet<string> =>
   new Set(intents.flatMap(({ id, claims }) => [technicalTagOf(id), ...claims.map((claim) => tagOf(id, claim.id))]));

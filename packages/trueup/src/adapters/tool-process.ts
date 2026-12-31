@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import type { Runner, RunnerOutcome } from "../ports/runner.ts";
+import type { Runner, RunnerOutcome, WrittenRunner } from "../ports/runner.ts";
 import { sourceOrNull } from "./node-files.ts";
 import { objectOf, summarize } from "./tool-output.ts";
 
@@ -133,6 +133,10 @@ export const withRepair = (runner: Runner, { fixing = [], invoke }: RepairPlan):
   };
   return { ...runner, repair };
 };
+
+// hidden from a spread, so a changed copy of a runner never passes for the one trueup.yaml would build
+export const asWritten = (runner: Runner, written: WrittenRunner): Runner =>
+  Object.defineProperty({ ...runner }, "written", { value: written });
 
 export interface JsonRunnerPlan extends RepairPlan {
   readonly name: string;

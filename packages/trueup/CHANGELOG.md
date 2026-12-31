@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The config can be a `trueup.yaml`, with the same keys and shapes as `trueup.config.ts`. A package of a monorepo can have one too. No code runs in the file, and its first line gives the number of the format, so a newer trueup can still read it. Before, the config had to be a TypeScript or JavaScript file. That file keeps working, and it is the one that counts when both are in one folder. The guide on configuration shows the new file.
+- A `trueup.yaml` names each rule of your own by its path under `rules`. That is a file of your repository or a rule from an installed package. The guard asks you before an agent changes such a file of your repository.
+- `trueup migrate` writes a `trueup.yaml` beside your `trueup.config.ts`, and one beside the config of each package. It compares the new settings with the old ones first. When YAML cannot hold something, it writes nothing and says what to change. Your old files stay as they are, and they count until you delete them. The new guide "Move to trueup.yaml" goes through the steps.
+- `rulePackages` in a `trueup.yaml` names the version of each package of rules that your project agreed on. The claim `every-rule-package-has-the-agreed-version` fails when another one is installed, and names both. The key only compares, so npm still installs the package.
+- An intent file can give the number of its format under the key `format`, which is 1. A file without the key is read as format 1, so your files stay as they are. When a file names a newer format, `trueup intents` asks you to update trueup. Before, the key was refused as unknown.
+- Your editor can suggest the keys of an intent file and mark mistakes while you type. A JSON Schema now describes the format, and the guide on intents shows the comment that connects the two.
+
+### Fixed
+
+- An intent file with an unquoted pattern such as `**/*.ts` is refused with a message that asks for quotes. YAML reads the star as a sign of its own, and the reader crashed on it before.
+
 ## 0.22.0
 
 ### Added

@@ -126,7 +126,7 @@ These edits go through:
 - **An edit that leaves a recorded problem where it was.** The [baseline](/agents/baseline/) lists the problems you have agreed to live with for now.
 - **An edit that causes a finding in another file.** The agent gets [a note about it](#when-an-edit-causes-a-finding-in-another-file) when the check counts who reads a file, or when zones form a cycle.
 - **An edit that only your linter would object to.** Tools that trueup starts for you run in the full check, not on every edit.
-- **Every edit while a rulebook or the baseline cannot be read.** A notice on each one names the mistake. If the rulebook at the root is the broken one, your protected files are open as well.
+- **Every edit while a rulebook or the baseline cannot be read.** A notice on each one names the mistake. If the rulebook at the root is the broken one, your protected files are open as well. They stay held when it is a trueup.yaml in a [newer format](/reference/config/#the-number-of-the-format) than your trueup reads.
 - **An edit the guard cannot make sense of.** That is an edit it cannot read, a missing config, or a file type you do not analyse.
 
 Run the full check before calling the work done, because it reports the rest. A file type you do not analyse is judged by neither.

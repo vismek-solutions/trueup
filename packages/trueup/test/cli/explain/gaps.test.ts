@@ -104,7 +104,7 @@ describe("finding the boundaries nobody wrote", () => {
     const { code, output } = await explainIn("/", ["--ungoverned"]);
 
     expect(code).toBe(3);
-    expect(output).toBe("no trueup.config.ts found\n");
+    expect(output).toBe("no trueup.config.ts or trueup.yaml found\n");
   });
 
   it("still refuses a flag it does not know when asked for the gaps", async () => {

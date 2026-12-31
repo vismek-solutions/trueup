@@ -121,7 +121,34 @@ A new package is written in this order, because the root config is the only plac
 
 When an agent adds the package, [the guard](/agents/protection/) asks you about both rulebooks. In a permission mode that asks you nothing it refuses them, so write those two files yourself in that case.
 
+A rulebook in a folder that members does not name holds nothing. The run reports it under every-file-belongs-to-a-zone, so it cannot go unnoticed.
+
 ## When the workspace needs more
+
+### The files as YAML
+
+Each of these files can also be [a trueup.yaml](/reference/config/#the-config-as-yaml). The one at the root names the packages:
+
+```yaml
+# trueup.yaml
+format: 1
+members: [packages/*, apps/*]
+```
+
+A package's own file takes the keys of a member:
+
+```yaml
+# packages/lib/trueup.yaml
+format: 1
+zones:
+  - name: api
+    patterns: [src/index.ts]
+    role: api
+  - name: domain
+    patterns: [src/domain/**]
+```
+
+The files do not have to match. A root in YAML can have a package whose rulebook is TypeScript, and the other way round.
 
 ### A package whose exports name build output
 

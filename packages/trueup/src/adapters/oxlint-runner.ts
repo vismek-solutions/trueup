@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import type { Severity } from "../ports/severity.ts";
 import { absoluteIn, numberOf, objectOf, stringOf, summarize } from "./tool-output.ts";
-import { jsonRunner, readToolJson, toolCallFrom } from "./tool-process.ts";
+import { asWritten, jsonRunner, readToolJson, toolCallFrom } from "./tool-process.ts";
 
 const CODE = /^([A-Za-z-]+)\(([^)]+)\)$/;
 const REPORTING = new Set(["warn", "deny"]);
@@ -112,7 +112,7 @@ export function oxlintRunner(options: OxlintRunnerOptions = {}): Runner {
   });
   const categories = options.categories ?? [];
 
-  return jsonRunner({
+  const runner = jsonRunner({
     name: "oxlint",
     fixing,
     invoke: (root) => ({ command, args: ["--format", "json", ...paths], cwd: root }),
@@ -147,4 +147,5 @@ export function oxlintRunner(options: OxlintRunnerOptions = {}): Runner {
       return { kind: "findings", findings };
     },
   });
+  return asWritten(runner, { use: "oxlint", ...options });
 }

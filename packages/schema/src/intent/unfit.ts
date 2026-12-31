@@ -1,4 +1,5 @@
-import type { Intent, Problem } from "./model.ts";
+import type { Problem } from "../shared/written.ts";
+import type { Intent } from "./model.ts";
 
 interface Limit {
   readonly most: number;
@@ -11,7 +12,10 @@ const SENTENCE: Limit = {
   fix: 'say it in one short sentence, and put the background under "about"',
 };
 
-export const overlongIn = ({ file, id, goal, claims }: Intent): readonly Problem[] => {
+// stands in a test title where the id of a claim would, so no claim can be called this
+const TECHNICAL = "technical";
+
+const overlongIn = ({ file, id, goal, claims }: Intent): readonly Problem[] => {
   const beyond = (holder: string, text: string, { most, fix }: Limit): readonly Problem[] => {
     const characters = [...text].length;
     if (characters <= most) return [];
@@ -27,3 +31,14 @@ export const overlongIn = ({ file, id, goal, claims }: Intent): readonly Problem
     ]),
   ];
 };
+
+const reservedIn = ({ file, id, claims }: Intent): readonly Problem[] =>
+  claims
+    .filter((claim) => claim.id === TECHNICAL)
+    .map(() => ({
+      file,
+      says: `claim "${TECHNICAL}": [${id}/${TECHNICAL}] marks a test that proves no claim, so no claim can have this id`,
+      fix: "choose another id, and use it in the titles of its tests too",
+    }));
+
+export const unfitIn = (intent: Intent): readonly Problem[] => [...overlongIn(intent), ...reservedIn(intent)];

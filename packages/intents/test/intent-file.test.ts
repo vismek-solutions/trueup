@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Problem } from "../src/intent/model.ts";
+import type { Problem } from "@vismek-solutions/trueup-schema";
 import { type Project, projectFrom } from "./support/project.ts";
 import { INTENT } from "./support/sample.ts";
 
@@ -90,6 +90,9 @@ describe("reading an intent file", () => {
     project.write(".intents/sample.yaml", covering('["!src/price.ts"]'));
     expect(project.check().said).not.toContain("the exclamation mark");
     expect(refusalsOf(`owner: me\n${VALID}`)).toEqual(['"owner" is not a key it can hold']);
+    expect(refusalsOf(`format: 2\n${VALID}`)).toEqual([
+      "it is written in format 2, and this version reads format 1",
+    ]);
     expect(refusalsOf(VALID.replace("goal: ", "goal: ["))).toContainEqual(
       expect.stringMatching(/^it is not valid YAML: .+ at line \d+, column \d+$/),
     );

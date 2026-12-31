@@ -4,7 +4,8 @@
     "noEmit": false,
     "rootDir": "src",
     "outDir": "dist",
-    "declaration": true
+    "declaration": true,
+    "paths": { "@vismek-solutions/trueup-schema": ["../schema/dist/index.d.ts"] }
   },
   "include": ["src"]
 }

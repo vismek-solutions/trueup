@@ -1,5 +1,5 @@
+import type { CheckKind, Intent } from "@vismek-solutions/trueup-schema";
 import type { RecordedFile, RecordedTest, Results, Sources } from "../evidence/results.ts";
-import type { CheckKind, Intent } from "../intent/model.ts";
 import { covering, firstChange, type InScope } from "./changes.ts";
 import { type Finding, type JudgedIntent, worstOf } from "./model.ts";
 import { tagOf } from "./tags.ts";

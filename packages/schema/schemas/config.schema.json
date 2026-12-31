@@ -1,0 +1,317 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/vismek-solutions/trueup/main/packages/schema/schemas/config.schema.json",
+  "title": "trueup configuration",
+  "description": "The trueup.yaml in the main folder of a project.",
+  "type": "object",
+  "anyOf": [{ "required": ["zones"] }, { "required": ["members"] }],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "$ref": "#/definitions/format" },
+    "zones": { "$ref": "#/definitions/zones" },
+    "boundaries": { "$ref": "#/definitions/boundaries" },
+    "seams": { "$ref": "#/definitions/seams" },
+    "isolate": { "$ref": "#/definitions/isolate" },
+    "rules": { "$ref": "#/definitions/rules" },
+    "maxFilesPerDirectory": { "$ref": "#/definitions/maxFilesPerDirectory" },
+    "rulePackages": {
+      "description": "The version each package with rules must have. The check fails when another one is installed.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/text" }
+    },
+    "members": {
+      "description": "The packages of a monorepo, each with a trueup.yaml of its own.",
+      "$ref": "#/definitions/texts"
+    },
+    "memberNames": {
+      "description": "Another name for a package, by its folder.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/text" }
+    },
+    "protect": {
+      "description": "The files an agent may not edit by itself.",
+      "anyOf": [
+        { "$ref": "#/definitions/texts" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "paths": { "$ref": "#/definitions/texts" },
+            "except": {
+              "description": "Files an agent may edit, whichever other part of the setting holds them.",
+              "$ref": "#/definitions/texts"
+            },
+            "decision": {
+              "description": "What happens when an agent tries to edit one of them.",
+              "enum": ["allow", "ask", "deny"]
+            }
+          }
+        }
+      ]
+    },
+    "deferAtWrite": {
+      "description": "The checks that only the full run makes, by name, so an edit is not refused for them.",
+      "$ref": "#/definitions/texts"
+    },
+    "duplication": {
+      "description": "Two declarations that say the same count as copies from this many characters on.",
+      "$ref": "#/definitions/amount"
+    },
+    "colocation": {
+      "description": "Refuses an exported value that only one other zone reads.",
+      "type": "boolean"
+    },
+    "readerships": {
+      "description": "Refuses a file whose exports are read by separate groups of files.",
+      "type": "boolean"
+    },
+    "testInternals": {
+      "description": "Refuses an export that only tests read.",
+      "type": "boolean"
+    },
+    "reviewable": {
+      "description": "How large a change may be.",
+      "type": "object",
+      "required": ["additions", "deletions"],
+      "additionalProperties": false,
+      "properties": {
+        "additions": { "$ref": "#/definitions/amount" },
+        "deletions": { "$ref": "#/definitions/amount" },
+        "severity": { "$ref": "#/definitions/severity" },
+        "nearing": { "$ref": "#/definitions/amount" },
+        "base": { "$ref": "#/definitions/text" },
+        "except": { "$ref": "#/definitions/texts" }
+      }
+    },
+    "text": {
+      "description": "The rules for prose, in documents, comments and strings.",
+      "type": "object",
+      "required": ["files"],
+      "additionalProperties": false,
+      "properties": {
+        "files": { "$ref": "#/definitions/texts" },
+        "comments": { "type": "boolean" },
+        "strings": { "$ref": "#/definitions/texts" },
+        "marks": { "$ref": "#/definitions/texts" },
+        "words": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["word", "instead"],
+            "additionalProperties": false,
+            "properties": {
+              "word": { "$ref": "#/definitions/text" },
+              "instead": { "$ref": "#/definitions/text" }
+            }
+          }
+        },
+        "maxSentenceWords": { "$ref": "#/definitions/amount" },
+        "maxParagraphSentences": { "$ref": "#/definitions/amount" },
+        "maxInlineCodeWords": { "$ref": "#/definitions/amount" },
+        "links": { "type": "boolean" },
+        "maxSectionWordsWithoutExample": { "$ref": "#/definitions/amount" }
+      }
+    },
+    "runners": {
+      "description": "Other tools whose findings join the report.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/runner" }
+    },
+    "command": {
+      "description": "How this project starts trueup, for the advice it prints.",
+      "$ref": "#/definitions/text"
+    },
+    "include": {
+      "description": "The folders to read, when it is not the whole project.",
+      "$ref": "#/definitions/texts"
+    },
+    "ignoreDirectories": {
+      "description": "The names of folders to leave out. This list replaces the default one.",
+      "$ref": "#/definitions/texts"
+    },
+    "extensions": {
+      "description": "The endings of the files to read as source code.",
+      "$ref": "#/definitions/texts"
+    },
+    "externals": {
+      "description": "Imports that something other than this project supplies.",
+      "$ref": "#/definitions/texts"
+    },
+    "assets": {
+      "description": "Files that are not source code and still belong to a zone.",
+      "$ref": "#/definitions/texts"
+    }
+  },
+  "definitions": {
+    "format": {
+      "description": "The number of the format this file is written in. A file without it is read as format 1.",
+      "const": 1
+    },
+    "text": { "type": "string", "pattern": "\\S" },
+    "texts": { "type": "array", "items": { "$ref": "#/definitions/text" } },
+    "amount": { "type": "number", "minimum": 0 },
+    "severity": { "enum": ["error", "warning"] },
+    "zones": {
+      "description": "The parts of the project. A file belongs to the first zone whose patterns match it.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "patterns"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/definitions/text" },
+          "patterns": { "$ref": "#/definitions/texts" },
+          "role": {
+            "description": "What the zone is for, when it is not ordinary code.",
+            "enum": ["wiring", "tests", "api"]
+          },
+          "shared": { "type": "boolean" }
+        }
+      }
+    },
+    "boundaries": {
+      "description": "What each zone may import.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["from", "allow"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "$ref": "#/definitions/text" },
+          "allow": { "$ref": "#/definitions/texts" },
+          "anchor": { "enum": ["declaring-file", "imported-module"] },
+          "ignoreTypeOnly": { "type": "boolean" }
+        }
+      }
+    },
+    "seams": {
+      "description": "Zones that may not use the words of another zone.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["generic", "domain"],
+        "additionalProperties": false,
+        "properties": {
+          "generic": { "$ref": "#/definitions/text" },
+          "domain": { "$ref": "#/definitions/texts" },
+          "allow": { "$ref": "#/definitions/texts" },
+          "minLiteralLength": { "$ref": "#/definitions/amount" }
+        }
+      }
+    },
+    "isolate": {
+      "description": "Folders beside each other that may not import from one another.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["siblings"],
+        "additionalProperties": false,
+        "properties": {
+          "siblings": { "$ref": "#/definitions/text" },
+          "except": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                { "$ref": "#/definitions/text" },
+                {
+                  "type": "object",
+                  "required": ["shared", "allow"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "shared": { "$ref": "#/definitions/text" },
+                    "allow": { "$ref": "#/definitions/texts" }
+                  }
+                }
+              ]
+            }
+          },
+          "wiring": { "$ref": "#/definitions/texts" }
+        }
+      }
+    },
+    "rules": {
+      "description": "Checks of your own.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["use"],
+        "additionalProperties": false,
+        "properties": {
+          "use": {
+            "description": "A file, counted from this one, as in ./rules/no-raw-sql.ts, or a path in a package.",
+            "type": "string",
+            "pattern": "^[^\\s/\\\\#][^\\\\#]*$"
+          }
+        }
+      }
+    },
+    "maxFilesPerDirectory": {
+      "description": "How many files one folder may hold.",
+      "$ref": "#/definitions/amount"
+    },
+    "runner": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["use"],
+          "additionalProperties": false,
+          "properties": {
+            "use": { "const": "biome" },
+            "command": { "$ref": "#/definitions/texts" },
+            "paths": { "$ref": "#/definitions/texts" },
+            "maxDiagnostics": { "$ref": "#/definitions/amount" },
+            "write": { "$ref": "#/definitions/write" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["use"],
+          "additionalProperties": false,
+          "properties": {
+            "use": { "const": "oxlint" },
+            "command": { "$ref": "#/definitions/texts" },
+            "paths": { "$ref": "#/definitions/texts" },
+            "categories": { "$ref": "#/definitions/texts" },
+            "write": { "$ref": "#/definitions/write" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["use"],
+          "additionalProperties": false,
+          "properties": {
+            "use": { "const": "eslint" },
+            "command": { "$ref": "#/definitions/texts" },
+            "patterns": { "$ref": "#/definitions/texts" },
+            "reportSuppressed": { "type": "boolean" },
+            "write": { "$ref": "#/definitions/write" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["use"],
+          "additionalProperties": false,
+          "properties": {
+            "use": { "const": "fallow" },
+            "command": { "$ref": "#/definitions/texts" },
+            "categories": { "$ref": "#/definitions/texts" },
+            "duplication": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "mode": { "enum": ["strict", "mild", "weak", "semantic"] },
+                "minLines": { "$ref": "#/definitions/amount" },
+                "minTokens": { "$ref": "#/definitions/amount" }
+              }
+            },
+            "severity": { "$ref": "#/definitions/severity" }
+          }
+        }
+      ]
+    },
+    "write": {
+      "description": "Lets the tool repair files during a full run. It never does so while the variable CI is set.",
+      "type": "boolean"
+    }
+  }
+}

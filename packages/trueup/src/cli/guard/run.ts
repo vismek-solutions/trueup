@@ -1,16 +1,12 @@
-import { baselinePathIn, readBaseline } from "../../adapters/baseline-file.ts";
 import { contextFor, type Host, hostOf, sweepIn, verdictFor } from "../../adapters/claude-code-hook.ts";
 import { commandIn, eventIn } from "../../adapters/commands/hook.ts";
 import { readSource } from "../../adapters/node-files.ts";
 import type { ParsingIn } from "../command.ts";
 import { check, placementOf } from "../../main.ts";
-import { loadConfig, type LoadedConfig, messageOf, resolveInclude } from "../../config/load.ts";
+import { resolveInclude } from "../../config/load.ts";
 import type { ResolvedConfig } from "../../config/model.ts";
-import type { Root } from "../../config/roots.ts";
 import { decideOnProposal, type ReasonOf } from "../../guard/decide.ts";
 import { notesOnFindingsElsewhere } from "../../guard/elsewhere.ts";
-import { unreadNotice } from "../../guard/unread.ts";
-import type { Baseline } from "../../ports/baseline.ts";
 import type { Decision, HookRequest } from "../../ports/proposal.ts";
 import { applyBaseline, markingWhatStood } from "../../ratchet/apply.ts";
 import { DEFAULT_COMMAND, withCommand } from "../../report/invocation.ts";
@@ -21,6 +17,7 @@ import { claimTag } from "../reports/tagged.ts";
 import { askedIn, type Start, targetOf } from "./asked.ts";
 import { commandAnswer } from "./command.ts";
 import { forgivingReWordings } from "./prior.ts";
+import { type Rules, rulesFor } from "./rules.ts";
 import { sweepAnswer } from "./sweep.ts";
 
 const ALREADY = "already there before this edit: ";
@@ -126,27 +123,6 @@ const arrivingAt = (request: HookRequest, path: string | null): boolean => {
   }
 };
 
-interface Rules extends LoadedConfig {
-  readonly baseline: Baseline;
-}
-
-const baselineFor = (loaded: LoadedConfig): Rules | string => {
-  try {
-    return { ...loaded, baseline: readBaseline(baselinePathIn(loaded.root)) };
-  } catch (failure) {
-    return unreadNotice({ file: "the baseline", reason: messageOf(failure) });
-  }
-};
-
-const rulesFrom = async (root: Root): Promise<Rules | string> => {
-  try {
-    return baselineFor(await loadConfig(root.path));
-  } catch (failure) {
-    const file = root.rules === null ? "the root rulebook" : "a rulebook";
-    return unreadNotice({ file, reason: messageOf(failure) });
-  }
-};
-
 // the user may have approved this very edit, so a review of it never says that a rule is broken
 const ruledBy = (protection: Decision, request: HookRequest): Pick<Answer, "decision" | "notes"> =>
   request.kind === "review"
@@ -178,25 +154,26 @@ async function editAnswer({ parsingIn, ...start }: At, payload: unknown): Promis
 
   const { request, protection } = asked;
   const host = hostOf(payload);
-  const loaded = asked.root === null ? null : await rulesFrom(asked.root);
-  const notice = typeof loaded === "string" ? loaded : null;
+  const target = targetOf(request);
+  const { rules, notice } = await rulesFor(asked.root, target);
 
-  if (loaded === null || typeof loaded === "string" || protection.verdict !== "allow") {
+  if (rules === null || protection.verdict !== "allow") {
     return answerTo({ request, ...ruledBy(protection, request), spread: false, host, notice });
   }
   if (request.kind === "opaque") return null;
 
-  const { config, root, memberConfigs, baseline } = loaded;
-  const target = targetOf(request);
-  const arrivingRulebook = target !== null && loaded.owns(target) ? [target] : [];
-  const rulebooks = [loaded.path, ...memberConfigs, ...arrivingRulebook];
+  const { config, root, memberConfigs, baseline } = rules;
+  const arrivingRulebook = target !== null && rules.owns(target) ? [target] : [];
+  const rulebooks = [rules.path, ...memberConfigs, ...arrivingRulebook];
   const spread = spreadIn(request);
   const checked = spread ? null : target;
 
   const roots = resolveInclude(root, config.include);
-  if (!analysed({ root, config, roots }, checked)) return null;
+  if (!analysed({ root, config, roots }, checked)) {
+    return notice === null ? null : answerTo({ request, decision: protection, spread, host, notice });
+  }
 
-  const checkWith = checkingFor({ rules: loaded, roots, ignoreFiles: rulebooks, parsingIn });
+  const checkWith = checkingFor({ rules, roots, ignoreFiles: rulebooks, parsingIn });
   const { report } = applyBaseline({ report: await checkWith(overlayOf(request)), baseline, root });
   const judged = forgivingReWordings(report, request);
   const arriving = arrivingAt(request, checked);
@@ -219,7 +196,7 @@ async function editAnswer({ parsingIn, ...start }: At, payload: unknown): Promis
       : first;
   const told = await withNote(decision, request, { root, config, report: judged, reportBefore });
   const reach = withReach(told, checked, { root, config });
-  return answerTo({ request, decision: reach, spread, host, ...noticesIn(report, spread) });
+  return answerTo({ request, decision: reach, spread, host, notice, ...noticesIn(report, spread) });
 }
 
 async function answerIn(at: At, payload: unknown): Promise<string | null> {
