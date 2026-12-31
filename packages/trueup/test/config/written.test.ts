@@ -110,6 +110,26 @@ describe("a project configured by trueup.yaml", () => {
     );
   });
 
+  it("runs a rule of the main folder in a package, and no file outside the project", async () => {
+    const namedBy = (...uses: readonly string[]): string =>
+      temporaryProject({
+        "outside.ts": ruleNamed("outside"),
+        "project/src/a.ts": "export const a = 1;\n",
+        "project/rules/shared.ts": ruleNamed("shared"),
+        "project/trueup.yaml": yamlOf({ members: ["packages/*"], ...APP }),
+        "project/packages/lib/src/a.ts": "export const a = 1;\n",
+        "project/packages/lib/trueup.yaml": yamlOf({ ...APP, rules: uses.map((use) => ({ use })) }),
+      });
+    const inside = join(namedBy("../../rules/shared.ts"), "project");
+    const outside = join(namedBy("../../../outside.ts"), "project");
+
+    expect(messagesIn(await reportIn(inside), "lib/shared")).toEqual(["shared found it"]);
+    expect(await refusalIn(outside)).toBe(
+      "<project>/packages/lib/trueup.yaml: the rule ../../../outside.ts lies outside the project." +
+        " Move the file below the folder of the main configuration, or install the rule as a package.",
+    );
+  });
+
   it("reports a package of rules whose installed version is not the agreed one, or that is missing", async () => {
     const project = withRule("@acme/rules/no-raw-sql", installed("2.1.0"));
     const said = async (rulePackages: Record<string, string>): Promise<readonly string[]> => {

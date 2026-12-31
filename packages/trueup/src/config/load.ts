@@ -109,7 +109,7 @@ const memberAt = async (root: string, directory: string, names: MemberNames): Pr
   if (!declaresZones(config)) throw new Error(`${configPath} declares no zones`);
 
   assertNoneNegated(configPath, { isolate: config.isolate });
-  const rules = await rulesFrom(configPath, config.rules ?? []);
+  const rules = await rulesFrom(configPath, root, config.rules ?? []);
 
   return {
     name: names[relativePath] ?? relativePath.slice(relativePath.lastIndexOf("/") + 1),
@@ -230,7 +230,7 @@ export async function loadConfig(path: string): Promise<LoadedConfig> {
   const root = dirname(path);
   assertFoldersExist(path, settings.include ?? []);
   const members = await membersUnder(root, settings);
-  const config = { ...settings, rules: await rulesFrom(path, settings.rules ?? []) };
+  const config = { ...settings, rules: await rulesFrom(path, root, settings.rules ?? []) };
   const memberConfigs = members.map((member) => member.configPath);
 
   return {

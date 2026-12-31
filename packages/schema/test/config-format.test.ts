@@ -117,6 +117,9 @@ const REFUSED: Written = {
   "a rule with settings": { ...ROOT, rules: [{ use: "./rules/no-raw-sql.ts", version: "1" }] },
   "a rule from the top of the disk": { ...ROOT, rules: [{ use: "/rules/no-raw-sql.ts" }] },
   "a rule with a named export": { ...ROOT, rules: [{ use: "./rules.ts#noRawSql" }] },
+  "a rule that leaves its package": { ...ROOT, rules: [{ use: "@acme/../../../no-raw-sql.js" }] },
+  "a rule that ends above its package": { ...ROOT, rules: [{ use: "@acme/rules/.." }] },
+  "a rule with an address": { ...ROOT, rules: [{ use: "file:///rules/no-raw-sql.js" }] },
   "a rule with a backslash": { ...ROOT, rules: [{ use: ".\\rules\\no-raw-sql.ts" }] },
   "a version that is a number": { ...ROOT, rulePackages: { "@acme/rules": 2.1 } },
 };
@@ -196,6 +199,7 @@ zones:
     patterns: src/**
 allow: [schema]
 colour: red
+constructor: red
 rulePackages:
   "@acme/rules": 2
 rules:
@@ -205,9 +209,27 @@ rules:
       '"zones[0].patterns" is not a list: write each entry on its own line, with a hyphen in front of it',
       '"allow" is not a key of the main configuration: move it to the trueup.yaml of the package it is about',
       expect.stringMatching(/^"colour" is not a key of the main configuration: use only zones, boundaries, /),
+      expect.stringMatching(/^"constructor" is not a key of the main configuration: use only zones, boundaries, /),
       expect.stringMatching(/^"rulePackages.@acme\/rules" is not a version in quotes: /),
       expect.stringMatching(/^"rules\[0\].use" is not the path of a rule: /),
     ]);
+  });
+
+  it("names the line of each key that is written twice", () => {
+    const twice = (line: number, column: number): string =>
+      `it is not valid YAML: Map keys must be unique at line ${line}, column ${column}: correct the line it names`;
+
+    expect(problemsIn("zones:\n  - name: core\n    patterns: [a]\n    name: shop\nzones: []\n")).toEqual([
+      twice(5, 1),
+      twice(4, 5),
+    ]);
+    expect(problemsIn("zones: [{ name: core, patterns: [a], name: shop }]\n")).toEqual([twice(1, 38)]);
+  });
+
+  it("reads a file with thousands of keys before the test runs out of time", { timeout: 15_000 }, () => {
+    const names = Array.from({ length: 30_000 }, (_, at) => `  package-${at}: "1.0.0"\n`).join("");
+
+    expect(problemsIn(`zones: []\nrulePackages:\n${names}`)).toEqual(["valid"]);
   });
 
   it("refuses a pattern that YAML reads as something else", () => {

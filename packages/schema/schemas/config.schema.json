@@ -240,7 +240,7 @@
           "use": {
             "description": "A file, counted from this one, as in ./rules/no-raw-sql.ts, or a path in a package.",
             "type": "string",
-            "pattern": "^[^\\s/\\\\#][^\\\\#]*$"
+            "pattern": "^(?:\\.[^\\\\#]*|[^\\s./\\\\#:][^/\\\\#:]*(?:/(?!\\.{1,2}(?:/|$))[^/\\\\#:]+)*)$"
           }
         }
       }

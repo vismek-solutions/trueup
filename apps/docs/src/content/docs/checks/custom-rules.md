@@ -62,6 +62,7 @@ export const pricesInCents = defineRule(
 ```
 
 - **Each rule has a file of its own.** A file that exports two rules is refused, and so is one without any.
+- **The file lies inside your project.** A path that leads out of the folder of your main config is refused, and nothing there runs. A package of a workspace may name a rule in the main folder.
 - **The file needs [a zone](/concepts/zones/).** It is code of your project like any other.
 - **An agent has to ask you before it changes the file.** [The guard protects it](/agents/protection/#the-rulebook-goes-through-you) as it protects the config.
 

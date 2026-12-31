@@ -106,6 +106,7 @@ export const fields = <const Needed extends Shapes, const Extra extends Shapes>(
   elsewhere = {},
 }: Keys<Needed, Extra>): Shape<HeldBy<Needed, Extra>> => {
   const shapes = new Map<string, Shape<unknown>>(Object.entries({ ...needed, ...extra }));
+  const moved = new Map(Object.entries(elsewhere));
   const known = [...shapes.keys()].join(", ");
 
   const refuseMissing = (value: Fields, at: string, refuse: Refuse): void => {
@@ -119,7 +120,7 @@ export const fields = <const Needed extends Shapes, const Extra extends Shapes>(
     for (const [key, held] of Object.entries(value)) {
       const shape = shapes.get(key);
       if (shape !== undefined) shape.refuseIn(held, keyIn(at, key), refuse);
-      else refuse(`"${keyIn(at, key)}" is not a key of ${named}`, elsewhere[key] ?? `use only ${known}`);
+      else refuse(`"${keyIn(at, key)}" is not a key of ${named}`, moved.get(key) ?? `use only ${known}`);
     }
   });
 };
