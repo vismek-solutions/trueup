@@ -122,6 +122,7 @@ export function readershipClaim(roleZones: readonly string[]): Claim {
   return {
     name: "no-file-serves-two-readerships",
     onePerFile: true,
+    writeFirst: "If another file will read both groups, write that file first, then repeat this edit.",
     check: ({ project }) => {
       const byFile = readersByFile(project, roles);
 

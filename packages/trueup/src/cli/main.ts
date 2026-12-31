@@ -51,9 +51,9 @@ const claimFilterIn = (argv: readonly string[]): string | undefined => {
   return named === "" ? undefined : named;
 };
 
-type Reported = Omit<ClaimResult, "guidance"> & { readonly guidance?: string };
+type Reported = Omit<ClaimResult, "guidance" | "writeFirst"> & { readonly guidance?: string };
 
-const reported = ({ guidance, ...rest }: ClaimResult): Reported =>
+const reported = ({ guidance, writeFirst: _onlyForEdits, ...rest }: ClaimResult): Reported =>
   rest.findings.length === 0 ? rest : { ...rest, guidance };
 
 const asJson = (report: Report): string =>

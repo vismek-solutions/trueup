@@ -32,3 +32,15 @@ describe("a refusal over a finding that runs to several lines", () => {
     ]);
   });
 });
+
+describe("a refusal by a claim that names what to write first", () => {
+  it("ends with that line, apart from the guidance", () => {
+    const report = reportOf([
+      { claim: "a-claim", guidance: "g", writeFirst: "write b first", findings: [error("m", "/p/a.ts")] },
+    ]);
+
+    expect(decideOnProposal({ report, path: "/p/a.ts", root: "/p" }).reasons).toEqual([
+      "a-claim  a.ts\n  m\n  ────────\n  g\n\n  write b first",
+    ]);
+  });
+});

@@ -36,6 +36,7 @@ export function runClaims(claims: readonly Claim[], context: CheckContext): Repo
       setting: claim.setting,
       onePerFile: claim.onePerFile,
       aboutChange: claim.aboutChange,
+      writeFirst: claim.writeFirst,
       ...claim.check(context),
     })),
     coverage: coverageOf(context),

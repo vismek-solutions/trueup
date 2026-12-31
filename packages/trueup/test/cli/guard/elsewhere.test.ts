@@ -117,3 +117,39 @@ describe("an edit that causes a finding in another file", () => {
     expect(await writing("src/orders/page.ts", ORDERS_READING)).toBe("");
   });
 });
+
+describe("a file refused for who reads it", () => {
+  const LABELS = 'export const cartLabel = "Basket";\nexport const orderLabel = "Orders";\n';
+  const ORDER = /<order>(.*?)<\/order>/g;
+
+  const ordersNamed = (output: string): readonly (string | undefined)[] =>
+    [...output.matchAll(ORDER)].map(([, order]) => order);
+
+  it("names the file to write first, and passes once that file is there", async () => {
+    await writing("src/orders/page.ts", ORDERS_READING);
+
+    const refused = await writing("src/shared/labels.ts", LABELS);
+    expect(JSON.parse(refused).hookSpecificOutput.permissionDecision).toBe("deny");
+    expect(ordersNamed(refused)).toEqual([
+      "If another file will use it too, write that file first, then repeat this edit.",
+      "If another file will read both groups, write that file first, then repeat this edit.",
+    ]);
+
+    const both =
+      'import { cartLabel, orderLabel } from "../shared/labels.js";\n\nexport const all = [cartLabel, orderLabel];\n';
+    await writing("src/cart/all.ts", both);
+    expect(await writing("src/shared/labels.ts", LABELS)).toBe("");
+  });
+
+  it("is not told to repeat an edit that has landed already", async () => {
+    await writing("src/orders/page.ts", ORDERS_READING);
+
+    const { output } = await guardFor(PROJECT)({
+      hook_event_name: "PostToolUse",
+      tool_name: "mcp__serena__replace_symbol_body",
+      tool_input: { relative_path: "src/shared/labels.ts", body: "" },
+    });
+    expect(output).toContain("no-value-is-declared-away-from-its-only-consumer");
+    expect(ordersNamed(output)).toEqual([]);
+  });
+});

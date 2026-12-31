@@ -15,6 +15,7 @@ export interface Refusal {
   readonly file: string | null;
   readonly findings: readonly RefusedFinding[];
   readonly guidance: string;
+  readonly writeFirst?: string | undefined;
 }
 
 export type ReasonOf = (refusal: Refusal) => string;
@@ -25,10 +26,14 @@ const findingText = ({ file, message }: RefusedFinding): string => {
   return nested([`${file === null ? "" : `${file}  `}${first}`, ...rest.map((line) => `  ${line}`)].join("\n"));
 };
 
-const plainReason: ReasonOf = ({ claim, file, findings, guidance }) =>
-  [file === null ? claim : `${claim}  ${file}`, ...findings.map(findingText), "  ────────", nested(guidance)].join(
-    "\n",
-  );
+const plainReason: ReasonOf = ({ claim, file, findings, guidance, writeFirst }) =>
+  [
+    file === null ? claim : `${claim}  ${file}`,
+    ...findings.map(findingText),
+    "  ────────",
+    nested(guidance),
+    ...(writeFirst === undefined ? [] : ["", nested(writeFirst)]),
+  ].join("\n");
 
 export interface DecideInput {
   readonly report: Report;
@@ -84,6 +89,7 @@ export function decideOnProposal({
           message: hit.message,
         })),
         guidance: claim.guidance,
+        writeFirst: claim.writeFirst,
       }),
     ];
   });

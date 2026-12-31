@@ -170,6 +170,7 @@ export function colocationClaim(roleZones: readonly string[], rules: PlacementRu
 
   return {
     name: "no-value-is-declared-away-from-its-only-consumer",
+    writeFirst: "If another file will use it too, write that file first, then repeat this edit.",
     check: ({ project }) => {
       const unitOf: UnitOf = (declaredIn, reader) =>
         shared.has(project.zoneOf(declaredIn) ?? "") ? partOf(reader) : (project.zoneOf(reader) ?? "");
