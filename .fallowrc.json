@@ -3,14 +3,10 @@
   "entry": [
     "packages/trueup/src/index.ts",
     "packages/trueup/bin/trueup.js",
-    "packages/trueup/trueup.config.ts",
     "packages/intents/src/index.ts",
     "packages/intents/src/reporter.ts",
     "packages/intents/src/adapters/vitest-worker.ts",
-    "packages/intents/trueup.config.ts",
     "packages/schema/src/index.ts",
-    "packages/schema/trueup.config.ts",
-    "trueup.config.ts",
     "apps/docs/src/styles/custom.css"
   ],
   "duplicates": {

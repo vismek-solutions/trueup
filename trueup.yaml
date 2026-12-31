@@ -1,0 +1,179 @@
+format: 1
+members:
+  - packages/*
+zones:
+  - name: docs
+    patterns:
+      - apps/docs/**
+  - name: scripts
+    patterns:
+      - scripts/**
+    role: wiring
+  - name: tooling
+    patterns:
+      - vitest.config.ts
+    role: wiring
+boundaries:
+  - from: docs
+    allow: []
+  - from: scripts
+    allow: []
+externals:
+  - astro:*
+ignoreDirectories:
+  - .git
+  - node_modules
+  - dist
+  - build
+  - out
+  - coverage
+  - .next
+  - .turbo
+  - .trueup-cache
+  - fixtures
+  - .astro
+  - .stryker-tmp
+  - .brainstorm
+  - examples
+command: node ./packages/trueup/bin/trueup.js
+maxFilesPerDirectory: 12
+duplication: 60
+deferAtWrite:
+  - no-declaration-is-written-twice
+readerships: true
+colocation: true
+testInternals: true
+protect:
+  - CLAUDE.md
+  - .claude/settings.json
+text:
+  files:
+    - "**/*.md"
+    - "*.md"
+    - "**/*.mdx"
+  strings:
+    - packages/trueup/src/claims/**
+    - packages/trueup/src/text/**
+    - packages/trueup/src/guard/**
+    - packages/trueup/src/ratchet/**
+    - packages/intents/src/**
+    - packages/schema/src/**
+  marks:
+    - —
+    - –
+    - --
+    - ·
+  words:
+    - word: leverage
+      instead: use
+    - word: utilize
+      instead: use
+    - word: facilitate
+      instead: help
+    - word: occludes
+      instead: hides
+    - word: robust
+      instead: solid
+    - word: seamless
+      instead: smooth
+    - word: seamlessly
+      instead: smoothly
+    - word: powerful
+      instead: a plain description of what it does
+    - word: comprehensive
+      instead: complete
+    - word: crucial
+      instead: important
+    - word: vital
+      instead: important
+    - word: simply
+      instead: nothing, and delete the word
+    - word: easily
+      instead: nothing, and delete the word
+    - word: effortlessly
+      instead: nothing, and delete the word
+    - word: myriad
+      instead: many
+    - word: plethora
+      instead: many
+    - word: streamline
+      instead: simplify
+    - word: unlock
+      instead: a plain verb
+    - word: elevate
+      instead: a plain verb
+    - word: delve
+      instead: look at
+    - word: landscape
+      instead: a plain noun
+    - word: realm
+      instead: a plain noun
+    - word: tapestry
+      instead: a plain noun
+  maxSentenceWords: 30
+  maxParagraphSentences: 5
+  maxInlineCodeWords: 4
+  maxSectionWordsWithoutExample: 200
+  links: true
+  comments: true
+runners:
+  - use: biome
+    command:
+      - node_modules/.bin/biome
+      - lint
+    paths:
+      - packages/trueup/src
+      - packages/trueup/test
+      - packages/trueup/bin
+      - packages/intents/src
+      - packages/intents/test
+      - packages/schema/src
+      - packages/schema/test
+      - scripts
+    write: true
+  - use: fallow
+    command:
+      - node_modules/.bin/fallow
+    categories:
+      - unused_files
+      - unused_exports
+      - unused_types
+      - unused_enum_members
+      - unused_class_members
+      - unused_dependencies
+      - unused_dev_dependencies
+      - unused_optional_dependencies
+      - unlisted_dependencies
+      - type_only_dependencies
+      - test_only_dependencies
+      - dev_dependencies_in_production
+      - unused_dependency_overrides
+      - misconfigured_dependency_overrides
+      - unused_catalog_entries
+      - empty_catalog_groups
+      - unresolved_catalog_references
+      - private_type_leaks
+      - duplicate_exports
+      - circular_dependencies
+      - re_export_cycles
+      - route_collisions
+      - dynamic_segment_name_conflicts
+      - invalid_client_exports
+      - misplaced_directives
+      - mixed_client_server_barrels
+      - policy_violations
+      - stale_suppressions
+    duplication: {}
+  - use: oxlint
+    command:
+      - node_modules/.bin/oxlint
+    paths:
+      - packages/trueup/src
+      - packages/trueup/test
+      - packages/trueup/bin
+      - packages/intents/src
+      - packages/intents/test
+      - packages/schema/src
+      - packages/schema/test
+      - scripts
+    write: true

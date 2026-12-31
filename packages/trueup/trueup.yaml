@@ -1,0 +1,151 @@
+format: 1
+allow:
+  - schema
+zones:
+  - name: spec
+    patterns:
+      - test/**/*.unit.test.ts
+    role: tests
+  - name: flow
+    patterns:
+      - test/**
+    role: tests
+  - name: ports
+    patterns:
+      - src/ports/**
+  - name: paths
+    patterns:
+      - src/paths/**
+  - name: text
+    patterns:
+      - src/text/**
+  - name: graph
+    patterns:
+      - src/graph/**
+  - name: zones
+    patterns:
+      - src/zones/**
+  - name: lexicon
+    patterns:
+      - src/lexicon/**
+  - name: project
+    patterns:
+      - src/project/**
+  - name: report
+    patterns:
+      - src/report/**
+  - name: ratchet
+    patterns:
+      - src/ratchet/**
+  - name: guard
+    patterns:
+      - src/guard/**
+  - name: claims
+    patterns:
+      - src/claims/**
+  - name: config
+    patterns:
+      - src/config/**
+  - name: cli
+    patterns:
+      - src/cli/**
+    role: wiring
+  - name: adapters
+    patterns:
+      - src/adapters/**
+  - name: api
+    patterns:
+      - src/index.ts
+    role: api
+  - name: bin
+    patterns:
+      - bin/**
+    role: wiring
+  - name: compose
+    patterns:
+      - src/compose/**
+      - src/main.ts
+    role: wiring
+  - name: tooling
+    patterns:
+      - vitest.config.ts
+    role: wiring
+boundaries:
+  - from: ports
+    allow: []
+  - from: paths
+    allow: []
+  - from: text
+    allow:
+      - ports
+      - paths
+      - project
+      - report
+      - claims
+  - from: graph
+    allow:
+      - ports
+      - paths
+  - from: zones
+    allow:
+      - ports
+      - paths
+  - from: lexicon
+    allow:
+      - ports
+      - paths
+  - from: adapters
+    allow:
+      - ports
+      - paths
+  - from: project
+    allow:
+      - ports
+      - paths
+      - graph
+      - zones
+      - lexicon
+      - report
+  - from: report
+    allow:
+      - ports
+      - paths
+      - graph
+      - zones
+  - from: ratchet
+    allow:
+      - ports
+      - paths
+      - report
+  - from: guard
+    allow:
+      - ports
+      - paths
+      - report
+  - from: claims
+    allow:
+      - ports
+      - paths
+      - graph
+      - zones
+      - lexicon
+      - project
+      - report
+  - from: config
+    allow:
+      - ports
+      - paths
+      - claims
+      - zones
+      - project
+      - text
+  - from: cli
+    allow:
+      - ports
+      - paths
+      - config
+      - report
+      - ratchet
+      - guard
+      - adapters
+      - compose
