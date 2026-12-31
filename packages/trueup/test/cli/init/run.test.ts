@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXIT_BAD_USAGE } from "../../../src/cli/command.ts";
-import { CONFIG, configAt, initIn, staged } from "../../support/init.ts";
+import { CONFIG, configAt, initIn, memberIn, rootIn, staged } from "../../support/init.ts";
+import { claimIn, reportForConfig } from "../../support/report.ts";
 
 describe("what it says when it is done", () => {
   it("says exactly this for a single package, so a dropped line is a failure", () => {
@@ -10,10 +11,10 @@ describe("what it says when it is done", () => {
 
     expect(initIn(directory).said).toBe(
       [
-        "wrote trueup.config.ts",
+        "wrote trueup.yaml",
         "",
         "zones     spec · api · domain · app",
-        "runners   biomeRunner · eslintRunner, over test · src only",
+        "runners   biome · eslint, over test · src only",
         "",
         "next      add `boundaries` to say which zones may reach which",
         "          turn on `colocation`, `duplication` and `maxFilesPerDirectory` once a first run is clean",
@@ -27,9 +28,9 @@ describe("what it says when it is done", () => {
 
     expect(initIn(directory).said).toBe(
       [
-        "wrote trueup.config.ts",
-        "wrote packages/big/trueup.config.ts",
-        "wrote packages/mid/trueup.config.ts",
+        "wrote trueup.yaml",
+        "wrote packages/big/trueup.yaml",
+        "wrote packages/mid/trueup.yaml",
         "",
         "members   packages/*",
         "runners   none, no linter in package.json",
@@ -49,14 +50,14 @@ describe("what it says when it is done", () => {
 
     expect(initIn(directory).said).toBe(
       [
-        "wrote trueup.config.ts",
-        "wrote apps/web/trueup.config.ts",
-        "wrote packages/empty/trueup.config.ts",
-        "wrote packages/lib/trueup.config.ts",
+        "wrote trueup.yaml",
+        "wrote apps/web/trueup.yaml",
+        "wrote packages/empty/trueup.yaml",
+        "wrote packages/lib/trueup.yaml",
         "kept  packages/ui/trueup.config.ts, already there",
         "",
         "members   packages/* · apps/*",
-        "runners   fallowRunner · oxlintRunner, over packages · apps only",
+        "runners   fallow · oxlint, over packages · apps only",
         "",
         "no zone   e2e · vitest.config.ts",
         "          source no member claims; give it zones in the root config, or it fails as",
@@ -77,10 +78,10 @@ describe("what it says when it is done", () => {
 
     expect(initIn(directory).said).toBe(
       [
-        "wrote trueup.config.ts",
+        "wrote trueup.yaml",
         "",
         "zones     app",
-        "runners   biomeRunner",
+        "runners   biome",
         "",
         "next      add `boundaries` to say which zones may reach which",
         "          turn on `colocation`, `duplication` and `maxFilesPerDirectory` once a first run is clean",
@@ -90,27 +91,37 @@ describe("what it says when it is done", () => {
   });
 });
 
-describe("what it writes, to the character", () => {
-  it("writes this root config for a single package", () => {
+describe("what it writes", () => {
+  it("writes this root config for a single package, to the character", () => {
     const directory = staged("init-solo");
     initIn(directory);
 
     expect(configAt(directory, CONFIG)).toBe(
       [
-        'import { defineConfig, biomeRunner, eslintRunner } from "@vismek-solutions/trueup";',
-        "",
-        "export default defineConfig({",
-        "  zones: [",
-        '    { name: "spec", patterns: ["test/**"], role: "tests" },',
-        '    { name: "api", patterns: ["src/api/**"] },',
-        '    { name: "domain", patterns: ["src/domain/**"] },',
-        '    { name: "app", patterns: ["**"] },',
-        "  ],",
-        "  runners: [",
-        '    biomeRunner({ paths: ["test", "src"] }),',
-        '    eslintRunner({ patterns: ["test", "src"] }),',
-        "  ],",
-        "});",
+        "format: 1",
+        "zones:",
+        "  - name: spec",
+        "    patterns:",
+        "      - test/**",
+        "    role: tests",
+        "  - name: api",
+        "    patterns:",
+        "      - src/api/**",
+        "  - name: domain",
+        "    patterns:",
+        "      - src/domain/**",
+        "  - name: app",
+        "    patterns:",
+        '      - "**"',
+        "runners:",
+        "  - use: biome",
+        "    paths:",
+        "      - test",
+        "      - src",
+        "  - use: eslint",
+        "    patterns:",
+        "      - test",
+        "      - src",
         "",
       ].join("\n"),
     );
@@ -120,120 +131,65 @@ describe("what it writes, to the character", () => {
     const directory = staged("init-flat");
     initIn(directory);
 
-    expect(configAt(directory, CONFIG)).toBe(
-      [
-        'import { defineConfig, biomeRunner } from "@vismek-solutions/trueup";',
-        "",
-        "export default defineConfig({",
-        "  zones: [",
-        '    { name: "app", patterns: ["**"] },',
-        "  ],",
-        "  runners: [",
-        "    biomeRunner(),",
-        "  ],",
-        "});",
-        "",
-      ].join("\n"),
-    );
+    expect(rootIn(directory)).toEqual({ zones: [{ name: "app", patterns: ["**"] }], runners: [{ use: "biome" }] });
   });
 
-  it("grants a package nothing for depending on itself", () => {
+  it("grants a package nothing for depending on itself, nor for an empty manifest", () => {
     const directory = staged("init-crowded");
     initIn(directory);
 
-    expect(configAt(directory, "packages", "big", CONFIG)).not.toContain("allow:");
-  });
-
-  it("grants a package with an empty manifest nothing, rather than reading through it", () => {
-    const directory = staged("init-crowded");
-    initIn(directory);
-
-    expect(configAt(directory, "packages", "mid", CONFIG)).not.toContain("allow:");
+    for (const member of ["packages/big", "packages/mid"]) {
+      expect(memberIn(directory, member)).not.toHaveProperty("allow");
+    }
   });
 
   it("writes this root config for a workspace", () => {
     const directory = staged("init-workspace");
     initIn(directory);
 
-    expect(configAt(directory, CONFIG)).toBe(
-      [
-        'import { defineConfig, fallowRunner, oxlintRunner } from "@vismek-solutions/trueup";',
-        "",
-        "export default defineConfig({",
-        '  members: ["packages/*", "apps/*"],',
-        "  runners: [",
-        "    fallowRunner(),",
-        '    oxlintRunner({ paths: ["packages", "apps"] }),',
-        "  ],",
-        "});",
-        "",
-      ].join("\n"),
-    );
+    expect(rootIn(directory)).toEqual({
+      members: ["packages/*", "apps/*"],
+      runners: [{ use: "fallow" }, { use: "oxlint", paths: ["packages", "apps"] }],
+    });
   });
 
-  it("writes this member config, grant and all", () => {
+  it("writes this member config, grant and all, with a zone for what the source folders missed", () => {
     const directory = staged("init-workspace");
     initIn(directory);
 
-    expect(configAt(directory, "apps", "web", CONFIG)).toBe(
-      [
-        'import { defineMember } from "@vismek-solutions/trueup";',
-        "",
-        "export default defineMember({",
-        '  allow: ["lib", "ui"],',
-        "  zones: [",
-        '    { name: "pages", patterns: ["src/pages/**"] },',
-        '    { name: "evals", patterns: ["evals/**"] },',
-        '    { name: "app", patterns: ["**"] },',
-        "  ],",
-        "});",
-        "",
-      ].join("\n"),
-    );
+    expect(memberIn(directory, "apps/web")).toEqual({
+      allow: ["lib", "ui"],
+      zones: [
+        { name: "pages", patterns: ["src/pages/**"] },
+        { name: "evals", patterns: ["evals/**"] },
+        { name: "app", patterns: ["**"] },
+      ],
+    });
   });
 
   it("writes the door first, so it wins first-match over the zones behind it", () => {
     const directory = staged("init-workspace");
     initIn(directory);
 
-    expect(configAt(directory, "packages", "lib", CONFIG)).toBe(
-      [
-        'import { defineMember } from "@vismek-solutions/trueup";',
-        "",
-        "export default defineMember({",
-        "  zones: [",
-        '    { name: "api", patterns: ["src/index.ts", "src/vet/index.ts"], role: "api" },',
-        '    { name: "domain", patterns: ["src/domain/**"] },',
-        '    { name: "vet", patterns: ["src/vet/**"] },',
-        "  ],",
-        "});",
-        "",
-      ].join("\n"),
-    );
+    expect(memberIn(directory, "packages/lib")).toEqual({
+      zones: [
+        { name: "api", patterns: ["src/index.ts", "src/vet/index.ts"], role: "api" },
+        { name: "domain", patterns: ["src/domain/**"] },
+        { name: "vet", patterns: ["src/vet/**"] },
+      ],
+    });
   });
 });
 
 describe("starting a single package", () => {
-  it("wires no linter the package.json does not already have", () => {
+  it("writes a config whose zones hold every file and whose patterns each match one", async () => {
     const directory = staged("init-solo");
     initIn(directory);
+    const report = await reportForConfig(join(directory, CONFIG));
 
-    expect(configAt(directory, CONFIG)).not.toContain("oxlintRunner");
-  });
-
-  it("writes no pattern that matches nothing, which its own claims would reject", () => {
-    const directory = staged("init-solo");
-    initIn(directory);
-
-    expect(configAt(directory, CONFIG)).not.toContain("*.spec.*");
-  });
-
-  it("sweeps whatever the source folders missed, rather than only src", () => {
-    const directory = staged("init-workspace");
-    initIn(directory);
-
-    expect(configAt(directory, "apps", "web", CONFIG)).toContain('{ name: "evals", patterns: ["evals/**"] }');
-    expect(configAt(directory, "apps", "web", CONFIG)).toContain('{ name: "app", patterns: ["**"] }');
+    for (const claim of ["every-file-belongs-to-a-zone", "every-zone-pattern-matches-a-file"]) {
+      expect(claimIn(report, claim)?.findings, claim).toEqual([]);
+    }
   });
 
   it("refuses to overwrite a config that is already there", () => {

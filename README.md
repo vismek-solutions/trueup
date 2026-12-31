@@ -44,26 +44,31 @@ npx trueup init
 
 That draft gives you zones, which are names for groups of files. It leaves out which zones may reach which, because no folder layout can say that. That part is yours:
 
-```ts
-// trueup.config.ts
-import { defineConfig } from "@vismek-solutions/trueup";
-
-export default defineConfig({
-  zones: [
-    { name: "spec", patterns: ["**/*.test.ts"] },
-    { name: "components", patterns: ["src/components/**"] },
-    { name: "hooks", patterns: ["src/hooks/**"] },
-    { name: "api", patterns: ["src/api/**"] },
-    { name: "domain", patterns: ["src/domain/**"] },
-    { name: "app", patterns: ["src/**"] },
-    { name: "server", patterns: ["server/**"] },
-  ],
-  boundaries: [
-    { from: "components", allow: ["hooks", "api"] },
-    { from: "hooks", allow: ["api"] },
-    { from: "api", allow: [] },
-  ],
-});
+```yaml
+# trueup.yaml
+format: 1
+zones:
+  - name: spec
+    patterns: ["**/*.test.ts"]
+  - name: components
+    patterns: [src/components/**]
+  - name: hooks
+    patterns: [src/hooks/**]
+  - name: api
+    patterns: [src/api/**]
+  - name: domain
+    patterns: [src/domain/**]
+  - name: app
+    patterns: [src/**]
+  - name: server
+    patterns: [server/**]
+boundaries:
+  - from: components
+    allow: [hooks, api]
+  - from: hooks
+    allow: [api]
+  - from: api
+    allow: []
 ```
 
 Then run it:

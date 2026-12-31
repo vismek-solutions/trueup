@@ -1,5 +1,3 @@
-import { defineMember } from "../../../../../src/config/model.ts";
-
-export default defineMember({
+export default {
   zones: [{ name: "kept", patterns: ["src/**"] }],
-});
+};

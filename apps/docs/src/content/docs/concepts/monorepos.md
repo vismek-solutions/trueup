@@ -8,11 +8,10 @@ claims:
 
 In a monorepo the root config only names your packages. Each package then names its own [zones](/concepts/zones/) and what it may reach, in a file beside its own code.
 
-```ts
-// trueup.config.ts
-export default defineConfig({
-  members: ["packages/*", "apps/*"],
-});
+```yaml
+# trueup.yaml
+format: 1
+members: [packages/*, apps/*]
 ```
 
 A package named there is a member. The file with its rules is its rulebook, and the config at the root is a rulebook too.
@@ -28,13 +27,13 @@ npx trueup init
 It reads pnpm-workspace.yaml, or the workspaces field in package.json. Then it writes the root config and a rulebook for every package it finds. All of it is a draft, and yours to change.
 
 ```
-wrote trueup.config.ts
-wrote apps/web/trueup.config.ts
-wrote packages/lib/trueup.config.ts
-wrote packages/ui/trueup.config.ts
+wrote trueup.yaml
+wrote apps/web/trueup.yaml
+wrote packages/lib/trueup.yaml
+wrote packages/ui/trueup.yaml
 
 members   packages/* · apps/*
-runners   oxlintRunner, over packages · apps only
+runners   oxlint, over packages · apps only
 
 no zone   e2e
           source no member claims; give it zones in the root config, or it fails as
@@ -47,33 +46,42 @@ Act on the block headed no zone first. Init cannot know what the e2e directory i
 
 Each member rulebook comes out with its zones and its allow list. The patterns count from the package's own folder.
 
-```ts
-// apps/web/trueup.config.ts
-import { defineMember } from "@vismek-solutions/trueup";
-
-export default defineMember({
-  allow: ["lib"],
-  zones: [
-    { name: "pages", patterns: ["src/pages/**"] },
-    { name: "evals", patterns: ["evals/**"] },
-    { name: "app", patterns: ["**"] },
-  ],
-});
+```yaml
+# apps/web/trueup.yaml
+format: 1
+allow:
+  - lib
+zones:
+  - name: pages
+    patterns:
+      - src/pages/**
+  - name: evals
+    patterns:
+      - evals/**
+  - name: app
+    patterns:
+      - "**"
 ```
 
 The allow list starts out as the workspace dependencies the package already declares. After that it is yours to keep, and [a check](#a-grant-with-no-dependency) reports an entry that package.json no longer backs.
 
 A package whose package.json names its [barrel](/concepts/boundaries/) in exports gets that file as an api zone. That zone is the package's door, so a grant opens it rather than the whole package.
 
-```ts
-// packages/lib/trueup.config.ts
-export default defineMember({
-  zones: [
-    { name: "api", patterns: ["src/index.ts", "src/vet/index.ts"], role: "api" },
-    { name: "domain", patterns: ["src/domain/**"] },
-    { name: "vet", patterns: ["src/vet/**"] },
-  ],
-});
+```yaml
+# packages/lib/trueup.yaml
+format: 1
+zones:
+  - name: api
+    patterns:
+      - src/index.ts
+      - src/vet/index.ts
+    role: api
+  - name: domain
+    patterns:
+      - src/domain/**
+  - name: vet
+    patterns:
+      - src/vet/**
 ```
 
 This works only when exports names a source file. When it names build output, such as a file in dist, init writes no api zone and does not say so. Write that zone yourself.
@@ -84,12 +92,13 @@ A package with no api zone has no door, so a grant opens all of it. Adding the f
 
 Nothing, until it says so. A member reaching another member it did not name is an error.
 
-```ts
-// apps/web/trueup.config.ts
-export default defineMember({
-  allow: ["lib"],
-  zones: [{ name: "pages", patterns: ["src/**"] }],
-});
+```yaml
+# apps/web/trueup.yaml
+format: 1
+allow: [lib]
+zones:
+  - name: pages
+    patterns: [src/**]
 ```
 
 Naming lib there opens lib's api zones and nothing else. If lib had no api zone, all of lib would be open. So one of the two imports in this file gets past the check, and one does not.
@@ -125,30 +134,9 @@ A rulebook in a folder that members does not name holds nothing. The run reports
 
 ## When the workspace needs more
 
-### The files as YAML
+### The files in TypeScript
 
-Each of these files can also be [a trueup.yaml](/reference/config/#the-config-as-yaml). The one at the root names the packages:
-
-```yaml
-# trueup.yaml
-format: 1
-members: [packages/*, apps/*]
-```
-
-A package's own file takes the keys of a member:
-
-```yaml
-# packages/lib/trueup.yaml
-format: 1
-zones:
-  - name: api
-    patterns: [src/index.ts]
-    role: api
-  - name: domain
-    patterns: [src/domain/**]
-```
-
-The files do not have to match. A root in YAML can have a package whose rulebook is TypeScript, and the other way round.
+Each of these files can also be a trueup.config.ts, both [at the root](/reference/config/#the-config-as-typescript) and [in a package](/reference/config/#members). The two forms can mix. A root in YAML can have a package whose rulebook is TypeScript, and the other way round.
 
 ### A package whose exports name build output
 
@@ -175,11 +163,12 @@ This entry leads the name to the source, and the import is judged like any other
 
 Under members, a pattern reaches only as many folders down as it has parts. When your workspace file uses two stars, init therefore writes the packages one by one:
 
-```ts
-// trueup.config.ts
-export default defineConfig({
-  members: ["packages/lib", "packages/web/app"],
-});
+```yaml
+# trueup.yaml
+format: 1
+members:
+  - packages/lib
+  - packages/web/app
 ```
 
 A package you add later needs an entry of its own in that list.
@@ -190,15 +179,14 @@ One package may also lie inside another. Name both of them, and each file belong
 
 A member is named after its own folder. So packages/admin/app and packages/web/app would both be called app, and a rule naming app could mean either one. The root config tells them apart, and init writes such names for you:
 
-```ts
-// trueup.config.ts
-export default defineConfig({
-  members: ["packages/*/app"],
-  memberNames: {
-    "packages/admin/app": "admin-app",
-    "packages/web/app": "web-app",
-  },
-});
+```yaml
+# trueup.yaml
+format: 1
+members:
+  - packages/*/app
+memberNames:
+  packages/admin/app: admin-app
+  packages/web/app: web-app
 ```
 
 From then on you write the new name wherever you would write the folder name. That means the allow list of another package, and every rule in the root config. Reports use it too.
@@ -207,40 +195,47 @@ From then on you write the new name wherever you would write the folder name. Th
 
 An exclamation mark in front of a pattern leaves the folders it names out of the members. The package then needs no rulebook. Its code is still part of your project, so give it one zone in the root config:
 
-```ts
-// trueup.config.ts
-export default defineConfig({
-  members: ["packages/*", "!packages/old"],
-  zones: [{ name: "old", patterns: ["packages/old/**"] }],
-});
+```yaml
+# trueup.yaml
+format: 1
+members: [packages/*, "!packages/old"]
+zones:
+  - name: old
+    patterns: [packages/old/**]
 ```
 
-Use the mark this way only under members. A zone reads it differently, and has [its own way to leave files out](/concepts/zones/#leaving-files-out-of-a-zone).
+Keep the quotes, because an exclamation mark means something else in YAML. Use the mark this way only under members. A zone reads it differently, and has [its own way to leave files out](/concepts/zones/#leaving-files-out-of-a-zone).
 
 ### Boundaries inside one package
 
 A package can also keep its own zones apart:
 
-```ts
-// packages/lib/trueup.config.ts
-export default defineMember({
-  zones: [
-    { name: "api", patterns: ["src/index.ts"], role: "api" },
-    { name: "domain", patterns: ["src/domain/**"] },
-    { name: "engine", patterns: ["src/engine/**"] },
-  ],
-  boundaries: [{ from: "domain", allow: [] }],
-});
+```yaml
+# packages/lib/trueup.yaml
+format: 1
+zones:
+  - name: api
+    patterns: [src/index.ts]
+    role: api
+  - name: domain
+    patterns: [src/domain/**]
+  - name: engine
+    patterns: [src/engine/**]
+boundaries:
+  - from: domain
+    allow: []
 ```
 
-Such a boundary judges only imports that stay inside the package. The [allow list of the member](#what-a-member-may-reach) decides about other packages.
+Such a boundary can name only the package's own zones, and it judges only imports that stay inside the package. To open another package, use the [allow list of the member](#what-a-member-may-reach).
 
 ### Forbidding a package something from the root
 
 A member can grant itself anything, so a member's own word is not a rule. The root writes the prohibitions no member may lift:
 
-```ts
-boundaries: [{ from: "web", allow: [] }]
+```yaml
+boundaries:
+  - from: web
+    allow: []
 ```
 
 Now the import that web granted itself is refused as well:
@@ -274,12 +269,13 @@ One entry in exports that names build output or uses a wildcard switches off the
 
 You can also let trueup derive the door, so there is one list and nothing left to drift:
 
-```ts
-// packages/shared/trueup.config.ts
-export default defineMember({
-  doorsFromExports: true,
-  zones: [{ name: "inside", patterns: ["src/**"] }],
-});
+```yaml
+# packages/shared/trueup.yaml
+format: 1
+doorsFromExports: true
+zones:
+  - name: inside
+    patterns: [src/**]
 ```
 
 This only works where exports points at source, not at build output. The derived zone is called api, so give your own zones other names.
@@ -290,7 +286,7 @@ Delete the last import of a package, and the dependency usually goes with it. Th
 
 ```
 every-grant-has-a-dependency                1 error
-    packages/web/trueup.config.ts  allows ui, but package.json does not depend on @grants/ui
+    packages/web/trueup.yaml  allows ui, but package.json does not depend on @grants/ui
 ```
 
 A package that depends on no other package of the workspace is never reported. So when you remove its last such dependency, empty its allow list yourself.
@@ -301,16 +297,18 @@ The other direction, an import of a package that is not a dependency, is a findi
 
 A member also takes [seams](/checks/seams/), [isolate](/checks/isolation/), [rules](/checks/custom-rules/) and [maxFilesPerDirectory](/checks/placement/#directory-size). Each of them then holds for this package alone.
 
-```ts
-// apps/web/trueup.config.ts
-export default defineMember({
-  maxFilesPerDirectory: 30,
-  zones: [
-    { name: "model", patterns: ["src/model/**"] },
-    { name: "view", patterns: ["src/view/**"] },
-  ],
-  seams: [{ generic: "view", domain: ["model"] }],
-});
+```yaml
+# apps/web/trueup.yaml
+format: 1
+maxFilesPerDirectory: 30
+zones:
+  - name: model
+    patterns: [src/model/**]
+  - name: view
+    patterns: [src/view/**]
+seams:
+  - generic: view
+    domain: [model]
 ```
 
 In a package's own rulebook, zones go by their short names. Write view and not web/view, which matches nothing there. A rule that spans packages belongs in the root config, where the same zone is called web/view.

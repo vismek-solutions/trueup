@@ -1,42 +1,25 @@
-import type { ZoneLine } from "./zones.ts";
+import { CONFIG_FORMAT, type WrittenMember, type WrittenRoot } from "@vismek-solutions/trueup-schema";
+
+export type Zones = WrittenMember["zones"];
+export type Runner = NonNullable<WrittenRoot["runners"]>[number];
 
 interface RunnerRecipe {
   readonly dependency: string;
-  readonly call: string;
-  readonly scope?: "paths" | "patterns";
+  readonly over: (scoped: readonly string[]) => Runner;
 }
 
 const RUNNERS: readonly RunnerRecipe[] = [
-  { dependency: "@biomejs/biome", call: "biomeRunner", scope: "paths" },
-  { dependency: "eslint", call: "eslintRunner", scope: "patterns" },
-  { dependency: "fallow", call: "fallowRunner" },
-  { dependency: "oxlint", call: "oxlintRunner", scope: "paths" },
+  { dependency: "@biomejs/biome", over: (paths) => ({ use: "biome", ...filled({ paths }) }) },
+  { dependency: "eslint", over: (patterns) => ({ use: "eslint", ...filled({ patterns }) }) },
+  { dependency: "fallow", over: () => ({ use: "fallow" }) },
+  { dependency: "oxlint", over: (paths) => ({ use: "oxlint", ...filled({ paths }) }) },
 ];
 
-const callOf = ({ call, scope }: RunnerRecipe, scoped: readonly string[]): string =>
-  scope === undefined || scoped.length === 0 ? `${call}()` : `${call}({ ${scope}: [${list(scoped)}] })`;
+const filled = <Lists extends Readonly<Record<string, readonly unknown[]>>>(lists: Lists): Partial<Lists> =>
+  Object.fromEntries(Object.entries(lists).filter(([, entries]) => entries.length > 0)) as Partial<Lists>;
 
-export const runnersFor = (dependencies: readonly string[], scoped: readonly string[]): readonly string[] =>
-  RUNNERS.filter((recipe) => dependencies.includes(recipe.dependency)).map((recipe) =>
-    callOf(recipe, scoped),
-  );
-
-export const runnerName = (call: string): string => call.slice(0, call.indexOf("("));
-
-const block = (key: string, entries: readonly string[]): readonly string[] =>
-  entries.length === 0 ? [] : [`  ${key}: [`, ...entries.map((entry) => `    ${entry},`), "  ],"];
-
-const list = (values: readonly string[]): string => values.map((value) => `"${value}"`).join(", ");
-
-const file = (imported: readonly string[], body: readonly string[], define: string): string =>
-  [
-    `import { ${imported.join(", ")} } from "@vismek-solutions/trueup";`,
-    "",
-    `export default ${define}({`,
-    ...body,
-    "});",
-    "",
-  ].join("\n");
+export const runnersFor = (dependencies: readonly string[], scoped: readonly string[]): readonly Runner[] =>
+  RUNNERS.filter(({ dependency }) => dependencies.includes(dependency)).map(({ over }) => over(scoped));
 
 export interface Renamed {
   readonly folder: string;
@@ -46,39 +29,21 @@ export interface Renamed {
 export interface RootInput {
   readonly members: readonly string[];
   readonly renamed: readonly Renamed[];
-  readonly zones: readonly ZoneLine[];
-  readonly runners: readonly string[];
+  readonly zones: Zones;
+  readonly runners: readonly Runner[];
 }
 
-const memberNames = (renamed: readonly Renamed[]): readonly string[] =>
+const namesOf = (renamed: readonly Renamed[]): Pick<WrittenRoot, "memberNames"> =>
   renamed.length === 0
-    ? []
-    : ["  memberNames: {", ...renamed.map(({ folder, name }) => `    "${folder}": "${name}",`), "  },"];
+    ? {}
+    : { memberNames: Object.fromEntries(renamed.map(({ folder, name }) => [folder, name])) };
 
 export const renderRoot = ({ members, renamed, zones, runners }: RootInput): string =>
-  file(
-    ["defineConfig", ...runners.map(runnerName)],
-    [
-      ...(members.length === 0 ? [] : [`  members: [${list(members)}],`]),
-      ...memberNames(renamed),
-      ...block(
-        "zones",
-        zones.map((zone) => zone.declaration),
-      ),
-      ...block("runners", runners),
-    ],
-    "defineConfig",
-  );
+  CONFIG_FORMAT.textOf({
+    ...filled({ members }),
+    ...namesOf(renamed),
+    ...filled({ zones, runners }),
+  } satisfies WrittenRoot);
 
-export const renderMember = (zones: readonly ZoneLine[], allow: readonly string[]): string =>
-  file(
-    ["defineMember"],
-    [
-      ...(allow.length === 0 ? [] : [`  allow: [${list(allow)}],`]),
-      ...block(
-        "zones",
-        zones.map((zone) => zone.declaration),
-      ),
-    ],
-    "defineMember",
-  );
+export const renderMember = (zones: Zones, allow: readonly string[]): string =>
+  CONFIG_FORMAT.textOf({ ...filled({ allow }), zones } satisfies WrittenMember);

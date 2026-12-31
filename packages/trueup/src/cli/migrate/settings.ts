@@ -55,12 +55,11 @@ const ruleInto =
     if (alone !== undefined) return { use: alone.use };
 
     const shared = exporting.at(-1);
-    return refuse(
-      at,
+    const remedy =
       shared === undefined
         ? `is the rule ${rule.name}, which no imported file exports. Move it to a file of its own, export it there and import it.`
-        : `is the rule ${rule.name} from ${shared.use}, which exports ${shared.rules.length} rules. Give each rule a file of its own.`,
-    );
+        : `is the rule ${rule.name} from ${shared.use}, which exports ${shared.rules.length} rules. Give each rule a file of its own.`;
+    return refuse(at, `${remedy} The new file needs a zone, and your tsconfig.json has to include it.`);
   };
 
 const runnerInto =

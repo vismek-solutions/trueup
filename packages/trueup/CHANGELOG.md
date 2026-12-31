@@ -4,6 +4,8 @@
 
 ### Changed
 
+- `trueup init` writes a `trueup.yaml`, in the main folder and in each package of a workspace. Before, it wrote a `trueup.config.ts`. A config you already have stays as it is and keeps working, and a new package may use YAML beside a main config in TypeScript.
+- A linter path in a `trueup.yaml` can no longer start with a hyphen, because the linter reads it as an option. The run stops and asks you to write `./-old` instead. A config in TypeScript works as before.
 - The guard asks you before an agent changes a file that one of your own rules imports by its path, directly or through another file. The same holds for the files that a `trueup.config.ts` imports, so a rule in a file of its own is held there too. Before, an agent could empty a rule in such a file and nobody was asked. In a permission mode that asks nothing, the edit is refused. To open a file, name it under `except` in the `protect` setting.
 - A `trueup.yaml` can no longer name a rule file outside your project. The run stops and names the path, and nothing there runs. Before, a path such as `../rule.js` could run any file on the machine. A rule from an installed package works as before, and a package of a monorepo may still name a rule in the main folder.
 - The config of a package can no longer give two zones the same name. The run stops and names the zone, as it already did for the main config. Before, both counted as one zone. When one of them had the api role, other packages could import the files of both, and the check stayed green. The same holds for a zone called api beside `doorsFromExports`.
@@ -14,6 +16,9 @@
 - A key such as `constructor` in a `trueup.yaml` is refused with advice, like every other unknown key. Before, the advice was a piece of internal code.
 - The reader in `@vismek-solutions/trueup-schema` refuses a config in which two zones have the same name, and says which entry repeats it. Before, it called such a file valid, and trueup then stopped.
 - The guide "Move to trueup.yaml" asks you to install the new version in every checkout. A trueup older than 0.23.0 does not protect the new file.
+- `trueup migrate` speaks of calculated values only when your old config has some, and names their lines. It names a rule file only when no zone holds it. Before, both notes came every time, also when there was nothing to do.
+- When `trueup migrate` asks you to move a rule to a file of its own, it also says that the file needs a zone and a place in your `tsconfig.json`. Before, the check failed on the new file after the switch.
+- When a boundary of a package names a zone of another package, the advice points at `allow` in that package's config. Before, it only asked you to correct the name, and no name could have worked there.
 
 ## 0.23.0
 

@@ -85,6 +85,7 @@ const ACCEPTED: Written = {
   "format 1": { format: 1, ...ROOT },
   "a plain list under protect": { ...ROOT, protect: ["CLAUDE.md"] },
   "a runner without settings": { ...ROOT, runners: [{ use: "biome" }] },
+  "a path with a hyphen further in": { ...ROOT, runners: [{ use: "biome", paths: ["./-old", "my-app"] }] },
 };
 
 const REFUSED: Written = {
@@ -113,6 +114,10 @@ const REFUSED: Written = {
   "a runner in a list": { ...ROOT, runners: [{ use: ["biome"] }] },
   "a runner as a plain name": { ...ROOT, runners: ["biome"] },
   "a setting of another runner": { ...ROOT, runners: [{ use: "fallow", paths: ["src"] }] },
+  "an option among the paths of biome": { ...ROOT, runners: [{ use: "biome", paths: ["src", "--config-path=x"] }] },
+  "an option among the paths of oxlint": { ...ROOT, runners: [{ use: "oxlint", paths: ["--init"] }] },
+  "an option among the patterns of eslint": { ...ROOT, runners: [{ use: "eslint", patterns: ["-o"] }] },
+  "a blank path of a linter": { ...ROOT, runners: [{ use: "biome", paths: [" "] }] },
   "a rule as a plain path": { ...ROOT, rules: ["./rules/no-raw-sql.ts"] },
   "a rule with settings": { ...ROOT, rules: [{ use: "./rules/no-raw-sql.ts", version: "1" }] },
   "a rule from the top of the disk": { ...ROOT, rules: [{ use: "/rules/no-raw-sql.ts" }] },

@@ -117,7 +117,7 @@ To stop such a change from happening at all, use the sandbox of Claude Code. It 
     "enabled": true,
     "allowUnsandboxedCommands": false,
     "filesystem": {
-      "denyWrite": ["./trueup.config.ts", "./packages/*/trueup.config.ts", "./trueup.baseline.json"]
+      "denyWrite": ["./trueup.yaml", "./packages/*/trueup.yaml", "./trueup.baseline.json"]
     }
   }
 }
@@ -125,7 +125,7 @@ To stop such a change from happening at all, use the sandbox of Claude Code. It 
 
 Without the second setting, an agent may ask to run a refused command again outside the sandbox.
 
-- **The list names your files.** If your config is a trueup.yaml, write that name instead. Add your rule files and what they import.
+- **The list names your files.** If your config is a trueup.config.ts, write that name instead. Add your rule files and what they import.
 - **The hook settings need no entry.** The sandbox refused a command's writes to both files by itself when we tried it on macOS.
 - **The star works on macOS only.** On Linux, and on Windows under WSL2, name the rulebook of each package in full.
 - **Moving a whole package still works.** The rulebook travels with its folder, and the sandbox does not object to that. The guard's message afterwards is how you hear about it.

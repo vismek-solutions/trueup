@@ -1,5 +1,5 @@
 import { relative } from "node:path";
-import type { LoadedConfig } from "../../config/load.ts";
+import { type LoadedConfig, resolveInclude } from "../../config/load.ts";
 import { messageOf } from "../../config/specifiers.ts";
 import { isWritten } from "../../config/written/read.ts";
 import { toPosix } from "../../paths/posix.ts";
@@ -74,6 +74,7 @@ export async function runMigrate({ cwd, argv, write }: CommandInput): Promise<nu
     return EXIT_ERRORS;
   }
 
-  tellWritten({ root, drafts, baseline, shown }, write);
+  const analysed = { root, config: loaded.config, roots: resolveInclude(root, loaded.config.include) };
+  tellWritten({ analysed, drafts, baseline, shown }, write);
   return EXIT_CLEAN;
 }

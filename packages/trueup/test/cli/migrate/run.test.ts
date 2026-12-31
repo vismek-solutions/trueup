@@ -92,8 +92,10 @@ describe("trueup migrate", () => {
       ].join("\n"),
     );
     expect(said).toContain(
-      "Each rule file has to lie in a zone:\n  rules/direct.ts\n  rules/second.ts\n  rules/first.ts",
+      "These rule files lie in no zone, which the check reports after the switch. Give each one a zone:\n" +
+        "  rules/direct.ts\n  rules/second.ts\n  rules/first.ts",
     );
+    expect(said).not.toContain("calculate a value");
 
     const report = await reportAfterTheSwitch(project);
     for (const name of ["direct", "first", "second", "installed"]) {
@@ -120,9 +122,11 @@ describe("trueup migrate", () => {
       { "rules/two.ts": `${ruleNamed("one", "one")}${ruleNamed("two", "two")}` },
     );
     const { code, said } = await migrated(project);
+    const place = " The new file needs a zone, and your tsconfig.json has to include it.";
 
     expect(code).toBe(EXIT_ERRORS);
     expect(existsSync(join(project, "trueup.yaml"))).toBe(false);
+    expect(said.split("\n").filter((line) => line.endsWith(place))).toHaveLength(2);
     expect(said.split("\n")).toEqual([
       "nothing was written, because trueup.yaml cannot say the same as this file yet",
       "",
@@ -200,7 +204,6 @@ describe("what trueup migrate leaves to a person", () => {
     const { said } = await migrated(project);
 
     expect(said).toContain("Comments did not move. Copy the ones you need:\n  trueup.config.ts, lines 1, 3\n");
-    expect(said).toContain("A value that an old file calculates, for example from the environment, is now fixed");
     expect(said).toContain(
       [
         "These lines name an old file. Write trueup.yaml there instead:",
@@ -252,8 +255,63 @@ describe("what trueup migrate leaves to a person", () => {
       projectWith(`export default { ${ZONES} };`, { "trueup.baseline.json": baselineOn("src/a.ts", null) }),
     );
 
-    for (const absent of ["Comments", "write: true", "Each rule file", "These lines", "The baseline"]) {
+    for (const absent of ["Comments", "write: true", "These rule files", "These lines", "The baseline"]) {
       expect(said).not.toContain(absent);
     }
+  });
+
+  it("names each line that calculates a value, and none that is written out in a constant or a call", async () => {
+    const linesIn = async (...lines: readonly string[]): Promise<string | undefined> => {
+      const { code, said } = await migrated(projectWith(lines.join("\n"), { "limits.ts": "export const limits = { max: 60 };\n" }));
+      expect(code, said).toBe(EXIT_CLEAN);
+      return /calculate a value.*\n {2}trueup\.config\.ts, (.*)/.exec(said)?.[1];
+    };
+
+    expect(
+      await linesIn(
+        `import { biomeRunner } from "${TRUEUP}";`,
+        "const max = 60;",
+        "const config = {",
+        `  ${ZONES},`,
+        "  duplication: max as number,",
+        "  colocation: !false,",
+        "  readerships: undefined,",
+        '  runners: [biomeRunner({ paths: ["src"] })],',
+        "};",
+        "export default config;",
+      ),
+    ).toBeUndefined();
+
+    expect(
+      await linesIn(
+        'import { limits } from "./limits.ts";',
+        "const strict = process.env.STRICT === undefined;",
+        "let loose = false;",
+        "export default {",
+        `  ${ZONES},`,
+        "  duplication: limits.max,",
+        "  colocation: strict,",
+        "  readerships: loose,",
+        "  testInternals: strict,",
+        '  externals: ["b", "a"].sort(),',
+        "};",
+      ),
+    ).toBe("lines 2, 6, 8, 10");
+  });
+
+  it("is silent about a rule file that has a zone or that the check does not read", async () => {
+    const { code, said } = await migrated(
+      projectWith(
+        [
+          'import { rule as zoned } from "./src/rules/one.ts";',
+          'import { rule as unread } from "./dist/two.js";',
+          `export default { ${ZONES}, rules: [zoned, unread] };`,
+        ].join("\n"),
+        { "src/rules/one.ts": ruleNamed("one"), "dist/two.js": ruleNamed("two") },
+      ),
+    );
+
+    expect(code, said).toBe(EXIT_CLEAN);
+    expect(said).not.toContain("These rule files");
   });
 });

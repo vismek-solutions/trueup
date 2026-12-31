@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fixtureAt } from "../support/fixtures.ts";
+import { guidanceIn, messagesIn } from "../support/report.ts";
 import type { BoundaryRule } from "../../src/claims/boundary.ts";
 import { check } from "../../src/main.ts";
 import type { Finding } from "../../src/report/model.ts";
@@ -155,17 +156,30 @@ describe("two rules for one zone", () => {
 });
 
 describe("rule validation", () => {
-  it("rejects a rule naming a zone that was never declared", async () => {
-    const report = await check({
-      root: ROOT,
-      zones: ZONES,
-      boundaries: [{ from: "components", allow: ["typo"] }],
-    });
+  const PACKAGES = [
+    { name: "web/ui", patterns: ["components/**"] },
+    { name: "prices/api", patterns: ["shared/**"] },
+  ];
 
-    const findings = report.claims.find(
-      (claim) => claim.claim === "every-rule-names-a-declared-zone",
-    )?.findings;
-    expect(findings).toHaveLength(1);
-    expect(findings?.[0]?.message).toContain("typo");
+  const undeclaredIn = async (zones: typeof ZONES, from: string, allow: string) => {
+    const report = await check({ root: ROOT, zones, boundaries: [{ from, allow: [allow] }] });
+    const claim = "every-rule-names-a-declared-zone";
+    return { messages: messagesIn(report, claim), guidance: guidanceIn(report, claim) };
+  };
+
+  it("rejects a rule naming a zone that was never declared", async () => {
+    const { messages, guidance } = await undeclaredIn(ZONES, "components", "typo");
+
+    expect(messages).toEqual([expect.stringContaining("names zone typo, which is not declared")]);
+    expect(guidance).not.toContain("another package");
+  });
+
+  it("points at the allow list of the package when the missing name belongs to another package", async () => {
+    const guidanceFor = async (allow: string) => (await undeclaredIn(PACKAGES, "web/ui", allow)).guidance;
+
+    expect(await guidanceFor("web/prices")).toContain("list it under `allow` at the top of the package's config");
+    expect(await guidanceFor("web/prices/api")).toContain("another package");
+    expect(await guidanceFor("web/price")).not.toContain("another package");
+    expect(await guidanceFor("prices")).not.toContain("another package");
   });
 });

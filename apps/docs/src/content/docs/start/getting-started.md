@@ -20,10 +20,10 @@ npx trueup init
 ```
 
 ```
-wrote trueup.config.ts
+wrote trueup.yaml
 
 zones     spec · api · domain · app
-runners   biomeRunner · eslintRunner, over test · src only
+runners   biome · eslint, over test · src only
 
 next      add `boundaries` to say which zones may reach which
           turn on `colocation`, `duplication` and `maxFilesPerDirectory` once a first run is clean
@@ -38,29 +38,34 @@ The [boundaries](/concepts/boundaries/) are missing from the draft, because no f
 
 The rest of this page uses another project, a small shop without a linter. Its boundaries are already written:
 
-```ts
-// trueup.config.ts
-import { defineConfig } from "@vismek-solutions/trueup";
-
-export default defineConfig({
-  zones: [
-    { name: "spec", patterns: ["**/*.test.ts"] },
-    { name: "components", patterns: ["src/components/**"] },
-    { name: "hooks", patterns: ["src/hooks/**"] },
-    { name: "api", patterns: ["src/api/**"] },
-    { name: "domain", patterns: ["src/domain/**"] },
-    { name: "app", patterns: ["src/**"] },
-    { name: "server", patterns: ["server/**"] },
-  ],
-  boundaries: [
-    { from: "components", allow: ["hooks", "api"] },
-    { from: "hooks", allow: ["api"] },
-    { from: "api", allow: [] },
-  ],
-});
+```yaml
+# trueup.yaml
+format: 1
+zones:
+  - name: spec
+    patterns: ["**/*.test.ts"]
+  - name: components
+    patterns: [src/components/**]
+  - name: hooks
+    patterns: [src/hooks/**]
+  - name: api
+    patterns: [src/api/**]
+  - name: domain
+    patterns: [src/domain/**]
+  - name: app
+    patterns: [src/**]
+  - name: server
+    patterns: [server/**]
+boundaries:
+  - from: components
+    allow: [hooks, api]
+  - from: hooks
+    allow: [api]
+  - from: api
+    allow: []
 ```
 
-If you prefer plain data to code, write the same settings as [a trueup.yaml](/reference/config/#the-config-as-yaml) instead.
+[A trueup.config.ts](/reference/config/) in TypeScript works too.
 
 Then run it.
 
