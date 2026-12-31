@@ -68,7 +68,9 @@ diff before.txt after.txt
 
 No output means that both reports are the same. If a rule reports something else than before, bring the old file back from git, and it counts again.
 
-One difference is expected. A few findings name a config file, such as [a grant with no dependency](/concepts/monorepos/#a-grant-with-no-dependency), and they name the new file now. If you recorded one in [the baseline](/agents/baseline/), it fails as new, and the command listed the old file it is about. Once that is the only difference left, record it again:
+Then install the new version in every other checkout of the project, such as those of your colleagues. A trueup older than 0.23.0 does not know the trueup.yaml. Its guard lets an agent change that file and says nothing.
+
+One difference in the reports is expected. A few findings name a config file, such as [a grant with no dependency](/concepts/monorepos/#a-grant-with-no-dependency), and they name the new file now. If you recorded one in [the baseline](/agents/baseline/), it fails as new, and the command listed the old file it is about. Once that is the only difference left, record it again:
 
 ```sh
 npx trueup --update-baseline

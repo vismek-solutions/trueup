@@ -6,7 +6,7 @@ const severity = oneOf("error", "warning");
 const rulePath = textLike(
   "the path of a rule",
   "write a file of this repository, as in ./rules/no-raw-sql.ts, or a path in a package, as in @acme/rules/no-raw-sql",
-  /^[^\s/\\#][^\\#]*$/,
+  /^(?:\.[^\\#]*|[^\s./\\#:][^/\\#:]*(?:\/(?!\.{1,2}(?:\/|$))[^/\\#:]+)*)$/,
 );
 
 const packageVersion = textLike(

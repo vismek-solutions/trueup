@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- A `trueup.yaml` can no longer name a rule file outside your project. The run stops and names the path, and nothing there runs. Before, a path such as `../rule.js` could run any file on the machine. A rule from an installed package works as before, and a package of a monorepo may still name a rule in the main folder.
+
+### Fixed
+
+- A YAML file with thousands of keys is read in less than a second. Before, 100,000 characters could take 17 seconds, because each key was compared with every earlier one. This holds for a `trueup.yaml` and for an intent file.
+- A key such as `constructor` in a `trueup.yaml` is refused with advice, like every other unknown key. Before, the advice was a piece of internal code.
+- The guide "Move to trueup.yaml" asks you to install the new version in every checkout. A trueup older than 0.23.0 does not protect the new file.
+
 ## 0.23.0
 
 ### Added

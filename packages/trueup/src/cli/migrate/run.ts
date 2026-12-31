@@ -57,8 +57,8 @@ export async function runMigrate({ cwd, argv, write }: CommandInput): Promise<nu
   if (typeof baseline === "number") return baseline;
 
   const drafted = await Promise.all([
-    draftOf(loaded.path, "root"),
-    ...loaded.memberConfigs.map((path) => draftOf(path, "member")),
+    draftOf(loaded.path, "root", root),
+    ...loaded.memberConfigs.map((path) => draftOf(path, "member", root)),
   ]);
   const blocked = drafted.filter((entry) => entry.kind === "blocked");
   if (blocked.length > 0) {

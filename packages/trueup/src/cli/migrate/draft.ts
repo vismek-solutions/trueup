@@ -28,15 +28,20 @@ const PARSE = {
 
 interface Written {
   readonly to: string;
+  readonly root: string;
   readonly text: string;
   readonly settings: PlainConfig;
 }
 
 type Rules = NonNullable<ArchitectureConfig["rules"]>;
 
-const changedRules = async (to: string, written: Parameters<typeof rulesFrom>[1], rules: Rules): Promise<string[]> => {
+const changedRules = async (
+  { to, root }: Written,
+  written: Parameters<typeof rulesFrom>[2],
+  rules: Rules,
+): Promise<string[]> => {
   try {
-    const found = await rulesFrom(to, written);
+    const found = await rulesFrom(to, root, written);
     return rules.flatMap((rule, at) =>
       found[at] === rule ? [] : [`rules[${at}] is another rule in the new file than ${rule.name}.`],
     );
@@ -45,7 +50,8 @@ const changedRules = async (to: string, written: Parameters<typeof rulesFrom>[1]
   }
 };
 
-const differencesIn = async (kind: ConfigKind, { to, text, settings }: Written, rules: Rules): Promise<string[]> => {
+const differencesIn = async (kind: ConfigKind, written: Written, rules: Rules): Promise<string[]> => {
+  const { to, text, settings } = written;
   const parsed = PARSE[kind](to, text);
   if (parsed.kind === "newer") return [`the new file would have the format ${parsed.format}, which is too new.`];
   if (parsed.kind === "invalid") return parsed.problems.map(({ says, fix }) => `${says}. What to do: ${fix}.`);
@@ -54,10 +60,10 @@ const differencesIn = async (kind: ConfigKind, { to, text, settings }: Written, 
   const changed = Object.keys({ ...settings, ...read }).filter((key) => !isDeepStrictEqual(read[key], settings[key]));
   if (changed.length > 0) return changed.map((key) => `${key} reads back from the new file as something else.`);
 
-  return await changedRules(to, parsed.config.rules ?? [], rules);
+  return await changedRules(written, parsed.config.rules ?? [], rules);
 };
 
-export const draftOf = async (from: string, kind: ConfigKind): Promise<Drafted> => {
+export const draftOf = async (from: string, kind: ConfigKind, root: string): Promise<Drafted> => {
   const { default: config } = (await importedFrom(from)) as { default: ArchitectureConfig };
   const { rules = [] } = config;
 
@@ -70,7 +76,7 @@ export const draftOf = async (from: string, kind: ConfigKind): Promise<Drafted> 
 
   const to = join(dirname(from), CONFIG_FORMAT.file);
   const text = CONFIG_FORMAT.textOf(settings);
-  const differences = await differencesIn(kind, { to, text, settings }, rules);
+  const differences = await differencesIn(kind, { to, root, text, settings }, rules);
   if (differences.length > 0) return { kind: "blocked", from, problems: differences };
 
   const uses = ((settings.rules ?? []) as readonly { readonly use: string }[]).map(({ use }) => use);

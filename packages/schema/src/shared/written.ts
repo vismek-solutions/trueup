@@ -1,4 +1,4 @@
-import { parseDocument } from "yaml";
+import { isScalar, LineCounter, parseDocument, visit } from "yaml";
 
 export interface Problem {
   readonly file: string;
@@ -29,21 +29,42 @@ export interface Source {
 
 const QUOTES = "put quotes around a text that starts with a sign such as * or !";
 
+// the library compares each key with every earlier one, which takes seconds for a long text
+const repeatedKeysIn = (document: ReturnType<typeof parseDocument>, lines: LineCounter): readonly string[] => {
+  const repeated: string[] = [];
+  visit(document, {
+    Map: (_, { items }) => {
+      const seen = new Set<unknown>();
+      for (const { key } of items) {
+        if (!isScalar(key)) continue;
+        if (seen.has(key.value)) {
+          const { line, col } = lines.linePos(key.range?.[0] ?? 0);
+          repeated.push(`Map keys must be unique at line ${line}, column ${col}`);
+        }
+        seen.add(key.value);
+      }
+    },
+  });
+  return repeated;
+};
+
 const readFields = ({ text, strict = false }: Source, refuse: Refuse): Fields | undefined => {
-  const document = parseDocument(text);
-  const refuseFor = ({ message }: Error, fix: string): void =>
+  const lineCounter = new LineCounter();
+  const document = parseDocument(text, { uniqueKeys: false, lineCounter });
+  const refuseFor = (message: string, fix: string): void =>
     refuse(`it is not valid YAML: ${message.replace(/:?\n.*/s, "")}`, fix);
 
-  for (const fault of document.errors) refuseFor(fault, "correct the line it names");
+  const faults = [...document.errors.map(({ message }) => message), ...repeatedKeysIn(document, lineCounter)];
+  for (const fault of faults) refuseFor(fault, "correct the line it names");
   const doubts = strict ? document.warnings : [];
-  for (const doubt of doubts) refuseFor(doubt, QUOTES);
-  if (document.errors.length + doubts.length > 0) return undefined;
+  for (const { message } of doubts) refuseFor(message, QUOTES);
+  if (faults.length + doubts.length > 0) return undefined;
 
   try {
     const written: unknown = document.toJS();
     return isFields(written) ? written : {};
   } catch (failure) {
-    refuseFor(failure as Error, QUOTES);
+    refuseFor((failure as Error).message, QUOTES);
     return undefined;
   }
 };

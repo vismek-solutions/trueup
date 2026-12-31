@@ -1,5 +1,5 @@
 import { realpathSync, statSync } from "node:fs";
-import { dirname, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { ResolverFactory } from "oxc-resolver";
 import type { Rule } from "../../claims/custom.ts";
 import { importedFrom, settled } from "../specifiers.ts";
@@ -75,8 +75,14 @@ const NONE =
 const severalSaid = (rules: readonly Rule[]): string =>
   `exports ${rules.length} rules: ${rules.map(({ name }) => name).join(", ")}. Give each rule a file of its own.`;
 
-const ruleAt = async (configPath: string, written: WrittenRule): Promise<Rule> => {
+const ruleAt = async (configPath: string, written: WrittenRule, root: string): Promise<Rule> => {
   const refused = (said: string): Error => new Error(`${configPath}: the rule ${written.use} ${said}`);
+
+  if (written.use.startsWith(".") && !resolve(dirname(configPath), written.use).startsWith(join(root, sep))) {
+    throw refused(
+      "lies outside the project. Move the file below the folder of the main configuration, or install the rule as a package.",
+    );
+  }
 
   const path = ruleFileOf(configPath, written);
   if (isInstalled(path) && /\.[cm]?ts$/.test(path)) {
@@ -90,12 +96,14 @@ const ruleAt = async (configPath: string, written: WrittenRule): Promise<Rule> =
   return rule;
 };
 
+/** Runs the file of each rule. A path that leads out of `root` is refused before anything runs from there. */
 export const rulesFrom = async (
   configPath: string,
+  root: string,
   rules: readonly (Rule | WrittenRule)[],
 ): Promise<readonly Rule[]> => {
   const { values, refusals } = await settled(
-    rules.map(async (rule) => ("use" in rule ? ruleAt(configPath, rule) : rule)),
+    rules.map(async (rule) => ("use" in rule ? ruleAt(configPath, rule, root) : rule)),
   );
   if (refusals.length > 0) throw new Error(refusals.join("\n"));
   return values;
