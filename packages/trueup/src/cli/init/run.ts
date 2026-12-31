@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
+import { CONFIG_FORMAT } from "@vismek-solutions/trueup-schema";
 import { manifestIn } from "../../config/manifest.ts";
 import { configIn, memberDirectories } from "../../config/member-folders.ts";
 import { toPosix } from "../../paths/posix.ts";
@@ -7,11 +8,11 @@ import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { EXIT_BAD_USAGE, type CommandInput } from "../command.ts";
 import { refusedArguments } from "../preamble.ts";
 import { memberNamer } from "./names.ts";
-import { type Renamed, renderMember, renderRoot, runnerName, runnersFor } from "./render.ts";
+import { type Renamed, renderMember, renderRoot, runnersFor } from "./render.ts";
 import { membersFrom, workspaceGlobsIn } from "./workspace.ts";
-import { sourceFilesIn, topDirectoriesIn, zonesFor, type ZoneLine } from "./zones.ts";
+import { sourceFilesIn, topDirectoriesIn, zonesFor } from "./zones.ts";
 
-const CONFIG_NAME = "trueup.config.ts";
+const CONFIG_NAME = CONFIG_FORMAT.file;
 
 const MANY_ZONES = 10;
 
@@ -26,7 +27,7 @@ interface Member {
   readonly path: string;
   readonly directory: string;
   readonly files: readonly string[];
-  readonly zones: readonly ZoneLine[];
+  readonly zones: ReturnType<typeof zonesFor>;
   readonly allow: readonly string[];
 }
 
@@ -140,7 +141,7 @@ export function runInit({ cwd, argv, write }: CommandInput): number {
     .filter((directory) => nameOf(directory) !== basename(directory))
     .map((directory) => ({ folder: folderOf(cwd, directory), name: nameOf(directory) }));
 
-  const kept = directories.filter((directory) => configIn(directory) !== null);
+  const kept = directories.flatMap((directory) => configIn(directory) ?? []);
   const members: readonly Member[] = directories
     .filter((directory) => configIn(directory) === null)
     .map((directory) => {
@@ -166,11 +167,11 @@ export function runInit({ cwd, argv, write }: CommandInput): number {
 
   write(`wrote ${CONFIG_NAME}`);
   for (const member of members) write(`wrote ${relative(cwd, member.path)}`);
-  for (const directory of kept) write(`kept  ${relative(cwd, join(directory, CONFIG_NAME))}, already there`);
+  for (const path of kept) write(`kept  ${relative(cwd, path)}, already there`);
   write("");
 
   write(federated ? `members   ${named(globs)}` : `zones     ${named(zones.map((zone) => zone.name))}`);
-  const wired = runners.length === 0 ? "none, no linter in package.json" : named(runners.map(runnerName));
+  const wired = runners.length === 0 ? "none, no linter in package.json" : named(runners.map(({ use }) => use));
   const over = runners.length === 0 || scoped.length === 0 ? "" : `, over ${named(scoped)} only`;
   write(`runners   ${wired}${over}`);
 

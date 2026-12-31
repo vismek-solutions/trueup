@@ -149,6 +149,11 @@
     },
     "text": { "type": "string", "pattern": "\\S" },
     "texts": { "type": "array", "items": { "$ref": "#/definitions/text" } },
+    "linterPaths": {
+      "description": "Paths for the linter. None may start with a hyphen, because the linter would read it as an option.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(?!-)[\\s\\S]*\\S" }
+    },
     "amount": { "type": "number", "minimum": 0 },
     "severity": { "enum": ["error", "warning"] },
     "zones": {
@@ -258,7 +263,7 @@
           "properties": {
             "use": { "const": "biome" },
             "command": { "$ref": "#/definitions/texts" },
-            "paths": { "$ref": "#/definitions/texts" },
+            "paths": { "$ref": "#/definitions/linterPaths" },
             "maxDiagnostics": { "$ref": "#/definitions/amount" },
             "write": { "$ref": "#/definitions/write" }
           }
@@ -270,7 +275,7 @@
           "properties": {
             "use": { "const": "oxlint" },
             "command": { "$ref": "#/definitions/texts" },
-            "paths": { "$ref": "#/definitions/texts" },
+            "paths": { "$ref": "#/definitions/linterPaths" },
             "categories": { "$ref": "#/definitions/texts" },
             "write": { "$ref": "#/definitions/write" }
           }
@@ -282,7 +287,7 @@
           "properties": {
             "use": { "const": "eslint" },
             "command": { "$ref": "#/definitions/texts" },
-            "patterns": { "$ref": "#/definitions/texts" },
+            "patterns": { "$ref": "#/definitions/linterPaths" },
             "reportSuppressed": { "type": "boolean" },
             "write": { "$ref": "#/definitions/write" }
           }

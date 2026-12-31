@@ -5,41 +5,14 @@ description: Every key the config file accepts, and what each one does.
 
 The config is one file, and the folder that holds it is the project root. Write it in one of two forms:
 
-- **trueup.config.ts** is TypeScript, so your editor completes the keys, and the file can read the environment. That is useful for anything that should behave differently in CI. The same name ending in .js or .mjs works too.
-- **[trueup.yaml](#the-config-as-yaml)** holds the same settings as plain data. No code runs in it.
+- **[trueup.yaml](#the-config-as-yaml)** holds your settings as plain data. No code runs in it. This is the file that [trueup init](/start/getting-started/) writes.
+- **[trueup.config.ts](#the-config-as-typescript)** holds the same settings in TypeScript, so your editor completes the keys, and the file can read the environment. That is useful for anything that should behave differently in CI. The same name ending in .js or .mjs works too.
 
 trueup looks for the config in the folder you start it in, then in each parent folder. In [a workspace](/concepts/monorepos/), the config that lists the packages is the root, also when you start inside one of them.
-
-```ts
-// trueup.config.ts
-import { defineConfig, oxlintRunner } from "@vismek-solutions/trueup";
-
-export default defineConfig({
-  zones: [
-    { name: "spec", patterns: ["**/*.test.ts"], role: "tests" },
-    { name: "components", patterns: ["src/components/**"] },
-    { name: "hooks", patterns: ["src/hooks/**"] },
-    { name: "api", patterns: ["src/api/**"] },
-    { name: "domain", patterns: ["src/domain/**"] },
-    { name: "app", patterns: ["src/**"], role: "wiring" },
-  ],
-  boundaries: [
-    { from: "components", allow: ["hooks", "api"] },
-    { from: "hooks", allow: ["api"] },
-    { from: "api", allow: [] },
-  ],
-  seams: [{ generic: "components", domain: ["domain"] }],
-  colocation: true,
-  maxFilesPerDirectory: 12,
-  runners: [oxlintRunner({ paths: ["src"] })],
-});
-```
 
 Only the zones are required. A config with zones alone already runs [the checks that need no key of their own](/checks/).
 
 ## The config as YAML
-
-This trueup.yaml says the same as the config above:
 
 ```yaml
 # trueup.yaml
@@ -76,7 +49,7 @@ runners:
     paths: [src]
 ```
 
-The other pages show most settings in TypeScript. In YAML, each has the same key and the same shape, with these differences:
+Many pages show a setting in TypeScript. In YAML, each has the same key and the same shape, with these differences:
 
 - **Some values need quotes.** A value that starts with a sign such as `*`, `@` or `!` means something else in YAML.
 - **A linter is an entry with its name under use.** Its options stand beside the name. See [adding one in YAML](/integrations/linters/#in-a-yaml-config).
@@ -114,6 +87,35 @@ ignoreDirectories:
 ```
 
 A later version of trueup may add a folder to its defaults. Your copy does not get it, so compare the two when you update.
+
+## The config as TypeScript
+
+This trueup.config.ts says the same as [the trueup.yaml above](#the-config-as-yaml):
+
+```ts
+// trueup.config.ts
+import { defineConfig, oxlintRunner } from "@vismek-solutions/trueup";
+
+export default defineConfig({
+  zones: [
+    { name: "spec", patterns: ["**/*.test.ts"], role: "tests" },
+    { name: "components", patterns: ["src/components/**"] },
+    { name: "hooks", patterns: ["src/hooks/**"] },
+    { name: "api", patterns: ["src/api/**"] },
+    { name: "domain", patterns: ["src/domain/**"] },
+    { name: "app", patterns: ["src/**"], role: "wiring" },
+  ],
+  boundaries: [
+    { from: "components", allow: ["hooks", "api"] },
+    { from: "hooks", allow: ["api"] },
+    { from: "api", allow: [] },
+  ],
+  seams: [{ generic: "components", domain: ["domain"] }],
+  colocation: true,
+  maxFilesPerDirectory: 12,
+  runners: [oxlintRunner({ paths: ["src"] })],
+});
+```
 
 ## Root config
 
@@ -255,7 +257,7 @@ export default defineMember({
 })
 ```
 
-These are all the keys a member takes. Every other key stays in the root config, and the run refuses a member that sets one. A member can also be [a trueup.yaml](/concepts/monorepos/#the-files-as-yaml) with the same keys.
+These are all the keys a member takes. Every other key stays in the root config, and the run refuses a member that sets one. [A member in YAML](/concepts/monorepos/#what-init-writes-for-each-package) takes the same ones.
 
 - **zones** is required, and its patterns count from the package's own folder. So do the ones under isolate.
 - **allow** names the other packages this one may reach. See [what a member may reach](/concepts/monorepos/#what-a-member-may-reach).
@@ -266,7 +268,7 @@ These are all the keys a member takes. Every other key stays in the root config,
 
 | | |
 |---|---|
-| `npx trueup init` | write a starting config, and one per workspace package |
+| `npx trueup init` | write a starting trueup.yaml, and one per workspace package |
 | `npx trueup migrate` | [write a trueup.yaml](/reference/move-to-yaml/) beside each config in TypeScript or JavaScript, with the same rules |
 | `npx trueup` | the full report |
 | `npx trueup --dots` | one character per claim |

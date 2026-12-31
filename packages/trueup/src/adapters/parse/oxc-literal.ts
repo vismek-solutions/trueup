@@ -1,12 +1,12 @@
 import type { AstNode } from "./oxc-reaches.ts";
 
-type PartsOf = (node: AstNode) => readonly unknown[];
+export type PartsOf = (node: AstNode) => readonly unknown[];
 
 const wrapped: PartsOf = ({ expression }) => [expression];
 
 const listed = (nodes: unknown): readonly unknown[] => (Array.isArray(nodes) ? nodes : []);
 
-const PARTS: Readonly<Record<string, PartsOf>> = {
+export const LITERAL_PARTS: Readonly<Record<string, PartsOf>> = {
   Literal: () => [],
   TemplateLiteral: ({ expressions }) => listed(expressions),
   // a hole in an array has no node
@@ -26,5 +26,5 @@ export const isWrittenOut = (value: unknown): boolean => {
   const node = value as AstNode;
   if (typeof node.type !== "string" || node.regex !== undefined) return false;
 
-  return PARTS[node.type]?.(node).every(isWrittenOut) ?? false;
+  return LITERAL_PARTS[node.type]?.(node).every(isWrittenOut) ?? false;
 };

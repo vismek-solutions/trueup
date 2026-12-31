@@ -92,21 +92,29 @@ const fallowDuplication = fields({
   extra: { mode: oneOf("strict", "mild", "weak", "semantic"), minLines: amount, minTokens: amount },
 });
 
+const linterPaths = listOf(
+  textLike(
+    "a path for a linter",
+    "write a path that does not start with a hyphen, as in ./-old, since a linter reads a hyphen as an option",
+    /^(?!-)[\s\S]*\S/,
+  ),
+);
+
 const runner = chosenBy("use", {
   biome: fields({
     named: "the runner biome",
     needed: { use: oneOf("biome") },
-    extra: { command: texts, paths: texts, maxDiagnostics: amount, write: flag },
+    extra: { command: texts, paths: linterPaths, maxDiagnostics: amount, write: flag },
   }),
   oxlint: fields({
     named: "the runner oxlint",
     needed: { use: oneOf("oxlint") },
-    extra: { command: texts, paths: texts, categories: texts, write: flag },
+    extra: { command: texts, paths: linterPaths, categories: texts, write: flag },
   }),
   eslint: fields({
     named: "the runner eslint",
     needed: { use: oneOf("eslint") },
-    extra: { command: texts, patterns: texts, reportSuppressed: flag, write: flag },
+    extra: { command: texts, patterns: linterPaths, reportSuppressed: flag, write: flag },
   }),
   fallow: fields({
     named: "the runner fallow",

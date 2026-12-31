@@ -59,8 +59,10 @@ describe("naming zones that would collide", () => {
     const directory = exporting("./src/api/index.ts", "src/api/index.ts", "src/api/client.ts");
     const zones = zonesFor(directory, sourceFilesIn(directory));
 
-    expect(zones[0]?.declaration).toBe('{ name: "api", patterns: ["src/api/index.ts"], role: "api" }');
-    expect(zones[1]?.declaration).toBe('{ name: "api2", patterns: ["src/api/**"] }');
+    expect(zones).toStrictEqual([
+      { name: "api", patterns: ["src/api/index.ts"], role: "api" },
+      { name: "api2", patterns: ["src/api/**"] },
+    ]);
   });
 });
 

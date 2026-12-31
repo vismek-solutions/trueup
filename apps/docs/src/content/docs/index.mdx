@@ -26,21 +26,21 @@ A coding agent is an assistant that writes code in your project. Every edit it m
 
 **How the project is arranged.** One file, called the rulebook, names the parts of your project and says which part may use which. Here the checkout may use payments, and payments may use neither of the others:
 
-```ts
-// trueup.config.ts
-import { defineConfig } from "@vismek-solutions/trueup";
-
-export default defineConfig({
-  zones: [
-    { name: "pages", patterns: ["src/pages/**"] },
-    { name: "checkout", patterns: ["src/checkout/**"] },
-    { name: "payments", patterns: ["src/payments/**"] },
-  ],
-  boundaries: [
-    { from: "checkout", allow: ["payments"] },
-    { from: "payments", allow: [] },
-  ],
-});
+```yaml
+# trueup.yaml
+format: 1
+zones:
+  - name: pages
+    patterns: [src/pages/**]
+  - name: checkout
+    patterns: [src/checkout/**]
+  - name: payments
+    patterns: [src/payments/**]
+boundaries:
+  - from: checkout
+    allow: [payments]
+  - from: payments
+    allow: []
 ```
 
 **What each feature must do.** Each feature gets a short file that holds its promises as plain sentences. A test can prove most of them, and a few need a person to judge:

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { extname, relative } from "node:path";
+import type { WrittenMember } from "@vismek-solutions/trueup-schema";
 import picomatch from "picomatch";
 import { filesUnder, SOURCE_EXTENSIONS } from "../../adapters/node-files.ts";
 import { exportedFilesIn } from "../../config/exports.ts";
@@ -13,23 +14,7 @@ const SOURCE_ROOT = "src/";
 
 const GLOBBED = /[*?[\]{}!]/;
 
-export interface ZoneLine {
-  readonly name: string;
-  readonly patterns: readonly string[];
-  readonly declaration: string;
-}
-
-interface Draft {
-  readonly name: string;
-  readonly patterns: readonly string[];
-  readonly role?: string | undefined;
-}
-
-const declare = ({ name, patterns, role }: Draft): ZoneLine => {
-  const listed = patterns.map((pattern) => `"${pattern}"`).join(", ");
-  const suffix = role === undefined ? "" : `, role: "${role}"`;
-  return { name, patterns, declaration: `{ name: "${name}", patterns: [${listed}]${suffix} }` };
-};
+export type Zone = WrittenMember["zones"][number];
 
 export const sourceFilesIn = (directory: string): readonly string[] => {
   if (!existsSync(directory)) return [];
@@ -52,7 +37,7 @@ const groupsUnder = (files: readonly string[], prefix: string): readonly string[
       .map((file) => file.slice(prefix.length, file.indexOf("/", prefix.length))),
   );
 
-const doorsIn = (directory: string, files: readonly string[]): readonly Draft[] => {
+const doorsIn = (directory: string, files: readonly string[]): readonly Zone[] => {
   const surface = exportedFilesIn(directory);
   if (surface === null) return [];
 
@@ -65,12 +50,12 @@ const doorsIn = (directory: string, files: readonly string[]): readonly Draft[] 
   return published.length === 0 ? [] : [{ name: "api", patterns: published, role: "api" }];
 };
 
-const draftsFor = (directory: string, files: readonly string[]): readonly Draft[] => {
+const zonesOver = (directory: string, files: readonly string[]): readonly Zone[] => {
   const taken = new Set<string>();
-  const claim = (draft: Draft): Draft => {
-    const name = freeName(draft.name, taken);
+  const claim = (zone: Zone): Zone => {
+    const name = freeName(zone.name, taken);
     taken.add(name);
-    return { ...draft, name };
+    return { ...zone, name };
   };
 
   const doors = doorsIn(directory, files).map(claim);
@@ -90,10 +75,10 @@ const draftsFor = (directory: string, files: readonly string[]): readonly Draft[
   return [...doors, tests, ...nested, ...beside, claim({ name: CATCH_ALL, patterns: ["**"] })];
 };
 
-const claiming = (draft: Draft, left: Set<string>): Draft => {
+const claiming = (zone: Zone, left: Set<string>): Zone => {
   const kept: string[] = [];
 
-  for (const pattern of draft.patterns) {
+  for (const pattern of zone.patterns) {
     const matches = picomatch(pattern);
     const owned = [...left].filter((file) => matches(file));
     if (owned.length === 0) continue;
@@ -102,20 +87,16 @@ const claiming = (draft: Draft, left: Set<string>): Draft => {
     kept.push(pattern);
   }
 
-  return { ...draft, patterns: kept };
+  return { ...zone, patterns: kept };
 };
 
-export const zonesFor = (directory: string, files: readonly string[]): readonly ZoneLine[] => {
+export const zonesFor = (directory: string, files: readonly string[]): readonly Zone[] => {
   const left = new Set(files);
-  const kept: ZoneLine[] = [];
+  const kept = zonesOver(directory, files)
+    .map((zone) => claiming(zone, left))
+    .filter(({ patterns }) => patterns.length > 0);
 
-  for (const draft of draftsFor(directory, files)) {
-    const alive = claiming(draft, left);
-    if (alive.patterns.length > 0) kept.push(declare(alive));
-  }
-
-  if (kept.length > 0) return kept;
-  return [declare({ name: CATCH_ALL, patterns: ["**"] })];
+  return kept.length > 0 ? kept : [{ name: CATCH_ALL, patterns: ["**"] }];
 };
 
 export const topDirectoriesIn = (patterns: readonly string[]): readonly string[] =>

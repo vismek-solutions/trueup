@@ -9,7 +9,14 @@ Yes, you can keep it. Nothing here replaces eslint, biome or oxlint.
 
 The rules on this site cover what a linter has no way to say, such as which parts of your project may reach which. Everything else is handed to the tool you already have. Its findings come back in the same report, and go in the same [baseline](/agents/baseline/).
 
-The setting that hands a job to another tool is called a runner. You add one to your config:
+The setting that hands a job to another tool is called a runner. You add one to your trueup.yaml:
+
+```yaml
+runners:
+  - use: eslint
+```
+
+In a [trueup.config.ts](/reference/config/#the-config-as-typescript), a runner is a function that you call:
 
 ```ts
 import { eslintRunner } from "@vismek-solutions/trueup";
@@ -37,6 +44,8 @@ runners:
 ```
 
 With the write option, biome [repairs what it can](#letting-a-linter-fix-what-it-can).
+
+An entry under paths or patterns may not start with a hyphen, because a linter reads that as an option, so write `./-old` for a folder called `-old`.
 
 ## Silence is not the same as nothing found
 
@@ -76,7 +85,7 @@ The runner leaves out fallow's own boundary rules, because trueup has its own. I
 
 Two things may surprise you on the first run.
 
-**Your rulebook comes back as unused.** fallow finds dead files by walking out from your project's entry points, and nothing tells it that your rulebook is one. Name it as a support entry in fallow's own config:
+**A rulebook in TypeScript comes back as unused.** fallow finds dead files by walking out from your project's entry points, and nothing tells it that your rulebook is one. Name it as a support entry in fallow's own config:
 
 ```json
 { "supportEntry": ["trueup.config.ts"] }

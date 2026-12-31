@@ -28,10 +28,9 @@ The old files are unchanged and still in force. Deleting them is the switch:
 Before you delete them:
 Comments did not move. Copy the ones you need:
   trueup.config.ts, line 10
-A value that an old file calculates, for example from the environment, is now fixed at the result of this run.
-With `write: true`, trueup.yaml repairs files only while CI is not set. The old file repaired them there too:
-  trueup.config.ts
-Each rule file has to lie in a zone:
+These lines calculate a value, for example from the environment. The new file holds the result of this run:
+  trueup.config.ts, line 14
+These rule files lie in no zone, which the check reports after the switch. Give each one a zone:
   rules/prices-in-cents.ts
 These lines name an old file. Write trueup.yaml there instead:
   .github/CODEOWNERS, line 1
@@ -41,7 +40,7 @@ These lines name an old file. Write trueup.yaml there instead:
 
 Go through the list the command printed. These points need more than a glance:
 
-- **Values that were calculated.** The new file holds what the old one gave on this run. A `write` option that is off in CI is written as true on your machine, and [trueup keeps it off in CI](/integrations/linters/#letting-a-linter-fix-what-it-can). Run the command in CI and it is written as false, so it is off everywhere.
+- **Lines that calculate a value.** Check that the new file holds the value you want on every machine. The line in the output above is a `write` option that is off in CI. It is written as true on your machine, and [trueup keeps it off in CI](/integrations/linters/#letting-a-linter-fix-what-it-can). Run the command in CI and it is written as false, so it is off everywhere.
 - **The files that protect your config.** Change the name in CODEOWNERS and in [the sandbox settings](/agents/protection/#holding-the-files-against-a-shell-command), and add your rule files there.
 - **The config of fallow.** The command lists each line there that names an old file. Put your rule files in its place, or fallow reports them as unused. It found them through the imports of the old config, and a trueup.yaml imports nothing. Without rule files, remove the old name.
 
@@ -85,8 +84,8 @@ nothing was written, because trueup.yaml cannot say the same as this file yet
 
 trueup.config.ts
   boundaries[0].governs has no place in trueup.yaml. Add the zones that the rule leaves alone to allow, and remove governs.
-  rules[0] is the rule first from ./rules/two.ts, which exports 2 rules. Give each rule a file of its own.
-  rules[1] is the rule no-raw-sql, which no imported file exports. Move it to a file of its own, export it there and import it.
+  rules[0] is the rule first from ./rules/two.ts, which exports 2 rules. Give each rule a file of its own. The new file needs a zone, and your tsconfig.json has to include it.
+  rules[1] is the rule no-raw-sql, which no imported file exports. Move it to a file of its own, export it there and import it. The new file needs a zone, and your tsconfig.json has to include it.
 ```
 
 Change the old config as it says, then run the command again. The section on [rules in a YAML config](/checks/custom-rules/#rules-in-a-yaml-config) shows what a rule file looks like.
