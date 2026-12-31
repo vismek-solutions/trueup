@@ -12,7 +12,7 @@ const GUIDANCE = `A package's \`package.json\` exports and its zones marked \`ro
 
 Do this:
 - Make the two agree. Export a file only when another package needs it.
-- Give a file that only this package reads a zone of its own, without the role and listed before the api zone. When the api zone has a boundary, allow the new zone there.
+- Give a file that only this package reads a zone of its own, without the role and listed before the api zone. When the api zone has a boundary, allow the new zone there. The new zone must not read the api zone in return, so a helper that both use moves into the new zone.
 - Or set \`doorsFromExports\` on the member and remove its api zones in the same edit, so the door is derived.
 
 Not the fix:
