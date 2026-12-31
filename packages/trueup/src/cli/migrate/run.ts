@@ -1,4 +1,5 @@
 import { relative } from "node:path";
+import type { ConfigKind } from "../../config/keys.ts";
 import { type LoadedConfig, resolveInclude } from "../../config/load.ts";
 import { messageOf } from "../../config/specifiers.ts";
 import { isWritten } from "../../config/written/read.ts";
@@ -12,10 +13,15 @@ import { type Migrated, notesFor } from "./notes.ts";
 type Write = CommandInput["write"];
 type Blocked = Extract<Drafted, { kind: "blocked" }>;
 
-const alreadyWritten = ({ path, memberConfigs, shadowed }: LoadedConfig): readonly string[] => [
-  ...[path, ...memberConfigs].filter(isWritten),
-  ...shadowed,
-];
+interface OldConfig {
+  readonly path: string;
+  readonly kind: ConfigKind;
+}
+
+const oldConfigsIn = ({ path, memberConfigs }: LoadedConfig): readonly OldConfig[] =>
+  [{ path, kind: "root" } as const, ...memberConfigs.map((member) => ({ path: member, kind: "member" }) as const)].filter(
+    (config) => !isWritten(config.path),
+  );
 
 const tellBlocked = (blocked: readonly Blocked[], shown: Migrated["shown"], write: Write): void => {
   write(`nothing was written, because trueup.yaml cannot say the same as ${blocked.length === 1 ? "this file" : "these files"} yet`);
@@ -49,7 +55,8 @@ export async function runMigrate({ cwd, argv, write }: CommandInput): Promise<nu
 
   const { root } = loaded;
   const shown = (path: string): string => toPosix(relative(cwd, path));
-  const there = alreadyWritten(loaded);
+  const old = oldConfigsIn(loaded);
+  const there = old.length === 0 ? [loaded.path, ...loaded.memberConfigs] : loaded.shadowed;
   if (there.length > 0) {
     for (const path of there) write(`${shown(path)} already exists, so nothing was written`);
     return EXIT_BAD_USAGE;
@@ -58,10 +65,7 @@ export async function runMigrate({ cwd, argv, write }: CommandInput): Promise<nu
   const baseline = baselineIn(root, write);
   if (typeof baseline === "number") return baseline;
 
-  const drafted = await Promise.all([
-    draftOf(loaded.path, "root", root),
-    ...loaded.memberConfigs.map((path) => draftOf(path, "member", root)),
-  ]);
+  const drafted = await Promise.all(old.map(({ path, kind }) => draftOf(path, kind, root)));
   const blocked = drafted.filter((entry) => entry.kind === "blocked");
   if (blocked.length > 0) {
     tellBlocked(blocked, shown, write);

@@ -10,6 +10,7 @@
 
 ### Fixed
 
+- `trueup migrate` moves the packages that still have an old config when the others already use a `trueup.yaml`. Before, one `trueup.yaml` anywhere in the project stopped it, and you had to write the last files by hand. It still stops when a `trueup.yaml` stands beside an old config, because that move is not finished.
 - The guide on linters says what the modes of fallow's clone detector find. Before, it said that `weak` ignores names. It ignores only the text inside strings, and `semantic` is the mode that finds a renamed copy.
 - The sandbox example in the guide on protection also names `trueup.config.*`. Before, a shell command could create a `trueup.config.ts` beside your `trueup.yaml`, and the new file replaced your rules. If you copied the example, add the two new lines to your `.claude/settings.json`.
 

@@ -17,7 +17,7 @@ Then write the new files, on your own machine and not in CI:
 npx trueup migrate
 ```
 
-You get a trueup.yaml beside your config, and in [a workspace](/concepts/monorepos/) one beside the config of every package. Before anything is written, the command reads the new text back and compares it with your old settings.
+You get a trueup.yaml beside your config, and in [a workspace](/concepts/monorepos/) one beside the config of every package. A package that already uses a trueup.yaml is left as it is. Before anything is written, the command reads the new text back and compares it with your old settings.
 
 ```
 wrote trueup.yaml
@@ -92,8 +92,11 @@ Change the old config as it says, then run the command again. The section on [ru
 
 Two things cannot move at all: a runner you made or changed by hand, and changes that come from somewhere other than git. If you need one of them, stay with the TypeScript file.
 
-The command also stops when a trueup.yaml is already there, and leaves that file as it is.
+The command also stops in two other cases, and changes no file:
+
+- **An old config has a trueup.yaml beside it.** That is an earlier move you have not finished. Delete the old file to switch, or delete the trueup.yaml to have it written again.
+- **Every config is a trueup.yaml already.** Nothing is left to move.
 
 ### In a script
 
-The exit code is 0 when the files are written. It is 1 when something stands in the way or a file cannot be written. It is 4 for an argument the command does not know, or when a trueup.yaml is already there. It is 5 when the config or the baseline cannot be read, and nothing is written then either.
+The exit code is 0 when the files are written. It is 1 when something stands in the way or a file cannot be written. It is 4 for an argument the command does not know, or when a trueup.yaml stands beside an old config or nothing is left to move. It is 5 when the config or the baseline cannot be read, and nothing is written then either.
