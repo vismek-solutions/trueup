@@ -267,6 +267,28 @@ rules:
     expect(problemsIn("zones: [{ name: core, patterns: [a], name: shop }]\n")).toEqual([twice(1, 38)]);
   });
 
+  it("names the line where a bracket or a quote opens that nothing closes", () => {
+    const open = (sign: string, line: number, column: number): string =>
+      `line ${line}, it is not valid YAML: nothing closes the ${sign} at line ${line}, column ${column}: close it with a `;
+    const indented = ", and indent every line in between";
+
+    expect(problemsIn("boundaries:\n  - from: web\n    allow: [\nassets: [dist]\n")).toEqual([
+      `${open("[", 3, 12)}]${indented}`,
+    ]);
+    expect(problemsIn("assets: [[a]")).toEqual([`${open("[", 1, 9)}]${indented}`]);
+    expect(problemsIn("zones:\n  - { name: core, patterns: [a]\ncolocation: true\n")).toEqual([
+      `${open("{", 2, 5)}}${indented}`,
+    ]);
+    expect(problemsIn('zones:\n  - name: "core\n    patterns: [a]\ncolocation: true\n')).toEqual([
+      `${open('"', 2, 11)}"`,
+    ]);
+    expect(problemsIn("zones: []\ncommand: '\n")).toEqual([`${open("'", 2, 10)}'`]);
+    expect(problemsIn("zones: [\n  a,\nassets: [b\n")).toEqual([
+      `${open("[", 1, 8)}]${indented}`,
+      `${open("[", 3, 9)}]${indented}`,
+    ]);
+  });
+
   it("refuses each zone that repeats a name, in the main file and in a package", () => {
     const text = stringify({ zones: [ZONE, { ...ZONE, name: "shop" }, ZONE, { patterns: ["a"] }, ZONE] });
     const problems = [

@@ -5,6 +5,7 @@
 ### Fixed
 
 - The reader and the schema of `@vismek-solutions/trueup-schema` refuse the config of a package that sets `doorsFromExports` beside an api zone of its own. Before, they called such a file valid, and trueup then stopped. The message in trueup now also names the line.
+- A bracket or a quote that is never closed is reported at the line where it opens, in a `trueup.yaml` and in an intent file. The advice says how to close it. Before, the message named the line where the reader stopped, which could be the end of the file.
 
 ## 0.25.0
 

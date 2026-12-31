@@ -1,5 +1,6 @@
 import { isAlias, isNode, isScalar, LineCounter, parseDocument, visit, type YAMLError } from "yaml";
 import { type LineOf, lineFinder } from "./lines.ts";
+import { unclosedIn } from "./unclosed.ts";
 
 export interface Problem {
   readonly file: string;
@@ -51,6 +52,25 @@ const faultAt = ({ line, col }: Position, message: string, fix: string): Fault =
   fix,
 });
 
+const closeWith = (closing: string): string =>
+  closing === "]" || closing === "}"
+    ? `close it with a ${closing}, and indent every line in between`
+    : `close it with a ${closing}`;
+
+// the library reports a missing closing sign where it stopped, often lines after the mistake
+const syntaxFaultsIn = (document: Document, lines: LineCounter): readonly Fault[] => {
+  const stops = new Set(document.errors.map(({ pos }) => pos[0]));
+  const unclosed = unclosedIn(document).filter(({ to }) => stops.has(to));
+  const explained = new Set(unclosed.map(({ to }) => to));
+
+  return [
+    ...unclosed.map(({ opening, closing, from }) =>
+      faultAt(lines.linePos(from), `nothing closes the ${opening}`, closeWith(closing)),
+    ),
+    ...document.errors.filter(({ pos }) => !explained.has(pos[0])).map((error) => faultOf(error, CORRECT)),
+  ];
+};
+
 // the library compares each key with every earlier one, which takes seconds for a long text
 const repeatedKeysIn = (document: Document, lines: LineCounter): readonly Fault[] => {
   const repeated: Fault[] = [];
@@ -89,10 +109,10 @@ type ReadFields =
 
 const readFields = ({ text, strict = false }: Source): ReadFields => {
   const lines = new LineCounter();
-  const document = parseDocument(text, { uniqueKeys: false, lineCounter: lines });
+  const document = parseDocument(text, { uniqueKeys: false, lineCounter: lines, keepSourceTokens: true });
 
   const faults = [
-    ...document.errors.map((error) => faultOf(error, CORRECT)),
+    ...syntaxFaultsIn(document, lines),
     ...repeatedKeysIn(document, lines),
     ...(strict ? document.warnings.map((warning) => faultOf(warning, QUOTES)) : []),
     ...unknownAliasesIn(document, lines),
