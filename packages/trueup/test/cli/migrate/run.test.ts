@@ -167,6 +167,36 @@ describe("trueup migrate", () => {
     expect(readFileSync(join(project, "trueup.yaml"), "utf8")).toBe(written);
   });
 
+  it("moves the packages that still have an old file, and leaves the ones in yaml alone", async () => {
+    const inYaml = 'format: 1\nzones:\n  - name: app\n    patterns: [src/**] # kept\n';
+    const project = temporaryProject({
+      "trueup.yaml": "format: 1\nmembers: [packages/*]\nzones: []\n",
+      "packages/lib/trueup.config.ts": `export default { ${ZONES} };`,
+      "packages/lib/src/a.ts": "export const a = 1;\n",
+      "packages/ui/trueup.yaml": inYaml,
+      "packages/ui/src/b.ts": 'import { a } from "../../lib/src/a.ts";\nexport const b = a;\n',
+    });
+    const expected = await reportForConfig(join(project, "trueup.yaml"));
+    const { code, said } = await migrated(project);
+
+    expect(code, said).toBe(EXIT_CLEAN);
+    expect(said.split("\n")).toEqual([
+      "wrote packages/lib/trueup.yaml",
+      "",
+      "The old files are unchanged and still in force. Deleting them is the switch:",
+      "  packages/lib/trueup.config.ts",
+    ]);
+    expect(readFileSync(join(project, "packages/ui/trueup.yaml"), "utf8")).toBe(inYaml);
+    expect(await migrated(project), "a switch that is not finished").toEqual({
+      code: EXIT_BAD_USAGE,
+      said: "packages/lib/trueup.yaml already exists, so nothing was written",
+    });
+
+    const actual = await reportAfterTheSwitch(project, ["packages/lib"]);
+    expect(expected.claims.flatMap(({ findings }) => findings)).not.toEqual([]);
+    expect(JSON.stringify(actual)).toBe(JSON.stringify(expected));
+  });
+
   it("leaves no new file behind when one of them cannot be written", async () => {
     const project = projectWith('export default { members: ["packages/*"] };', {
       "packages/lib/trueup.config.ts": `export default { ${ZONES} };`,
