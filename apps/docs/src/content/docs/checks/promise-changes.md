@@ -185,7 +185,7 @@ The rest of the object helps you to show a promise to a person:
 
 To find out whether a promise is still the same, compare its `says` and its `check` only. If your script remembers an agreed change of a settings file, store `was` together with `now`. Another branch can reach the same new content from a different start.
 
-The command ends with an error when something differs, and also when it could not compare at all. Then `compared` is false, and `problems` says what to repair.
+The command ends with an error when something differs, and also when it could not compare at all. Then `compared` is false, and `problems` says what to repair. Each problem names its `file`, and its `line` when one line holds the mistake.
 
 Mind this in a pipe. With the shell option `pipefail`, the whole line fails even when your program accepts the difference. This form leaves the verdict to your program:
 

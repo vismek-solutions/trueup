@@ -65,6 +65,10 @@ const REFUSED: Readonly<Record<string, unknown>> = {
   "a claim that says nothing": claiming({ says: "" }),
   "a claim that says too much": claiming({ says: "s".repeat(1001) }),
   "a claim with an unknown check": claiming({ check: "maybe" }),
+  "a goal with a NUL character": { ...INTENT, goal: "A shopper\0 pays." },
+  "an about with half an emoji": { ...INTENT, about: "It rains \ud83d." },
+  "a path with a NUL character": { ...INTENT, covers: ["src/\0/**"] },
+  "a claim with half an emoji": claiming({ says: "\ude00 is taken off once." }),
 };
 
 const read = (written: unknown): ParsedIntent => parseIntent(FILE, stringify(written));
@@ -95,7 +99,7 @@ describe("the format of an intent file", () => {
     const fix = "write format: 1, or remove the line";
     expect(read({ ...INTENT, format: "1" })).toEqual({
       kind: "invalid",
-      problems: [{ file: FILE, says: '"format" is not the number of a format', fix }],
+      problems: [{ file: FILE, line: 9, says: '"format" is not the number of a format', fix }],
     });
   });
 

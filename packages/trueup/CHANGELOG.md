@@ -8,9 +8,12 @@
 - The advice of `every-api-zone-is-exported` says what to do with a file that only its own package reads: give it a zone without the api role, listed before the api zone. Before, it only asked you to make the zone and `package.json` agree, and an export line for such a file opened it to everyone.
 - The advice for a file in no zone, the advice of `every-api-zone-is-exported` and the message about a missing config speak of `trueup.yaml` first. Before, they led with the TypeScript form, although `trueup init` writes the YAML one.
 - The schemas for `trueup.yaml` explain every key, so an editor shows what a setting does while you type it. Before, only the keys at the top level had an explanation. The guide on configuration shows how to connect an editor.
+- A mistake in a `trueup.yaml` or in an intent file is reported with its line, as in `trueup.yaml:12`. Before, the message named only the file and the key, and you had to count the entries of a list yourself. The JSON answers of `trueup intents` and the problems of `@vismek-solutions/trueup-schema` hold the number under `line`.
 
 ### Fixed
 
+- `trueup intents check` refuses a goal, an about text, a path or a claim that holds a NUL character or half of an emoji. Such a code stands for no character, and many programs cannot store it. Before, the text was accepted without a word. An intent file that has one fails after the update, and the message names the key.
+- The guide on zones shows how to leave files out of a zone by their name, such as tests beside the code.
 - `trueup migrate` moves the packages that still have an old config when the others already use a `trueup.yaml`. Before, one `trueup.yaml` anywhere in the project stopped it, and you had to write the last files by hand. It still stops when a `trueup.yaml` stands beside an old config, because that move is not finished.
 - The schema for `trueup.yaml` describes `testInternals`, `colocation` and `assets` correctly. Before, it said that `testInternals` refuses an export that only tests read, which is the work of `colocation`. It also said that `assets` belong to a zone, and they need none.
 - The guide on linters says what the modes of fallow's clone detector find. Before, it said that `weak` ignores names. It ignores only the text inside strings, and `semantic` is the mode that finds a renamed copy.

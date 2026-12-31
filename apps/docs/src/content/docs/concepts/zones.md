@@ -225,3 +225,19 @@ zones:
 ```
 
 An exclamation mark in front of a pattern does not do this, although .gitignore uses it that way. In a zone it turns the pattern around, so the pattern stands for every file outside that folder.
+
+To leave files out by their name, put the mark in front of round brackets, and list the endings inside. Write the pattern in quotes, because YAML gives the star and the mark a meaning of their own:
+
+```yaml
+zones:
+  - name: pages
+    patterns: ["src/pages/**/!(*.test|*.fixture).ts"]
+```
+
+A file left out this way still needs a zone of its own. Without one, the check names it:
+
+```
+every-file-belongs-to-a-zone                2 errors
+    src/pages/cart.test.ts  matches no zone
+    src/pages/orders/list.fixture.ts  matches no zone
+```

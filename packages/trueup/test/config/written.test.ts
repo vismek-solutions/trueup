@@ -160,6 +160,15 @@ describe("a project configured by trueup.yaml", () => {
     ]);
   });
 
+  it("names the file and the line of each mistake in the settings", async () => {
+    const written = "zones:\n  - name: core\n    pattern: [src/**]\n";
+
+    expect((await refusalIn(temporaryProject({ "trueup.yaml": written }))).split("\n")).toEqual([
+      expect.stringMatching(/^<project>\/trueup\.yaml:2: "zones\[0\]\.patterns" is missing\. Add the key with /),
+      expect.stringMatching(/^<project>\/trueup\.yaml:3: "zones\[0\]\.pattern" is not a key of /),
+    ]);
+  });
+
   it("asks for an update of trueup when the format is newer than it reads", async () => {
     const project = temporaryProject({ "trueup.yaml": JSON.stringify({ format: 2, anything: true }) });
 

@@ -24,7 +24,7 @@ export const parseTerms = (text: string): WrittenTerms => {
     if (entries.length === 0) refuse("it explains no word", FIX);
     for (const [name, means] of entries) {
       if (isText(means)) terms.push({ name, means: means.trim() });
-      else refuse(`"${name}" has no sentence that explains it`, FIX);
+      else refuse(`"${name}" has no sentence that explains it`, FIX, name);
     }
   });
   return { terms, problems: parsed.kind === "invalid" ? parsed.problems : [] };

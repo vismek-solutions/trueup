@@ -18,7 +18,7 @@ The answer has one of three kinds:
 - **invalid** holds the problems that make the file unreadable.
 - **newer** holds the format the file is written in, and under `reads` the newest one this version knows. Tell your users what to update.
 
-Each problem names the file, says what is wrong and tells how to fix it.
+Each problem names the file, says what is wrong and tells how to fix it. Under `line` it gives the line, counted from 1. The number is left out when no single line holds the problem, such as a key that is missing at the top of the file. The problems under `unfit` have no line either, and they name the claim instead.
 
 The list of terms has a reader of its own, called parseTerms. It takes the text of `terms.yaml`.
 
