@@ -121,7 +121,13 @@ To stop such a change from happening at all, use the sandbox of Claude Code. It 
     "enabled": true,
     "allowUnsandboxedCommands": false,
     "filesystem": {
-      "denyWrite": ["./trueup.yaml", "./packages/*/trueup.yaml", "./trueup.baseline.json"]
+      "denyWrite": [
+        "./trueup.yaml",
+        "./trueup.config.*",
+        "./packages/*/trueup.yaml",
+        "./packages/*/trueup.config.*",
+        "./trueup.baseline.json"
+      ]
     }
   }
 }
@@ -129,10 +135,12 @@ To stop such a change from happening at all, use the sandbox of Claude Code. It 
 
 Without the second setting, an agent may ask to run a refused command again outside the sandbox.
 
-- **The list names your files.** If your config is a trueup.config.ts, write that name instead. Add your rule files and what they import.
+- **Keep both forms of the config in the list.** When a trueup.config.ts and a trueup.yaml stand in one folder, the first one counts. Without its entry, a command could create that file and replace your rules.
+- **A file that does not exist yet is held too.** We tried this on macOS, in the main folder and in a new package.
+- **Add your rule files and what they import.** The list above does not know them.
 - **The hook settings need no entry.** The sandbox refused a command's writes to both files by itself when we tried it on macOS.
-- **The star works on macOS only.** On Linux, and on Windows under WSL2, name the rulebook of each package in full.
-- **Moving a whole package still works.** The rulebook travels with its folder, and the sandbox does not object to that. The guard's message afterwards is how you hear about it.
+- **The star works on macOS only.** On Linux, and on Windows under WSL2, name each file in full, with trueup.config.ts, trueup.config.js and trueup.config.mjs for every package. We have not tried there whether the sandbox holds a file that does not exist yet.
+- **A star lets a command move a whole package.** The rulebook travels with its folder, and the sandbox does not object to that. The guard's message afterwards is how you hear about it. An entry with the full name refused the move when we tried it on macOS.
 - **It limits more than these files.** Network access is restricted too, so read [its own guide](https://code.claude.com/docs/en/sandboxing) before you turn it on.
 
 Your own Claude Code settings, in your home folder, can switch off the hooks of every project. This line in the project's .claude/settings.json keeps its hooks running, whatever those settings say:
