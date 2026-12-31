@@ -1,7 +1,7 @@
 {
   "name": "@vismek-solutions/trueup-schema",
   "version": "0.22.0",
-  "description": "The format of trueup's intent files, with a reader that checks them and a JSON Schema for editors",
+  "description": "The formats of trueup's configuration and intent files, with readers that check them and a JSON Schema for editors",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/vismek-solutions/trueup.git",
@@ -16,7 +16,9 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./intent.schema.json": "./schemas/intent.schema.json"
+    "./config.schema.json": "./schemas/config.schema.json",
+    "./intent.schema.json": "./schemas/intent.schema.json",
+    "./member.schema.json": "./schemas/member.schema.json"
   },
   "types": "./src/index.ts",
   "files": [
@@ -27,7 +29,9 @@
     "access": "public",
     "exports": {
       ".": "./dist/index.js",
-      "./intent.schema.json": "./schemas/intent.schema.json"
+      "./config.schema.json": "./schemas/config.schema.json",
+      "./intent.schema.json": "./schemas/intent.schema.json",
+      "./member.schema.json": "./schemas/member.schema.json"
     },
     "types": "./dist/index.d.ts"
   },

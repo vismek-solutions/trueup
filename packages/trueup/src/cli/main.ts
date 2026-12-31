@@ -9,7 +9,7 @@ import { DEFAULT_COMMAND, withCommand } from "../report/invocation.ts";
 import { type ClaimResult, countOf, type Report } from "../report/model.ts";
 import { renderAcceptance } from "./acceptance.ts";
 import { helpLines } from "./help.ts";
-import { baselineIn, rulebookIn } from "./preamble.ts";
+import { baselineIn, rulebookIn, shadowedNotice } from "./preamble.ts";
 import { render, type RatchetSummary } from "./render.ts";
 import { renderGithub } from "./reports/github.ts";
 import { renderGitlab } from "./reports/gitlab.ts";
@@ -135,7 +135,7 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
   const loaded = await rulebookIn({ cwd, config: given, write });
   if (typeof loaded === "number") return loaded;
 
-  const { config, path, root, memberConfigs } = loaded;
+  const { config, path, root, memberConfigs, shadowed } = loaded;
   const previous = baselineIn(root, write);
   if (typeof previous === "number") return previous;
 
@@ -164,6 +164,7 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
     testInternals: config.testInternals,
     text: config.text,
     rules: config.rules,
+    rulePackages: config.rulePackages,
     runners: config.runners,
     extensions: config.extensions,
     externals: config.externals,
@@ -176,6 +177,7 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
   const baselinePath = baselinePathIn(root);
   const notices = [
     ...(report.notices ?? []),
+    ...shadowed.map((beside) => shadowedNotice(root, beside)).filter((notice) => notice !== null),
     ...openedToAgents(config.protect),
     ...unmatchedDeferrals(config.deferAtWrite, report),
   ];

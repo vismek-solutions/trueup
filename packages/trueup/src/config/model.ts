@@ -6,12 +6,14 @@ import type { MemberGrants } from "../claims/members/grants.ts";
 import type { MemberFolder } from "../claims/members/unread.ts";
 import type { DirectoryLimit } from "../claims/placement/directories.ts";
 import type { ReviewBudget } from "../claims/review/budget.ts";
+import type { AgreedPackages } from "../claims/rule-packages.ts";
 import type { SeamRule } from "../claims/seam.ts";
 import type { TextSettings } from "../text/claims.ts";
 import type { Changes } from "../ports/changes.ts";
 import type { Protection } from "../ports/protection.ts";
-import type { Runner } from "../ports/runner.ts";
+import type { Runner, WrittenRunner } from "../ports/runner.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
+import type { WrittenRule } from "./written/read.ts";
 
 export interface MemberConfig {
   readonly zones: readonly ZoneDefinition[];
@@ -58,7 +60,14 @@ export type ScopedRule = Rule & {
   readonly covers: (path: string) => boolean;
 };
 
-export type ResolvedConfig = Omit<ArchitectureConfig, "rules"> & {
+/** What a configuration file says, before a rule or a linter named by it is found. */
+export type ReadConfig = Omit<ArchitectureConfig, "rules" | "runners"> & {
+  readonly rules?: readonly (Rule | WrittenRule)[] | undefined;
+  readonly runners?: readonly (Runner | WrittenRunner)[] | undefined;
+};
+
+export type ResolvedConfig = Omit<ReadConfig, "rules"> & {
+  readonly rulePackages?: AgreedPackages | undefined;
   readonly zones: readonly ZoneDefinition[];
   readonly assets: readonly string[];
   readonly boundaries: readonly BoundaryRule[];

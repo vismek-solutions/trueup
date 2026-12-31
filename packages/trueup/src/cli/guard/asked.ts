@@ -75,6 +75,7 @@ export const protectionUnder = ({ root, rules }: Root, { start, ...touched }: To
     root,
     always: [
       baselinePathIn(root),
+      ...rules.ruleFiles(),
       ...paths.filter((path) => governsFrom(start, path) || rules.owns(path)),
       ...folders.flatMap(hookSettingsIn),
     ],

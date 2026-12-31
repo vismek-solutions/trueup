@@ -7,7 +7,7 @@ import { toPosix } from "../../paths/posix.ts";
 import { DEFAULT_COMMAND } from "../../report/invocation.ts";
 import { adviceLines } from "../agent-instructions.ts";
 import { EXIT_BAD_USAGE, EXIT_CLEAN, type CommandInput } from "../command.ts";
-import { openedIn, refusedArguments } from "../preamble.ts";
+import { openedIn, refusedArguments, shadowedNotice } from "../preamble.ts";
 import { plural } from "../render.ts";
 import { spoken, tagged } from "../tags.ts";
 import { settingLines } from "./settings.ts";
@@ -74,7 +74,7 @@ export async function runActivate(input: CommandInput): Promise<number> {
   const opened = await openedIn(input);
   if (typeof opened === "number") return opened;
 
-  const { config, root, project, rulebooks } = opened;
+  const { config, root, project, rulebooks, shadowed } = opened;
   const homeless = project.files.filter((file) => project.zoneOf(file) === null);
 
   for (const line of [
@@ -102,6 +102,10 @@ export async function runActivate(input: CommandInput): Promise<number> {
     ...section("directory-limits", limitLines(config, root)),
     ...section("settings", settingLines({ config, read: project.files.length, unguarded: rulebooks.some(openIn(root, config.protect)) })),
     ...standingIn(config, root),
+    ...section(
+      "not-in-force",
+      shadowed.map((path) => shadowedNotice(root, path)).filter((notice) => notice !== null),
+    ),
     "",
     ...tagged("advice", adviceLines(config.command ?? DEFAULT_COMMAND)),
   ]) {

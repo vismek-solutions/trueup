@@ -1,0 +1,221 @@
+import { readFileSync } from "node:fs";
+import { Ajv, type ValidateFunction } from "ajv";
+import { describe, expect, it } from "vitest";
+import { stringify } from "yaml";
+import { CONFIG_FORMAT, type WrittenMember, type WrittenRoot } from "../src/index.ts";
+
+const FILE = "trueup.yaml";
+
+const ZONE = { name: "core", patterns: ["src/core/**"] };
+
+const EVERYWHERE = {
+  zones: [
+    { ...ZONE, role: "wiring", shared: true },
+    { ...ZONE, role: "tests" },
+    { ...ZONE, role: "api", shared: false },
+  ],
+  boundaries: [
+    { from: "core", allow: [] },
+    { from: "core", allow: ["ports"], anchor: "declaring-file", ignoreTypeOnly: true },
+    { from: "core", allow: ["ports"], anchor: "imported-module" },
+  ],
+  seams: [{ generic: "engine", domain: ["shop"], allow: ["price"], minLiteralLength: 4 }],
+  isolate: [{ siblings: "src/features", except: ["shared", { shared: "ui", allow: ["shared"] }], wiring: ["index.ts"] }],
+  rules: [{ use: "./rules/no-raw-sql.ts" }, { use: "../rules/shared.ts" }, { use: "@acme/rules/no-raw-sql" }],
+  maxFilesPerDirectory: 12,
+} as const satisfies Partial<WrittenRoot>;
+
+const EVERY_ROOT_KEY = {
+  ...EVERYWHERE,
+  assets: ["**/*.css"],
+  colocation: true,
+  command: "pnpm lint:arch",
+  deferAtWrite: ["no-declaration-is-written-twice"],
+  duplication: 60,
+  extensions: [".ts"],
+  externals: ["astro:*"],
+  ignoreDirectories: ["dist"],
+  include: ["packages/app"],
+  memberNames: { "packages/admin/app": "admin" },
+  members: ["packages/*"],
+  protect: { paths: ["CLAUDE.md"], except: ["docs/**"], decision: "ask" },
+  readerships: true,
+  reviewable: { additions: 400, deletions: 0, severity: "warning", nearing: 0.8, base: "main", except: ["*.md"] },
+  rulePackages: { "@acme/rules": "^2.1.0" },
+  runners: [
+    { use: "biome", command: ["npx", "biome"], paths: ["src"], maxDiagnostics: 50, write: true },
+    { use: "oxlint", command: ["oxlint"], paths: ["src"], categories: ["correctness"], write: false },
+    { use: "eslint", command: ["eslint"], patterns: ["src/**"], reportSuppressed: true, write: true },
+    {
+      use: "fallow",
+      command: ["fallow"],
+      categories: ["unused-files"],
+      duplication: { mode: "mild", minLines: 5, minTokens: 50 },
+      severity: "warning",
+    },
+  ],
+  testInternals: true,
+  text: {
+    files: ["**/*.md"],
+    comments: true,
+    strings: ["src/**"],
+    marks: [";"],
+    words: [{ word: "utilize", instead: "use" }],
+    maxSentenceWords: 30,
+    maxParagraphSentences: 5,
+    maxInlineCodeWords: 4,
+    links: true,
+    maxSectionWordsWithoutExample: 200,
+  },
+} as const satisfies Required<WrittenRoot>;
+
+const EVERY_MEMBER_KEY = {
+  ...EVERYWHERE,
+  allow: ["schema"],
+  doorsFromExports: true,
+} as const satisfies Required<WrittenMember>;
+
+const ROOT = { zones: [ZONE] };
+
+type Written = Readonly<Record<string, unknown>>;
+
+const ACCEPTED: Written = {
+  "only zones": ROOT,
+  "only members": { members: ["packages/*"] },
+  "format 1": { format: 1, ...ROOT },
+  "a plain list under protect": { ...ROOT, protect: ["CLAUDE.md"] },
+  "a runner without settings": { ...ROOT, runners: [{ use: "biome" }] },
+};
+
+const REFUSED: Written = {
+  "an empty file": null,
+  "a list": [ROOT],
+  "neither zones nor members": { colocation: true },
+  "a newer format": { ...ROOT, format: 2 },
+  "format 0": { ...ROOT, format: 0 },
+  "half a format": { ...ROOT, format: 1.5 },
+  "an unknown key": { ...ROOT, zone: [] },
+  "a key of a package": { ...ROOT, allow: ["schema"] },
+  "a key without a value": { ...ROOT, boundaries: null },
+  "zones that are no list": { zones: ZONE },
+  "a zone without patterns": { zones: [{ name: "core" }] },
+  "a zone with an unknown key": { zones: [{ ...ZONE, pattern: "src/**" }] },
+  "a zone with an unknown role": { zones: [{ ...ZONE, role: "main" }] },
+  "one pattern that is no list": { zones: [{ ...ZONE, patterns: "src/**" }] },
+  "a blank pattern": { zones: [{ ...ZONE, patterns: [""] }] },
+  "a number below zero": { ...ROOT, duplication: -1 },
+  "a number in quotes": { ...ROOT, duplication: "60" },
+  "a switch in quotes": { ...ROOT, colocation: "true" },
+  "a list written as a mapping": { ...ROOT, ignoreDirectories: { add: ["out"] } },
+  "a shared sibling without its list": { ...ROOT, isolate: [{ siblings: "src/a", except: [{ shared: "ui" }] }] },
+  "a number under protect": { ...ROOT, protect: 3 },
+  "an unknown runner": { ...ROOT, runners: [{ use: "tslint" }] },
+  "a runner in a list": { ...ROOT, runners: [{ use: ["biome"] }] },
+  "a runner as a plain name": { ...ROOT, runners: ["biome"] },
+  "a setting of another runner": { ...ROOT, runners: [{ use: "fallow", paths: ["src"] }] },
+  "a rule as a plain path": { ...ROOT, rules: ["./rules/no-raw-sql.ts"] },
+  "a rule with settings": { ...ROOT, rules: [{ use: "./rules/no-raw-sql.ts", version: "1" }] },
+  "a rule from the top of the disk": { ...ROOT, rules: [{ use: "/rules/no-raw-sql.ts" }] },
+  "a rule with a named export": { ...ROOT, rules: [{ use: "./rules.ts#noRawSql" }] },
+  "a rule with a backslash": { ...ROOT, rules: [{ use: ".\\rules\\no-raw-sql.ts" }] },
+  "a version that is a number": { ...ROOT, rulePackages: { "@acme/rules": 2.1 } },
+};
+
+const MEMBER_REFUSED: Written = {
+  "an empty file": null,
+  "no zones": { allow: ["schema"] },
+  "a key of the main file": { ...ROOT, runners: [] },
+  "an unknown key": { ...ROOT, allows: [] },
+  "a newer format": { ...ROOT, format: 2 },
+};
+
+const schemaIn = (name: string): object =>
+  JSON.parse(readFileSync(new URL(`../schemas/${name}.schema.json`, import.meta.url), "utf8"));
+
+const fitsOf = (name: string): ValidateFunction =>
+  new Ajv({ strictTypes: false, schemas: name === "config" ? [] : [schemaIn("config")] }).compile(schemaIn(name));
+
+const refusedBy = (takes: (written: unknown) => boolean, tried: Written): readonly string[] =>
+  Object.entries(tried)
+    .filter(([, written]) => !takes(written))
+    .map(([name]) => name);
+
+const problemsIn = (text: string): readonly string[] => {
+  const parsed = CONFIG_FORMAT.parseRoot(FILE, text);
+  return parsed.kind === "invalid" ? parsed.problems.map(({ says, fix }) => `${says}: ${fix}`) : [parsed.kind];
+};
+
+describe("the format of trueup.yaml", () => {
+  it("is the same for the schema and for the reader", () => {
+    const fits = fitsOf("config");
+    const tried = { "every key": EVERY_ROOT_KEY, ...ACCEPTED, ...REFUSED };
+
+    expect(refusedBy((written) => fits(written), tried)).toEqual(Object.keys(REFUSED));
+    expect(refusedBy((written) => CONFIG_FORMAT.parseRoot(FILE, stringify(written)).kind === "valid", tried)).toEqual(
+      Object.keys(REFUSED),
+    );
+  });
+
+  it("is the same for the schema and for the reader in a package", () => {
+    const fits = fitsOf("member");
+    const tried = { "every key": EVERY_MEMBER_KEY, "only zones": ROOT, ...MEMBER_REFUSED };
+
+    expect(refusedBy((written) => fits(written), tried)).toEqual(Object.keys(MEMBER_REFUSED));
+    expect(refusedBy((written) => CONFIG_FORMAT.parseMember(FILE, stringify(written)).kind === "valid", tried)).toEqual(
+      Object.keys(MEMBER_REFUSED),
+    );
+  });
+
+  it("hands over the settings as they are written, without the format", () => {
+    expect(CONFIG_FORMAT.parseRoot(FILE, stringify({ format: 1, ...EVERY_ROOT_KEY }))).toEqual({
+      kind: "valid",
+      config: EVERY_ROOT_KEY,
+    });
+  });
+
+  it("writes settings that read back the same, the format first and a repeated list in full", () => {
+    const text = CONFIG_FORMAT.textOf({ ...EVERY_ROOT_KEY, assets: EVERY_ROOT_KEY.externals });
+
+    expect(text).toMatch(/^format: 1\n/);
+    expect(text).toContain("assets:\n  - astro:*\n");
+    expect(text).toContain("externals:\n  - astro:*\n");
+    expect(CONFIG_FORMAT.parseRoot(FILE, text)).toEqual({
+      kind: "valid",
+      config: { ...EVERY_ROOT_KEY, assets: ["astro:*"] },
+    });
+  });
+
+  it("names only the format of a file that a newer version wrote", () => {
+    expect(CONFIG_FORMAT.parseRoot(FILE, "format: 2\nlayers: []\n")).toEqual({ kind: "newer", format: 2, reads: 1 });
+  });
+
+  it("says where each problem is and what to write instead", () => {
+    const text = `
+zones:
+  - name: core
+    patterns: src/**
+allow: [schema]
+colour: red
+rulePackages:
+  "@acme/rules": 2
+rules:
+  - use: "#one"
+`;
+    expect(problemsIn(text)).toEqual([
+      '"zones[0].patterns" is not a list: write each entry on its own line, with a hyphen in front of it',
+      '"allow" is not a key of the main configuration: move it to the trueup.yaml of the package it is about',
+      expect.stringMatching(/^"colour" is not a key of the main configuration: use only zones, boundaries, /),
+      expect.stringMatching(/^"rulePackages.@acme\/rules" is not a version in quotes: /),
+      expect.stringMatching(/^"rules\[0\].use" is not the path of a rule: /),
+    ]);
+  });
+
+  it("refuses a pattern that YAML reads as something else", () => {
+    const pattern = (written: string): readonly string[] =>
+      problemsIn(`zones:\n  - name: core\n    patterns:\n      - ${written}\n`);
+
+    expect(pattern("!(old)/**")).toEqual([expect.stringContaining("it is not valid YAML")]);
+    expect(pattern("**/*.ts")).toEqual([expect.stringContaining("it is not valid YAML")]);
+    expect(pattern('"!(old)/**"')).toEqual(["valid"]);
+  });
+});

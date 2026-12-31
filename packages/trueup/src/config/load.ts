@@ -1,6 +1,6 @@
 import { statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import type { WrittenMember } from "@vismek-solutions/trueup-schema";
 import { checkoutAt } from "../paths/checkout.ts";
 import { toPosix } from "../paths/posix.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
@@ -22,15 +22,20 @@ import {
   zonesInnermostFirst,
   type Member,
 } from "./members.ts";
-import type { ArchitectureConfig, MemberConfig, ResolvedConfig } from "./model.ts";
+import type { ArchitectureConfig, MemberConfig, ReadConfig, ResolvedConfig } from "./model.ts";
 import { negatedIn } from "./negated.ts";
-import { allowEmittedSpecifiers } from "./specifiers.ts";
+import { importedFrom, settled } from "./specifiers.ts";
+import { agreedPackagesIn } from "./written/packages.ts";
+import { isWritten, misnamedConfigIn, shadowedBy, writtenMemberAt, writtenRootAt } from "./written/read.ts";
+import { rulesFrom } from "./written/rules.ts";
 
 export interface LoadedConfig {
   readonly config: ResolvedConfig;
   readonly path: string;
   readonly root: string;
   readonly memberConfigs: readonly string[];
+  /** Every `trueup.yaml` that an older configuration beside it keeps out of force. */
+  readonly shadowed: readonly string[];
   readonly owns: Membership["owns"];
 }
 
@@ -59,18 +64,6 @@ export const rulebooksInCheckoutAbove = (from: string): string[] => {
   return found;
 };
 
-export const messageOf = (failure: unknown): string =>
-  failure instanceof Error ? failure.message : String(failure);
-
-const importedFrom = async (path: string): Promise<unknown> => {
-  allowEmittedSpecifiers();
-  try {
-    return await import(pathToFileURL(path).href);
-  } catch (failure) {
-    throw new Error(`${path} could not be read: ${messageOf(failure)}`, { cause: failure });
-  }
-};
-
 const exportedFrom = async (path: string, kind: ConfigKind): Promise<object> => {
   const imported = await importedFrom(path);
   const config = (imported as { default?: unknown }).default;
@@ -90,7 +83,7 @@ const declaresZones = (config: object): boolean => {
   return Array.isArray(zones) && zones.length > 0;
 };
 
-const assertNoneNegated = (path: string, config: ArchitectureConfig): void => {
+const assertNoneNegated = (path: string, config: ReadConfig): void => {
   const negated = negatedIn(config);
   if (negated.length > 0) throw new Error(negated.map((said) => `${path} ${said}`).join("\n"));
 };
@@ -99,23 +92,30 @@ type MemberNames = Readonly<Record<string, string>>;
 
 const folderOf = (root: string, directory: string): string => toPosix(relative(root, directory));
 
+const readMemberAt = async (path: string): Promise<MemberConfig | WrittenMember> =>
+  isWritten(path) ? writtenMemberAt(path) : ((await exportedFrom(path, "member")) as MemberConfig);
+
 const memberAt = async (root: string, directory: string, names: MemberNames): Promise<Member> => {
   const relativePath = folderOf(root, directory);
   const configPath = configIn(directory);
   if (configPath === null) {
-    throw new Error(`${relativePath} matches a \`members\` pattern but holds no configuration file`);
+    throw new Error(
+      misnamedConfigIn(directory) ??
+        `${relativePath} matches a \`members\` pattern but holds no configuration file`,
+    );
   }
 
-  const config = await exportedFrom(configPath, "member");
+  const config = await readMemberAt(configPath);
   if (!declaresZones(config)) throw new Error(`${configPath} declares no zones`);
 
-  assertNoneNegated(configPath, { isolate: (config as MemberConfig).isolate });
+  assertNoneNegated(configPath, { isolate: config.isolate });
+  const rules = await rulesFrom(configPath, config.rules ?? []);
 
   return {
     name: names[relativePath] ?? relativePath.slice(relativePath.lastIndexOf("/") + 1),
     directory: relativePath,
     configPath,
-    config: withDerivedDoors(config as MemberConfig, directory),
+    config: withDerivedDoors({ ...config, rules }, directory),
   };
 };
 
@@ -136,7 +136,7 @@ const assertClaimedOnce = (members: readonly Member[], zones: readonly ZoneDefin
 };
 
 const withMembers = (
-  config: ArchitectureConfig,
+  config: Omit<ReadConfig, "rules"> & Pick<ArchitectureConfig, "rules">,
   members: readonly Member[],
   root: string,
 ): ResolvedConfig => {
@@ -179,28 +179,35 @@ const misnamedIn = (names: MemberNames, folders: readonly string[]): readonly st
 
 const membersUnder = async (
   root: string,
-  { members: patterns = [], memberNames = {} }: ArchitectureConfig,
-): Promise<Member[]> => {
+  { members: patterns = [], memberNames = {} }: ReadConfig,
+): Promise<readonly Member[]> => {
   const directories = memberDirectories(root, patterns);
-  const settled = await Promise.allSettled(directories.map((directory) => memberAt(root, directory, memberNames)));
+  const { values, refusals } = await settled(directories.map((directory) => memberAt(root, directory, memberNames)));
 
   const refused = [
     ...misnamedIn(
       memberNames,
       directories.map((directory) => folderOf(root, directory)),
     ),
-    ...settled.filter((outcome) => outcome.status === "rejected").map((outcome) => messageOf(outcome.reason)),
+    ...refusals,
   ];
   if (refused.length > 0) throw new Error(refused.join("\n"));
 
-  return settled.filter((outcome) => outcome.status === "fulfilled").map((outcome) => outcome.value);
+  return values;
 };
 
-export const rootConfigAt = async (path: string): Promise<ArchitectureConfig> => {
-  const exported = await exportedFrom(path, "root");
-  const config = exported as ArchitectureConfig;
+const readRootAt = async (path: string): Promise<ReadConfig> => {
+  if (!isWritten(path)) return (await exportedFrom(path, "root")) as ArchitectureConfig;
 
-  if ((config.members ?? []).length === 0 && !declaresZones(exported)) throw new Error(`${path} declares no zones`);
+  const { rulePackages: _, ...config } = writtenRootAt(path);
+  return config;
+};
+
+/** Reads the settings of a root and runs no rule file that it names. */
+export const rootSettingsAt = async (path: string): Promise<ReadConfig> => {
+  const config = await readRootAt(path);
+
+  if ((config.members ?? []).length === 0 && !declaresZones(config)) throw new Error(`${path} declares no zones`);
 
   assertNoneNegated(path, config);
   return config;
@@ -219,16 +226,19 @@ const assertFoldersExist = (path: string, include: readonly string[]): void => {
 };
 
 export async function loadConfig(path: string): Promise<LoadedConfig> {
-  const config = await rootConfigAt(path);
+  const settings = await rootSettingsAt(path);
   const root = dirname(path);
-  assertFoldersExist(path, config.include ?? []);
-  const members = await membersUnder(root, config);
+  assertFoldersExist(path, settings.include ?? []);
+  const members = await membersUnder(root, settings);
+  const config = { ...settings, rules: await rulesFrom(path, settings.rules ?? []) };
+  const memberConfigs = members.map((member) => member.configPath);
 
   return {
-    config: withMembers(config, members, root),
+    config: { ...withMembers(config, members, root), rulePackages: agreedPackagesIn(path, memberConfigs) },
     path,
     root,
-    memberConfigs: members.map((member) => member.configPath),
+    memberConfigs,
+    shadowed: [path, ...memberConfigs].map(shadowedBy).filter((beside) => beside !== null),
     owns: membershipIn(root, config.members ?? []).owns,
   };
 }

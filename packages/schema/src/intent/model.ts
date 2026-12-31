@@ -19,9 +19,3 @@ export interface Term {
   readonly name: string;
   readonly means: string;
 }
-
-export interface Problem {
-  readonly file: string;
-  readonly says: string;
-  readonly fix: string;
-}

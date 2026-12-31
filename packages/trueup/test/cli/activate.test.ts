@@ -361,7 +361,7 @@ describe("the block an agent reads at the start of a session", () => {
     const code = await runActivate({ cwd: "/", argv: [], write: (line) => lines.push(line) });
 
     expect(code).toBe(3);
-    expect(lines).toEqual(["no trueup.config.ts found"]);
+    expect(lines).toEqual(["no trueup.config.ts or trueup.yaml found"]);
   });
 
   it("reports a clean run, so a hook running it does not read as a failure", async () => {

@@ -109,6 +109,17 @@ describe("a shell command that touches a protected file", () => {
     expect(answer.hookSpecificOutput?.hookEventName).toBe("PostToolUse");
   });
 
+  it("[shell-changes/user-told] shows a rule file that a trueup.yaml names, changed or newly written", async () => {
+    discard(inProject("trueup.config.ts"));
+    const rules = [{ use: "./rules/held.ts" }, { use: "./rules/new.ts" }];
+    put("trueup.yaml", JSON.stringify({ format: 1, members: ["packages/*"], rules }));
+    put("rules/held.ts", "export {};\n");
+
+    const answer = await afterRunning("echo '//' >> rules/held.ts; echo '//' > rules/new.ts; echo x > rules/free.ts");
+
+    expect(linesOf(answer)).toEqual(["changed rules/held.ts", "added rules/new.ts"]);
+  });
+
   it("[shell-changes/user-told] shows it when the rules themselves are gone, broken or loosened", async () => {
     expect(linesOf(await afterRunning("echo 'export default {' > trueup.config.ts"))).toEqual(["changed trueup.config.ts"]);
     expect(linesOf(await afterRunning("mv trueup.config.ts trueup.config.mjs"))).toEqual([

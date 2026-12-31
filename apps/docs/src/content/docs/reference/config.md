@@ -3,11 +3,12 @@ title: Configuration
 description: Every key the config file accepts, and what each one does.
 ---
 
-The config is a file named trueup.config.ts, and the folder that holds it is the project root. The same name ending in .js or .mjs works too.
+The config is one file, and the folder that holds it is the project root. Write it in one of two forms:
 
-trueup looks for it in the folder you start it in, then in each parent folder. In [a workspace](/concepts/monorepos/), the config that lists the packages is the root, also when you start inside one of them.
+- **trueup.config.ts** is TypeScript, so your editor completes the keys, and the file can read the environment. That is useful for anything that should behave differently in CI. The same name ending in .js or .mjs works too.
+- **[trueup.yaml](#the-config-as-yaml)** holds the same settings as plain data. No code runs in it.
 
-Because the file is TypeScript, it can read the environment. That is useful for anything that should behave differently in CI.
+trueup looks for the config in the folder you start it in, then in each parent folder. In [a workspace](/concepts/monorepos/), the config that lists the packages is the root, also when you start inside one of them.
 
 ```ts
 // trueup.config.ts
@@ -36,6 +37,84 @@ export default defineConfig({
 
 Only the zones are required. A config with zones alone already runs [the checks that need no key of their own](/checks/).
 
+## The config as YAML
+
+This trueup.yaml says the same as the config above:
+
+```yaml
+# trueup.yaml
+format: 1
+zones:
+  - name: spec
+    patterns: ["**/*.test.ts"]
+    role: tests
+  - name: components
+    patterns: [src/components/**]
+  - name: hooks
+    patterns: [src/hooks/**]
+  - name: api
+    patterns: [src/api/**]
+  - name: domain
+    patterns: [src/domain/**]
+  - name: app
+    patterns: [src/**]
+    role: wiring
+boundaries:
+  - from: components
+    allow: [hooks, api]
+  - from: hooks
+    allow: [api]
+  - from: api
+    allow: []
+seams:
+  - generic: components
+    domain: [domain]
+colocation: true
+maxFilesPerDirectory: 12
+runners:
+  - use: oxlint
+    paths: [src]
+```
+
+The other pages show most settings in TypeScript. In YAML, each has the same key and the same shape, with these differences:
+
+- **Some values need quotes.** A value that starts with a sign such as `*`, `@` or `!` means something else in YAML.
+- **A linter is an entry with its name under use.** Its options stand beside the name. See [adding one in YAML](/integrations/linters/#in-a-yaml-config).
+- **A rule of your own is a path.** The code stands in [a file of its own](/checks/custom-rules/#rules-in-a-yaml-config).
+
+The file has to be called trueup.yaml. When it is named trueup.yml, the run stops and tells you the right name.
+
+### The number of the format
+
+The first line of the example says which format the file is written in. A file without it is read as format 1.
+
+- **A newer trueup reads every older format.** It never changes the file by itself.
+- **An older trueup stops at a higher number.** It asks you to update trueup.
+
+### Moving from TypeScript
+
+When both files are in one folder, trueup.config.ts counts, and every run says so. One command writes the YAML from the config you have. [Move to trueup.yaml](/reference/move-to-yaml/) goes through it step by step.
+
+### Adding a folder to the ignored ones
+
+A list you write replaces the default list, in both forms. TypeScript can take over the defaults of `ignoreDirectories` by name. In YAML, copy them and add your own folder at the end:
+
+```yaml
+ignoreDirectories:
+  - .git
+  - node_modules
+  - dist
+  - build
+  - out
+  - coverage
+  - .next
+  - .turbo
+  - .trueup-cache
+  - notes
+```
+
+A later version of trueup may add a folder to its defaults. Your copy does not get it, so compare the two when you update.
+
 ## Root config
 
 Settings with several options, such as zones and text, have a section of their own after the table.
@@ -47,6 +126,7 @@ Settings with several options, such as zones and text, have a section of their o
 | `seams` | `SeamRule[]` | none | [Domain leaks with no import](/checks/seams/). |
 | `isolate` | `IsolationRule[]` | none | [Sibling directories](/checks/isolation/) kept apart. |
 | `rules` | `Rule[]` | none | [Rules you write yourself](/checks/custom-rules/). |
+| `rulePackages` | `Record<string, string>` | none | Only in trueup.yaml. [The version each package of rules must have](/checks/custom-rules/#one-version-of-a-rule-package-for-everybody). |
 | `runners` | `Runner[]` | none | [Delegated tools](/integrations/linters/). |
 | `members` | `string[]` | none | Globs naming [monorepo members](/concepts/monorepos/). Each reaches [as many folders down as it has parts](/concepts/monorepos/#packages-at-any-depth). An exclamation mark in front [leaves a package out](/concepts/monorepos/#leaving-a-package-out). |
 | `memberNames` | `Record<string, string>` | the name of each member's folder | Another name for a member, keyed by its folder as written from the root down. Needed when [two packages have one folder name](/concepts/monorepos/#two-packages-with-one-folder-name). |
@@ -54,8 +134,8 @@ Settings with several options, such as zones and text, have a section of their o
 | `extensions` | `string[]` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` | Replaces that list rather than adding to it. |
 | `assets` | `string[]` | none | Globs naming [files a rule may read but nothing parses](/checks/custom-rules/#files-that-are-read-but-never-parsed), such as stylesheets. An exclamation mark in front of a pattern is refused beside other patterns. |
 | `externals` | `string[]` | none | [Specifiers your build tool supplies](/concepts/boundaries/#imports-your-build-tool-supplies). |
-| `ignoreDirectories` | `string[]` | `.git node_modules dist build out coverage .next .turbo .trueup-cache` | Directory basenames never walked into. Replaces the list. The package exports the defaults as `IGNORED_DIRECTORIES`, so `[...IGNORED_DIRECTORIES, "generated"]` adds one name and keeps the rest. A git worktree inside the project is passed over whatever its name, and a submodule is read. |
-| `protect` | `string[]` or `{ paths?, except?, decision? }` | every rulebook, the baseline and the hook settings | [Extra paths an agent may not edit](/agents/protection/#the-rulebook-goes-through-you), and [the files opened to it](/agents/protection/#opening-single-files). |
+| `ignoreDirectories` | `string[]` | `.git node_modules dist build out coverage .next .turbo .trueup-cache` | Directory basenames never walked into. Replaces the list. The package exports the defaults as `IGNORED_DIRECTORIES`, so `[...IGNORED_DIRECTORIES, "generated"]` adds one name and keeps the rest. In YAML, [copy the list](#adding-a-folder-to-the-ignored-ones). A git worktree inside the project is passed over whatever its name, and a submodule is read. |
+| `protect` | `string[]` or `{ paths?, except?, decision? }` | every rulebook, the rule files a trueup.yaml names, the baseline and the hook settings | [Extra paths an agent may not edit](/agents/protection/#the-rulebook-goes-through-you), and [the files opened to it](/agents/protection/#opening-single-files). |
 | `deferAtWrite` | `string[]` | none | [Claims the guard lets through at write time](/agents/guard/#claims-that-can-wait-for-the-full-check). The full check still reports them. |
 | `maxFilesPerDirectory` | `number` | off | [Directory size limit](/checks/placement/#directory-size). |
 | `duplication` | `number` | off | [Shortest declaration worth reporting](/checks/duplication/), in characters. |
@@ -156,7 +236,7 @@ protect: { paths: ["CLAUDE.md"], decision: "deny" }
 protect: { paths: ["docs/**"], except: ["docs/drafts/**"] }
 ```
 
-Every rulebook, the baseline and the hook settings are [covered with no configuration at all](/agents/protection/#the-rulebook-goes-through-you).
+Every rulebook, the rule files a trueup.yaml names, the baseline and the hook settings are [covered with no configuration at all](/agents/protection/#the-rulebook-goes-through-you).
 
 - **paths** adds files of your own. A plain list is the short form of it.
 - **except** opens a file to agents in every mode, also one of those that need no configuration. Every run names the files you opened. See [when to make an exception](/agents/protection/#opening-single-files).
@@ -175,7 +255,7 @@ export default defineMember({
 })
 ```
 
-These are all the keys a member takes. Every other key stays in the root config, and the run refuses a member that sets one.
+These are all the keys a member takes. Every other key stays in the root config, and the run refuses a member that sets one. A member can also be [a trueup.yaml](/concepts/monorepos/#the-files-as-yaml) with the same keys.
 
 - **zones** is required, and its patterns count from the package's own folder. So do the ones under isolate.
 - **allow** names the other packages this one may reach. See [what a member may reach](/concepts/monorepos/#what-a-member-may-reach).
@@ -187,6 +267,7 @@ These are all the keys a member takes. Every other key stays in the root config,
 | | |
 |---|---|
 | `npx trueup init` | write a starting config, and one per workspace package |
+| `npx trueup migrate` | [write a trueup.yaml](/reference/move-to-yaml/) beside each config in TypeScript or JavaScript, with the same rules |
 | `npx trueup` | the full report |
 | `npx trueup --dots` | one character per claim |
 | `npx trueup --next` | one problem, then stop |

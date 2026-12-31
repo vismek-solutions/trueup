@@ -4,7 +4,7 @@ import type { Protection, ProtectionRule } from "../ports/protection.ts";
 import type { TextSettings } from "../text/claims.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
 import { named } from "./keys.ts";
-import type { ArchitectureConfig } from "./model.ts";
+import type { ReadConfig } from "./model.ts";
 
 interface PatternList {
   readonly at: string;
@@ -79,7 +79,7 @@ const isolateLists = ({ siblings, except = [], wiring = [] }: IsolationRule): re
   ];
 };
 
-const listsIn = (config: ArchitectureConfig): readonly PatternList[] => [
+const listsIn = (config: ReadConfig): readonly PatternList[] => [
   ...protectLists(config.protect ?? []),
   ...zoneLists(config.zones ?? []),
   ...(config.isolate ?? []).flatMap(isolateLists),
@@ -88,7 +88,7 @@ const listsIn = (config: ArchitectureConfig): readonly PatternList[] => [
   { at: "reviewable.except", patterns: config.reviewable?.except ?? [], effect: SPARES_THE_REST, allowedAlone: true },
 ];
 
-export const negatedIn = (config: ArchitectureConfig): readonly string[] =>
+export const negatedIn = (config: ReadConfig): readonly string[] =>
   listsIn(config).flatMap(({ at, patterns, effect, allowedAlone }) => {
     if (allowedAlone && patterns.length === 1) return [];
 

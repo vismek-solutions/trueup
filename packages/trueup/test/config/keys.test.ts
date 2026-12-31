@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadConfig, messageOf } from "../../src/config/load.ts";
+import { loadConfig } from "../../src/config/load.ts";
+import { messageOf } from "../../src/config/specifiers.ts";
 import { fixtureAt } from "../support/fixtures.ts";
 
 const rulebookIn = (fixture: string): string => join(fixtureAt(fixture), "trueup.config.ts");

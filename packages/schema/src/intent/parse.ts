@@ -1,12 +1,19 @@
 import picomatch from "picomatch";
-import { type Fields, isFields, isText, readFields, type Refuse } from "./fields.ts";
-import type { CheckKind, Claim, Intent, Problem } from "./model.ts";
+import {
+  type Fields,
+  isFields,
+  isText,
+  parseWritten,
+  type Problem,
+  type Refuse,
+  type Unread,
+} from "../shared/written.ts";
+import type { CheckKind, Claim, Intent } from "./model.ts";
 import { unfitIn } from "./unfit.ts";
 
 export type ParsedIntent =
   | { readonly kind: "valid"; readonly intent: Intent; readonly unfit: readonly Problem[] }
-  | { readonly kind: "invalid"; readonly problems: readonly Problem[] }
-  | { readonly kind: "newer"; readonly format: number; readonly reads: number };
+  | Unread;
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FORMAT = 1;
@@ -18,14 +25,6 @@ const refuseUnknownKeys = (fields: Fields, known: readonly string[], refuse: Ref
   for (const key of Object.keys(fields)) {
     if (!known.includes(key)) refuse(`"${key}" is not a key it can hold`, `use only ${known.join(", ")}`);
   }
-};
-
-const isNewer = (format: unknown): format is number =>
-  typeof format === "number" && Number.isInteger(format) && format > FORMAT;
-
-const refuseUnknownFormat = (fields: Fields, refuse: Refuse): void => {
-  if (!("format" in fields) || fields.format === FORMAT) return;
-  refuse('"format" is not the number of a format', `write format: ${FORMAT}, or remove the line`);
 };
 
 const idIn = (value: unknown, key: string, refuse: Refuse): string => {
@@ -103,20 +102,9 @@ const coversIn = (value: unknown, refuse: Refuse): readonly string[] => {
   return value;
 };
 
-export const parseIntent = (file: string, text: string): ParsedIntent => {
-  const problems: Problem[] = [];
-  const refuse: Refuse = (says, fix) => {
-    problems.push({ file, says, fix });
-  };
-
-  const fields = readFields(text, refuse);
-  if (fields === undefined) return { kind: "invalid", problems };
-
-  if (isNewer(fields.format)) return { kind: "newer", format: fields.format, reads: FORMAT };
-
-  refuseUnknownFormat(fields, refuse);
+const intentIn = (file: string, fields: Fields, refuse: Refuse): Intent => {
   refuseUnknownKeys(fields, INTENT_KEYS, refuse);
-  const intent: Intent = {
+  return {
     file,
     id: idIn(fields.intent, "intent", refuse),
     goal: sentenceIn(fields.goal, "goal", refuse),
@@ -124,6 +112,10 @@ export const parseIntent = (file: string, text: string): ParsedIntent => {
     covers: coversIn(fields.covers, refuse),
     claims: claimsIn(fields.claims, refuse),
   };
+};
 
-  return problems.length > 0 ? { kind: "invalid", problems } : { kind: "valid", intent, unfit: unfitIn(intent) };
+export const parseIntent = (file: string, text: string): ParsedIntent => {
+  const parsed = parseWritten({ file, text, reads: FORMAT }, (fields, refuse) => intentIn(file, fields, refuse));
+  if (parsed.kind !== "valid") return parsed;
+  return { kind: "valid", intent: parsed.value, unfit: unfitIn(parsed.value) };
 };

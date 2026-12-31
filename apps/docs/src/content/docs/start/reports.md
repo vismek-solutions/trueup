@@ -76,7 +76,7 @@ Some ways to reach a file are not counted, so no rule can judge them:
 | `1` | errors |
 | `2` | the baseline holds entries nothing reports any more |
 | `3` | no rulebook found |
-| `4` | an argument it does not know |
+| `4` | an argument it does not know, or a config already there where a command would write one |
 | `5` | the rulebook or the baseline would not load |
 
 ## Other ways to print it

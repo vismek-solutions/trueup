@@ -10,6 +10,7 @@ import { runGuard } from "./guard/run.ts";
 import { runInit } from "./init/run.ts";
 import { runIntentsCommand } from "./intents/run.ts";
 import { runCli } from "./main.ts";
+import { runMigrate } from "./migrate/run.ts";
 import { runText } from "./text/run.ts";
 
 const argv = process.argv.slice(2);
@@ -21,6 +22,7 @@ type Command = (input: CommandInput) => number | Promise<number>;
 
 const COMMANDS: Record<string, Command> = {
   init: runInit,
+  migrate: runMigrate,
   explain: runExplain,
   activate: runActivate,
   "agent-instructions": runAgentInstructions,
@@ -37,7 +39,7 @@ const read = async (): Promise<string> => {
 
 const CONFIG = "--config=";
 
-const READS_NO_RULEBOOK = new Set(["init", "docs", "intents"]);
+const READS_NO_RULEBOOK = new Set(["init", "migrate", "docs", "intents"]);
 
 const cwd = process.cwd();
 const given = READS_NO_RULEBOOK.has(argv[0] ?? "") ? undefined : argv.find((entry) => entry.startsWith(CONFIG));

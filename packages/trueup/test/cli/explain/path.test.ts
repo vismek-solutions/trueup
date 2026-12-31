@@ -284,7 +284,7 @@ describe("explaining a path before writing it", () => {
     const code = await runExplain({ cwd: "/", argv: ["x.ts"], write: (line) => (output += `${line}\n`) });
 
     expect(code).toBe(3);
-    expect(output).toBe("no trueup.config.ts found\n");
+    expect(output).toBe("no trueup.config.ts or trueup.yaml found\n");
   });
 });
 

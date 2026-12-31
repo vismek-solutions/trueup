@@ -1,4 +1,5 @@
 import { registerHooks } from "node:module";
+import { pathToFileURL } from "node:url";
 
 type Resolve = (specifier: string, context: unknown) => unknown;
 
@@ -36,7 +37,7 @@ const attempt = (specifier: string, context: unknown, next: Resolve): unknown =>
 
 let allowed = false;
 
-export const allowEmittedSpecifiers = (): void => {
+const allowEmittedSpecifiers = (): void => {
   if (allowed) return;
   allowed = true;
 
@@ -52,4 +53,29 @@ export const allowEmittedSpecifiers = (): void => {
       return typed(next(specifier, context)) as ReturnType<typeof next>;
     },
   });
+};
+
+export const messageOf = (failure: unknown): string =>
+  failure instanceof Error ? failure.message : String(failure);
+
+export const importedFrom = async (path: string): Promise<unknown> => {
+  allowEmittedSpecifiers();
+  try {
+    return await import(pathToFileURL(path).href);
+  } catch (failure) {
+    throw new Error(`${path} could not be read: ${messageOf(failure)}`, { cause: failure });
+  }
+};
+
+export interface Settled<Value> {
+  readonly values: readonly Value[];
+  readonly refusals: readonly string[];
+}
+
+export const settled = async <Value>(work: readonly Promise<Value>[]): Promise<Settled<Value>> => {
+  const outcomes = await Promise.allSettled(work);
+  return {
+    values: outcomes.filter((outcome) => outcome.status === "fulfilled").map((outcome) => outcome.value),
+    refusals: outcomes.filter((outcome) => outcome.status === "rejected").map((outcome) => messageOf(outcome.reason)),
+  };
 };

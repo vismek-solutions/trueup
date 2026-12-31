@@ -1,7 +1,10 @@
-import { readSets, readSources, type DiscoverFilesOptions } from "../adapters/node-files.ts";
+import { dirname } from "node:path";
+import { filesUnder, readSets, readSources, type DiscoverFilesOptions } from "../adapters/node-files.ts";
 import { parseEach, parseModule } from "../adapters/parse/oxc-parse.ts";
 import { readProse } from "../adapters/text/prose.ts";
 import { createResolver } from "../adapters/oxc-resolve.ts";
+import { configIn } from "../config/member-folders.ts";
+import { isWritten } from "../config/written/read.ts";
 import { buildSymbolGraph } from "../graph/build.ts";
 import type { SymbolGraph } from "../graph/model.ts";
 import { buildLexicon } from "../lexicon/build.ts";
@@ -40,6 +43,16 @@ export interface InspectOptions {
   readonly parseSources?: ParseSources | undefined;
 }
 
+type Searched = Pick<DiscoverFilesOptions, "roots" | "ignoreDirectories" | "ignoreFiles">;
+
+/** Every `trueup.yaml` that no rulebook reads. It is no source file, so the analysis alone would never meet it. */
+const unreadRulebooksIn = ({ roots, ignoreDirectories, ignoreFiles = [] }: Searched): readonly string[] =>
+  filesUnder({
+    roots,
+    ignoreDirectories,
+    wanted: (path) => isWritten(path) && !ignoreFiles.includes(path) && configIn(dirname(path)) === path,
+  });
+
 export const analyseProject = (options: InspectOptions) => {
   const { root, roots, zones, extensions, externals, ignoreDirectories, ignoreFiles, overlay } = options;
   const { parseSources = parseEach } = options;
@@ -52,10 +65,11 @@ export const analyseProject = (options: InspectOptions) => {
   const graph = buildSymbolGraph({ modules, resolve });
   const assignment = assignZones({ root, files: [...graph.files], zones });
   const lexicon = buildLexicon({ facts, sources, readProse });
+  const unread = assignZones({ root, files: unreadRulebooksIn(roughly), zones }).unclassified;
 
   return {
     graph,
-    zones: assignment,
+    zones: { ...assignment, unclassified: [...assignment.unclassified, ...unread] },
     lexicon,
     project: buildProject({ root, graph, zones: assignment, lexicon, sources, assets }),
   };

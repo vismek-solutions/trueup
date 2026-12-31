@@ -90,6 +90,7 @@ export default defineConfig({
           label: "Reference",
           items: [
             { label: "Configuration", link: "/reference/config/" },
+            { label: "Move to trueup.yaml", link: "/reference/move-to-yaml/" },
             { label: "How trueup is tested", link: "/reference/testing/" },
           ],
         },

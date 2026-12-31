@@ -1,6 +1,8 @@
 ---
 title: Rules you write yourself
 description: Anything the config does not cover, written as a plain TypeScript function over your project.
+claims:
+  - every-rule-package-has-the-agreed-version#one-version-of-a-rule-package-for-everybody
 ---
 
 Some rules fit only your project: a naming convention, a package that one place alone may import, an entry point everything goes through. You write such a rule as a TypeScript function over the project.
@@ -31,6 +33,65 @@ export default defineConfig({
 ```
 
 A rule returns a list of issues, and an empty list means it passed. Only the message is required. Add file and at to show where the problem is. An issue counts as an error unless you set its severity to warning.
+
+## Rules in a YAML config
+
+A [trueup.yaml](/reference/config/#the-config-as-yaml) holds no code, so it names each rule by its path:
+
+```yaml
+rules:
+  - use: ./rules/prices-in-cents.ts
+  - use: "@acme/trueup-rules/no-raw-sql"
+```
+
+The first entry is a file of your repository. Its path starts with a dot and counts from the folder of the trueup.yaml. The file exports one rule, under any name:
+
+```ts
+// rules/prices-in-cents.ts
+import { defineRule } from "@vismek-solutions/trueup";
+
+export const pricesInCents = defineRule(
+  "prices-are-whole-cents",
+  (project) =>
+    project
+      .filesIn("domain")
+      .filter((file) => project.sourceOf(file)?.includes("parseFloat") === true)
+      .map((file) => ({ message: "reads a price as a decimal number", file })),
+  "A decimal number cannot hold every price exactly. Keep prices as whole cents.",
+);
+```
+
+- **Each rule has a file of its own.** A file that exports two rules is refused, and so is one without any.
+- **The file needs [a zone](/concepts/zones/).** It is code of your project like any other.
+- **An agent has to ask you before it changes the file.** [The guard protects it](/agents/protection/#the-rulebook-goes-through-you) as it protects the config.
+
+### Rules from a package
+
+The second entry above is a rule from an installed package, public or private. The path after the package name is one that the package lists in its exports. Write the entry in quotes, because it starts with an `@`.
+
+To share your own rules this way, build them to JavaScript as ES modules. Node does not run TypeScript from an installed package.
+
+### One version of a rule package for everybody
+
+A new version of such a package can bring stricter rules, or looser ones. You can write down the version your project agreed on:
+
+```yaml
+rulePackages:
+  "@acme/trueup-rules": 2.1.0
+```
+
+When another version is installed, the run fails and names both:
+
+```
+every-rule-package-has-the-agreed-version   1 error
+    trueup.yaml  asks for @acme/trueup-rules 2.1.0, but 2.4.0 is installed
+```
+
+Install the version named there. Or raise the number, once you have read what the new rules changed.
+
+- **It only compares.** npm still installs the package, as your package.json asks.
+- **A range works too**, such as `^2.1.0`. Put a short version such as "2.1" in quotes, or YAML reads it as a number.
+- **It belongs in the trueup.yaml at the root.** In [a workspace](/concepts/monorepos/), it holds for every package that names its rules in a trueup.yaml.
 
 ## What an import gives you
 

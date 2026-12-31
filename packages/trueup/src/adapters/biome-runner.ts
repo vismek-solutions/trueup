@@ -2,7 +2,7 @@ import type { Runner, RunnerFinding, RunnerOutcome } from "../ports/runner.ts";
 import type { Severity } from "../ports/severity.ts";
 import { createOffsetReader, type OffsetOf } from "./source-offset.ts";
 import { absoluteIn, explainedBy, numberOf, objectOf, stringOf, summarize } from "./tool-output.ts";
-import { jsonRunner, toolCallFrom } from "./tool-process.ts";
+import { asWritten, jsonRunner, toolCallFrom } from "./tool-process.ts";
 
 export const DEFAULT_MAX_DIAGNOSTICS = 10_000;
 
@@ -143,7 +143,7 @@ export function biomeRunner(options: BiomeRunnerOptions = {}): Runner {
   });
   const maxDiagnostics = options.maxDiagnostics ?? DEFAULT_MAX_DIAGNOSTICS;
 
-  return jsonRunner({
+  const runner = jsonRunner({
     name: "biome",
     fixing,
     invoke: (root) => ({
@@ -162,4 +162,5 @@ export function biomeRunner(options: BiomeRunnerOptions = {}): Runner {
       return collect(payload.diagnostics, { root, offsetOf: createOffsetReader(root), program });
     },
   });
+  return asWritten(runner, { use: "biome", ...options });
 }

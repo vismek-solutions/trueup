@@ -3,6 +3,7 @@ import { defineMember } from "./src/config/model.ts";
 const AMBIENT = ["ports", "paths"];
 
 export default defineMember({
+  allow: ["schema"],
   zones: [
     { name: "spec", patterns: ["test/**/*.unit.test.ts"], role: "tests" },
     { name: "flow", patterns: ["test/**"], role: "tests" },

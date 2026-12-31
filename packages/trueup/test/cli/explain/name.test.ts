@@ -262,7 +262,7 @@ describe("what already stands against one export", () => {
     const { code, output } = await explainIn("/", ["x.ts#label"]);
 
     expect(code).toBe(3);
-    expect(output).toBe("no trueup.config.ts found\n");
+    expect(output).toBe("no trueup.config.ts or trueup.yaml found\n");
   });
 
   it("says the whole block for a name, tags and all", async () => {

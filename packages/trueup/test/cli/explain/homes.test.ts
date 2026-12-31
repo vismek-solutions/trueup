@@ -342,6 +342,6 @@ describe("arguments the placement question cannot use", () => {
     const { code, output } = await nowhere((cwd) => explainIn(cwd, [DOMAIN]));
 
     expect(code).toBe(EXIT_NO_CONFIG);
-    expect(output).toContain("no trueup.config.ts found");
+    expect(output).toContain("no trueup.config.ts or trueup.yaml found");
   });
 });

@@ -1,0 +1,98 @@
+---
+title: Move to trueup.yaml
+description: Let trueup write the YAML config from your TypeScript one, then switch when the two agree.
+---
+
+If your config is a trueup.config.ts and you would rather have [a trueup.yaml](/reference/config/#the-config-as-yaml), one command writes it for you. There is no need to move, because a config in TypeScript keeps working.
+
+Save the report of today first, so you can compare later:
+
+```sh
+npx trueup > before.txt
+```
+
+Then write the new files, on your own machine and not in CI:
+
+```sh
+npx trueup migrate
+```
+
+You get a trueup.yaml beside your config, and in [a workspace](/concepts/monorepos/) one beside the config of every package. Before anything is written, the command reads the new text back and compares it with your old settings.
+
+```
+wrote trueup.yaml
+
+The old files are unchanged and still in force. Deleting them is the switch:
+  trueup.config.ts
+
+Before you delete them:
+Comments did not move. Copy the ones you need:
+  trueup.config.ts, line 10
+A value that an old file calculates, for example from the environment, is now fixed at the result of this run.
+With `write: true`, trueup.yaml repairs files only while CI is not set. The old file repaired them there too:
+  trueup.config.ts
+Each rule file has to lie in a zone:
+  rules/prices-in-cents.ts
+These lines name an old file. Write trueup.yaml there instead:
+  .github/CODEOWNERS, line 1
+```
+
+## Before you delete the old files
+
+Go through the list the command printed. These points need more than a glance:
+
+- **Values that were calculated.** The new file holds what the old one gave on this run. A `write` option that is off in CI is written as true on your machine, and [trueup keeps it off in CI](/integrations/linters/#letting-a-linter-fix-what-it-can). Run the command in CI and it is written as false, so it is off everywhere.
+- **The files that protect your config.** Change the name in CODEOWNERS and in [the sandbox settings](/agents/protection/#holding-the-files-against-a-shell-command), and add your rule files there.
+- **The config of fallow.** The command lists each line there that names an old file. Put your rule files in its place, or fallow reports them as unused. It found them through the imports of the old config, and a trueup.yaml imports nothing. Without rule files, remove the old name.
+
+For the rule file in the output above, the entry in fallow's config becomes this:
+
+```json
+{ "supportEntry": ["rules/*.ts"] }
+```
+
+## Making the switch
+
+While both files are there, the old one counts, and every run says so:
+
+```
+notice    trueup.yaml is not in force: trueup.config.ts counts while both files are there. Delete trueup.config.ts to switch to the new file.
+```
+
+Delete the old files, then compare the two reports:
+
+```sh
+npx trueup > after.txt
+diff before.txt after.txt
+```
+
+No output means that both reports are the same. If a rule reports something else than before, bring the old file back from git, and it counts again.
+
+One difference is expected. A few findings name a config file, such as [a grant with no dependency](/concepts/monorepos/#a-grant-with-no-dependency), and they name the new file now. If you recorded one in [the baseline](/agents/baseline/), it fails as new, and the command listed the old file it is about. Once that is the only difference left, record it again:
+
+```sh
+npx trueup --update-baseline
+```
+
+## When it writes nothing
+
+Some things in a TypeScript config have no place in YAML. If one file holds such a thing, no file is written at all, and you get every obstacle with what to do about it:
+
+```
+nothing was written, because trueup.yaml cannot say the same as this file yet
+
+trueup.config.ts
+  boundaries[0].governs has no place in trueup.yaml. Add the zones that the rule leaves alone to allow, and remove governs.
+  rules[0] is the rule first from ./rules/two.ts, which exports 2 rules. Give each rule a file of its own.
+  rules[1] is the rule no-raw-sql, which no imported file exports. Move it to a file of its own, export it there and import it.
+```
+
+Change the old config as it says, then run the command again. The section on [rules in a YAML config](/checks/custom-rules/#rules-in-a-yaml-config) shows what a rule file looks like.
+
+Two things cannot move at all: a runner you made or changed by hand, and changes that come from somewhere other than git. If you need one of them, stay with the TypeScript file.
+
+The command also stops when a trueup.yaml is already there, and leaves that file as it is.
+
+### In a script
+
+The exit code is 0 when the files are written. It is 1 when something stands in the way or a file cannot be written. It is 4 for an argument the command does not know, or when a trueup.yaml is already there. It is 5 when the config or the baseline cannot be read, and nothing is written then either.

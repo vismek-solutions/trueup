@@ -21,10 +21,11 @@ import { readershipClaim } from "../claims/placement/readership.ts";
 import { testInternalsClaim, testOnlyExportClaim } from "../claims/placement/test-surface.ts";
 import { resolutionClaims } from "../claims/resolution.ts";
 import { reviewClaim } from "../claims/review/budget.ts";
+import { type AgreedPackages, rulePackageClaim } from "../claims/rule-packages.ts";
 import { runClaims } from "../claims/run.ts";
 import { seamClaim, seamZoneReferences } from "../claims/seam.ts";
 import { zoneReferencesExistClaim } from "../claims/zone-references.ts";
-import type { Settings } from "../config/model.ts";
+import type { ReadConfig, Settings } from "../config/model.ts";
 import type { ParseSources } from "../ports/module-record.ts";
 import type { Project } from "../project/model.ts";
 import type { ReportedAfter } from "../project/name.ts";
@@ -34,9 +35,12 @@ import { textClaims } from "../text/claims.ts";
 import type { ZoneDefinition, ZoneRole } from "../zones/model.ts";
 import { analyseProject, type Overlay } from "./analysis.ts";
 import { manyFoldersJudge } from "./homes.ts";
+import { runnerOf } from "./runners.ts";
 
-export interface CheckOptions extends Settings {
+export interface CheckOptions extends Omit<Settings, "runners"> {
   readonly root: string;
+  readonly runners?: ReadConfig["runners"];
+  readonly rulePackages?: AgreedPackages | undefined;
   readonly roots?: readonly string[] | undefined;
   readonly zones: readonly ZoneDefinition[];
   readonly directoryLimits?: readonly DirectoryLimit[] | undefined;
@@ -150,7 +154,7 @@ const claimsFor = (options: CheckOptions): Claim[] => {
   const { zones, boundaries = [], seams = [], isolate = [], rules = [] } = options;
   const { maxFilesPerDirectory, directoryLimits = [], apiSurfaces = [], grants = [], doorNotes } = options;
   const { reviewable, colocation, readerships, testInternals, text } = options;
-  const { changes = gitChanges() } = options;
+  const { changes = gitChanges(), rulePackages } = options;
 
   return [
     ...resolutionClaims,
@@ -169,13 +173,14 @@ const claimsFor = (options: CheckOptions): Claim[] => {
     ...under("readerships", readerships ? [readershipClaim(roleZonesIn(zones))] : []),
     ...under("testInternals", testInternals ? [internalsFor(zones)] : []),
     ...under("text", text === undefined ? [] : textClaims(text)),
+    ...under("rulePackages", rulePackages === undefined ? [] : [rulePackageClaim(rulePackages)]),
     ...under("rules", customClaims(rules)),
   ];
 };
 
 const examine = async (options: CheckOptions) => {
   const { root, runners = [], memberFolders = [] } = options;
-  const asked = askRunners(runners, root);
+  const asked = askRunners(runners.map(runnerOf), root);
   const { graph, zones, lexicon, project } = analyseProject(options);
   const report = runClaims(claimsFor(options), { root, graph, zones, lexicon, project });
 

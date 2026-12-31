@@ -55,7 +55,7 @@ const proseSaid = (text: Prose | undefined): Body | undefined => {
 const RUNNERS_SAID = "only the full check runs these, so an edit they object to is not refused";
 
 const runnersSaid = (runners: ResolvedConfig["runners"]): Body | undefined => {
-  const named = itemsOf(runners?.map((runner) => runner.name));
+  const named = itemsOf(runners?.map((runner) => ("use" in runner ? runner.use : runner.name)));
   return named === undefined ? undefined : [RUNNERS_SAID, ...named];
 };
 

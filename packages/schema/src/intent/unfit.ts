@@ -1,4 +1,5 @@
-import type { Intent, Problem } from "./model.ts";
+import type { Problem } from "../shared/written.ts";
+import type { Intent } from "./model.ts";
 
 interface Limit {
   readonly most: number;

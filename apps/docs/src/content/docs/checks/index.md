@@ -43,6 +43,7 @@ The claims at the top are always on, and they need nothing from you but zones. E
 | [`every-api-zone-is-exported`](/concepts/monorepos/#the-door-is-written-down-twice) | a package's api zones and its `package.json` exports agree | `members` |
 | [`every-grant-has-a-dependency`](/concepts/monorepos/#a-grant-with-no-dependency) | a package reaches only what its `package.json` depends on | `members` |
 | [`every-delegated-tool-ran`](/integrations/linters/) | every other analyzer you configured actually ran, with one more claim for each of its categories | `runners` |
+| [`every-rule-package-has-the-agreed-version`](/checks/custom-rules/#one-version-of-a-rule-package-for-everybody) | each package of rules is installed in the version you agreed on | `rulePackages`, in a trueup.yaml |
 | [`every-baseline-entry-is-still-needed`](/agents/baseline/) | every problem recorded in your baseline is still there | a baseline with entries in it |
 | [`no-edit-changes-the-rules-themselves`](/agents/protection/#the-rulebook-goes-through-you) | no agent changes the rulebook, the baseline or the hook settings without you | the guard, as a hook in Claude Code |
 

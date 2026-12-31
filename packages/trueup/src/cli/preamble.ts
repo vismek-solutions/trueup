@@ -1,11 +1,15 @@
-import { dirname, extname, relative, sep } from "node:path";
+import { basename, dirname, extname, relative, sep } from "node:path";
 import { baselinePathIn, readBaseline } from "../adapters/baseline-file.ts";
 import { IGNORED_DIRECTORIES, SOURCE_EXTENSIONS, namedAsset } from "../adapters/node-files.ts";
 import { inspect, type Overlay } from "../main.ts";
-import { loadConfig, messageOf, resolveInclude, type LoadedConfig } from "../config/load.ts";
+import { loadConfig, type LoadedConfig, resolveInclude, upwardsFrom } from "../config/load.ts";
+import { configIn } from "../config/member-folders.ts";
+import { messageOf } from "../config/specifiers.ts";
 import type { ResolvedConfig } from "../config/model.ts";
 import { rootsAbove } from "../config/roots.ts";
+import { isWritten, misnamedConfigIn } from "../config/written/read.ts";
 import { checkoutAt } from "../paths/checkout.ts";
+import { toPosix } from "../paths/posix.ts";
 import type { Baseline } from "../ports/baseline.ts";
 import { DEFAULT_COMMAND } from "../report/invocation.ts";
 import { type CommandInput, EXIT_BAD_RULEBOOK, EXIT_NO_CONFIG } from "./command.ts";
@@ -69,12 +73,29 @@ const tellUnread = (write: CommandInput["write"], { name, failure, consequence }
   write(`  ${consequence}`);
 };
 
+/** What to say about a `trueup.yaml` that an older configuration in its folder keeps out of force. */
+export const shadowedNotice = (root: string, path: string): string | null => {
+  const counts = configIn(dirname(path));
+  if (!isWritten(path) || counts === null || isWritten(counts)) return null;
+
+  const older = basename(counts);
+  return `${toPosix(relative(root, path))} is not in force: ${older} counts while both files are there. Delete ${older} to switch to the new file.`;
+};
+
+const noRulebookAbove = (cwd: string): string => {
+  for (const directory of upwardsFrom(cwd)) {
+    const misnamed = misnamedConfigIn(directory);
+    if (misnamed !== null) return misnamed;
+  }
+  return "no trueup.config.ts or trueup.yaml found";
+};
+
 export type RulebookRequest = Pick<CommandInput, "cwd" | "config" | "write">;
 
 export const rulebookIn = async ({ cwd, config, write }: RulebookRequest): Promise<LoadedConfig | number> => {
   const path = config ?? (await rootsAbove(cwd))[0]?.path;
   if (path === undefined) {
-    write("no trueup.config.ts found");
+    write(noRulebookAbove(cwd));
     return EXIT_NO_CONFIG;
   }
 
@@ -122,6 +143,7 @@ export interface Opened {
   readonly root: string;
   readonly project: ReturnType<typeof inspect>;
   readonly rulebooks: readonly string[];
+  readonly shadowed: LoadedConfig["shadowed"];
   readonly owns: LoadedConfig["owns"];
 }
 
@@ -135,6 +157,7 @@ export const openedIn = async (asked: RulebookRequest, overlay?: Overlay): Promi
     root: loaded.root,
     project: projectFor(loaded, rulebooks, overlay),
     rulebooks,
+    shadowed: loaded.shadowed,
     owns: loaded.owns,
   };
 };

@@ -15,6 +15,7 @@ const OPTIONS: Record<string, string> = {
 
 const COMMANDS: Record<string, string> = {
   init: "write a rulebook for this project by reading its shape",
+  migrate: "write a trueup.yaml beside each trueup.config file, with the same rules",
   "explain <path>...": "the zone each path falls in; with #<name>, who reads it and what a cut costs",
   "explain --needs=<paths>": "where a file reaching those may live; --read-by=<paths> narrows it, a <path> beside them is judged",
   "explain --ungoverned": "zone pairs whose traffic no boundary rule refuses, heaviest first",
