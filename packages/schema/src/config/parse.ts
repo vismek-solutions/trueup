@@ -1,5 +1,5 @@
 import { stringify } from "yaml";
-import { type Fields, type Problem, parseWritten, type Refuse, type Unread } from "../shared/written.ts";
+import { type Fields, isFields, type Problem, parseWritten, type Refuse, type Unread } from "../shared/written.ts";
 import { MEMBER, ROOT, type WrittenMember, type WrittenRoot } from "./tables.ts";
 
 const CONFIG_FILE = "trueup.yaml";
@@ -24,6 +24,24 @@ const refuseWithoutZones = ({ zones, members }: Fields, refuse: Refuse): void =>
   refuse("it lists neither zones nor members", "list the zones of this project, or its packages under members");
 };
 
+const DERIVED_DOOR = "api";
+
+const refuseSecondDoor = ({ doorsFromExports, zones }: Fields, refuse: Refuse): void => {
+  if (doorsFromExports !== true || !Array.isArray(zones)) return;
+
+  for (const [index, zone] of zones.entries()) {
+    if (!isFields(zone)) continue;
+    const at = `zones[${index}]`;
+    if (zone.role === "api") {
+      const fix = "remove this zone, because doorsFromExports makes the api zone";
+      refuse(`"${at}" has the role api beside "doorsFromExports"`, fix, `${at}.role`);
+    } else if (zone.name === DERIVED_DOOR) {
+      const fix = "give this zone another name, because doorsFromExports makes one with this name";
+      refuse(`"${at}.name" is ${DERIVED_DOOR} beside "doorsFromExports"`, fix, `${at}.name`);
+    }
+  }
+};
+
 /** The file that holds the configuration: its name, the name it gets by mistake, and how it is read. */
 export const CONFIG_FORMAT = {
   file: CONFIG_FILE,
@@ -39,7 +57,10 @@ export const CONFIG_FORMAT = {
       refuseWithoutZones(written, refuse);
     }),
   parseMember: (file: string, text: string): ParsedConfig<WrittenMember> =>
-    parsedAfter({ file, text }, (written, refuse) => MEMBER.refuseIn(written, "", refuse)),
+    parsedAfter({ file, text }, (written, refuse) => {
+      MEMBER.refuseIn(written, "", refuse);
+      refuseSecondDoor(written, refuse);
+    }),
   /** The settings as the text of a file. They are not judged, so read the text back before it is written. */
   textOf: (settings: Readonly<Fields>): string =>
     stringify({ format: FORMAT, ...settings }, { lineWidth: 0, aliasDuplicateObjects: false }),

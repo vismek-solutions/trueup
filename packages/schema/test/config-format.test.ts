@@ -72,7 +72,7 @@ const EVERY_ROOT_KEY = {
 const EVERY_MEMBER_KEY = {
   ...EVERYWHERE,
   allow: ["schema"],
-  doorsFromExports: true,
+  doorsFromExports: false,
 } as const satisfies Required<WrittenMember>;
 
 const ROOT = { zones: [ZONE] };
@@ -135,6 +135,8 @@ const MEMBER_REFUSED: Written = {
   "a key of the main file": { ...ROOT, runners: [] },
   "an unknown key": { ...ROOT, allows: [] },
   "a newer format": { ...ROOT, format: 2 },
+  "a zone with the api role beside the derived one": { doorsFromExports: true, zones: [{ ...ZONE, role: "api" }] },
+  "a zone called api beside the derived one": { doorsFromExports: true, zones: [{ ...ZONE, name: "api" }] },
 };
 
 const schemaIn = (name: string): object =>
@@ -187,7 +189,8 @@ describe("the format of trueup.yaml", () => {
 
   it("is the same for the schema and for the reader in a package", () => {
     const fits = fitsOf("member");
-    const tried = { "every key": EVERY_MEMBER_KEY, "only zones": ROOT, ...MEMBER_REFUSED };
+    const accepted = { "every key": EVERY_MEMBER_KEY, "only zones": ROOT, "a door": { ...ROOT, doorsFromExports: true } };
+    const tried = { ...accepted, ...MEMBER_REFUSED };
 
     expect(refusedBy((written) => fits(written), tried)).toEqual(Object.keys(MEMBER_REFUSED));
     expect(refusedBy((written) => CONFIG_FORMAT.parseMember(FILE, stringify(written)).kind === "valid", tried)).toEqual(
@@ -274,6 +277,28 @@ rules:
 
     expect(CONFIG_FORMAT.parseRoot(FILE, text)).toEqual({ kind: "invalid", problems });
     expect(CONFIG_FORMAT.parseMember(FILE, text)).toEqual({ kind: "invalid", problems });
+  });
+
+  it("names the line of each zone that stands beside the door trueup derives", () => {
+    const zones = [{ ...ZONE, name: "api" }, ZONE, { ...ZONE, name: "door", role: "api" }];
+
+    expect(CONFIG_FORMAT.parseMember(FILE, stringify({ doorsFromExports: true, zones }))).toEqual({
+      kind: "invalid",
+      problems: [
+        {
+          file: FILE,
+          line: 3,
+          says: '"zones[0].name" is api beside "doorsFromExports"',
+          fix: "give this zone another name, because doorsFromExports makes one with this name",
+        },
+        {
+          file: FILE,
+          line: 10,
+          says: '"zones[2]" has the role api beside "doorsFromExports"',
+          fix: "remove this zone, because doorsFromExports makes the api zone",
+        },
+      ],
+    });
   });
 
   it("reads a file with thousands of keys before the test runs out of time", { timeout: 15_000 }, () => {
