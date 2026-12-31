@@ -22,5 +22,33 @@
       "description": "Reads the public files of the package from the exports in its package.json.",
       "type": "boolean"
     }
+  },
+  "if": {
+    "required": ["doorsFromExports"],
+    "properties": {
+      "doorsFromExports": {
+        "description": "Reads the public files of the package from the exports in its package.json.",
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "zones": {
+        "description": "The zones of the package, without an api zone, because doorsFromExports makes it.",
+        "items": {
+          "properties": {
+            "name": {
+              "description": "Any name but api, because doorsFromExports makes a zone with that name.",
+              "not": { "const": "api" }
+            },
+            "role": {
+              "description": "Any role but api, because doorsFromExports makes the zone with that role.",
+              "not": { "const": "api" }
+            }
+          }
+        }
+      }
+    }
   }
 }

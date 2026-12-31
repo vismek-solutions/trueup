@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The reader and the schema of `@vismek-solutions/trueup-schema` refuse the config of a package that sets `doorsFromExports` beside an api zone of its own. Before, they called such a file valid, and trueup then stopped. The message in trueup now also names the line.
+
 ## 0.25.0
 
 ### Changed

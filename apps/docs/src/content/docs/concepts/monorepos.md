@@ -293,7 +293,7 @@ zones:
     patterns: [src/**]
 ```
 
-This only works where exports points at source, not at build output. The derived zone is called api, so give your own zones other names.
+This only works where exports points at source, not at build output. The derived zone is called api and has the api role. Remove your own api zone, and give no other zone that name, because the config is refused otherwise.
 
 ### A grant with no dependency
 
