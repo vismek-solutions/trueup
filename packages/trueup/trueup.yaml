@@ -3,70 +3,90 @@ allow:
   - schema
 zones:
   - name: spec
+    description: Tests of one module by itself. Their names end in .unit.test.ts.
     patterns:
       - test/**/*.unit.test.ts
     role: tests
   - name: flow
+    description: Tests that run a whole check or command, most of them on a sample project. Also the helpers of all tests.
     patterns:
       - test/**
     role: tests
   - name: ports
+    description: The shapes that the inner zones and the adapters agree on, such as a parsed file or a linter. No behaviour.
     patterns:
       - src/ports/**
   - name: paths
+    description: Small answers about paths, such as whether a file is a config or a folder is a checkout.
     patterns:
       - src/paths/**
   - name: text
+    description: The rules for prose, such as long sentences and forbidden words, and the search for prose in files.
     patterns:
       - src/text/**
   - name: graph
+    description: Which file imports which name, and where that name is really declared.
     patterns:
       - src/graph/**
   - name: zones
+    description: What a zone is, and which zone a file belongs to.
     patterns:
       - src/zones/**
   - name: lexicon
+    description: The names, strings, declarations and comments that each file holds.
     patterns:
       - src/lexicon/**
   - name: project
+    description: The one view of the code that every check gets. It joins imports, zones and words, and can add a file that is only planned.
     patterns:
       - src/project/**
   - name: report
+    description: The findings of a check as data, with helpers to filter and wrap them. The printed forms belong in cli.
     patterns:
       - src/report/**
   - name: ratchet
+    description: Compares a report with the baseline of accepted findings. The baseline file itself is read and written in adapters.
     patterns:
       - src/ratchet/**
   - name: guard
+    description: Decides whether an edit by an agent may go through, and words the answer. Talking to the agent belongs in cli and adapters.
     patterns:
       - src/guard/**
   - name: claims
+    description: The checks on code, each with its advice. The checks on prose belong in text.
     patterns:
       - src/claims/**
   - name: config
+    description: Finds the configs of a project and its packages, reads them and joins them into one set of rules.
     patterns:
       - src/config/**
   - name: cli
+    description: The commands, with the flags they take and the text they print.
     patterns:
       - src/cli/**
     role: wiring
   - name: adapters
+    description: The connection to other tools, such as git, the parser, the linters and coding agents. Also reads source files and the baseline.
     patterns:
       - src/adapters/**
   - name: api
+    description: What configs and other packages may import. Only exports, with no code of its own.
     patterns:
       - src/index.ts
     role: api
   - name: bin
+    description: The file that npm starts. It only hands over to cli.
     patterns:
       - bin/**
     role: wiring
   - name: compose
+    description: Puts a whole check together from checks, settings and adapters. Also answers questions about a project, such as where a file may go.
     patterns:
       - src/compose/**
       - src/main.ts
     role: wiring
   - name: tooling
+    description: The test setup of this package.
     patterns:
       - vitest.config.ts
     role: wiring

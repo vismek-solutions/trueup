@@ -3,28 +3,35 @@ allow:
   - schema
 zones:
   - name: test
+    description: Tests that run the commands on a sample project, and their helpers.
     patterns:
       - test/**
     role: tests
   - name: evidence
+    description: The format of the recorded test results, and the check that a results file can be used.
     patterns:
       - src/evidence/**
   - name: status
+    description: Judges which promises are proven, and compares them with an earlier state. It gets its data handed in, with no files and no git.
     patterns:
       - src/status/**
   - name: adapters
+    description: The connection to Vitest and git. It records test results and reads files, also from older commits.
     patterns:
       - src/adapters/**
   - name: cli
+    description: The commands of trueup intents, with the text they print.
     patterns:
       - src/cli/**
     role: wiring
   - name: api
+    description: What a project may import, which is the command and the reporter for Vitest.
     patterns:
       - src/index.ts
       - src/reporter.ts
     role: api
   - name: tooling
+    description: The test setup of this package.
     patterns:
       - vitest.config.ts
     role: wiring
