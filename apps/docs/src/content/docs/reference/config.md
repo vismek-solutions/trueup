@@ -294,6 +294,7 @@ These are all the keys a member takes. Every other key stays in the root config,
 | `npx trueup intents show <intent> --results=<path> --technical` | also lists [the technical tests of the feature](/checks/intents/#marking-a-technical-test) |
 | `npx trueup intents check --results=<path>` | each promise with the test behind it; fails when one of them is broken or its test did not run |
 | `npx trueup intents check --results=<path> --unsorted` | also lists [the tests that name no promise and no feature](/checks/intents/#finding-what-nobody-promised) |
+| `npx trueup intents check --results=<path> --fail-unsorted` | lists the same tests and [fails when there is one](/checks/intents/#requiring-a-mark-on-every-test) |
 | `npx trueup intents check --results=<path> --json` | the same answer, machine-readable |
 | `npx trueup intents compare --since=<commit>` | [what is different in the promises since a commit](/checks/promise-changes/); fails when one changed or lost a test |
 | `npx trueup intents compare --since=<commit> --json` | the same answer, [machine-readable](/checks/promise-changes/#reading-the-comparison-from-a-script) |

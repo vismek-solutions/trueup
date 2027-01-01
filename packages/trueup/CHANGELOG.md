@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `trueup intents check --fail-unsorted` fails when a test names neither a claim nor its feature, and lists the titles of such tests. It also fails for a test file that did not load. Before, the command only counted these tests, so a new one without a mark went unnoticed.
+
 ## 0.27.0
 
 ### Added
