@@ -12,6 +12,8 @@ export const adviceLines = (command: string): readonly string[] => [
   `- \`${command} --dots\` — check the whole project. Run it before calling a change done. It prints`,
   "  one character per claim and explains only what failed.",
   `- \`${command} --next\` — the first problem to fix, with its remedy. \`--next=<claim>\` picks the claim.`,
+  `- \`${command} --prune-baseline\` — drop the baseline entries the check calls stale. It accepts nothing`,
+  "  new, so it is safe to run whenever the check asks for it.",
   `- \`${command} docs <topic>\` — the guide behind a claim, when its printed remedy is not enough.`,
   "  Name every topic in one call; a claim name works as a topic. With no topic it lists the pages.",
   `- \`${command} intents show\` — what each feature promises, when the project has a \`.intents\` directory.`,

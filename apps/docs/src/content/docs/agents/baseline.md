@@ -19,19 +19,28 @@ That writes trueup.baseline.json next to your config. The file is your baseline,
 
 ## When you fix one
 
-When you fix a violation that is in the baseline, the next run ends with exit code 2 and asks you to update the file. Nothing has gone wrong. The record only needs to get shorter too.
+When you fix a violation that is in the baseline, the next run ends with exit code 2. Nothing has gone wrong. The record only needs to get shorter too, and this command removes what is no longer true:
 
-Fix any new finding first, because the update accepts everything it finds. Then run the same command again:
-
-```
-accepted 0 findings into trueup.baseline.json · 1 retired
-
-every-import-respects-its-zone-boundary     1 retired
+```sh
+npx trueup --prune-baseline
 ```
 
-The run fails here on purpose. Otherwise the baseline slowly fills with exemptions nobody dares to delete.
+```
+removed 1 entry from trueup.baseline.json · 0 left
 
-Every update after the first names each entry it added:
+every-import-respects-its-zone-boundary     1 removed
+    src/engine/runner.ts  is engine and may not reach domain: thing from src/domain/thing.ts
+```
+
+- **It accepts nothing.** A new violation fails before the command and after it, so an agent can run it without asking you.
+- **You still hear about it.** The baseline is a protected file, so Claude Code shows you [that it changed](/agents/protection/#when-a-shell-command-changes-a-rulebook).
+- **It removes nothing after a broken run.** When a linter could not start, its entries only look fixed.
+
+The check fails here on purpose. Otherwise the baseline slowly fills with exemptions nobody dares to delete.
+
+## When you accept something new
+
+Running `--update-baseline` again accepts everything the check finds at that moment. Every update after the first names each entry it added:
 
 ```
 accepted 2 findings into trueup.baseline.json · 1 new
@@ -68,7 +77,7 @@ An entry is matched by three things: the [claim](/start/reports/), the file and 
 - **Two claims look only at the file.** They are no-directory-holds-too-many-files and no-file-serves-two-readerships. A folder you recorded can go on growing, and the run stays green.
 - **Three claims are never recorded.** They are the-analysis-reached-files, every-delegated-tool-ran and no-change-outgrows-its-review. So nobody can accept a broken run by accident.
 
-After an upgrade of trueup, an entry can stop matching because the claim words its finding differently. The run then says that the claim still reports on this file in other words. Read that finding before you update the baseline, since it may be the same problem or a new one.
+After an upgrade of trueup, an entry can stop matching because the claim words its finding differently. The run then says that the claim still reports on this file in other words. Read that finding before you change the baseline, since it may be the same problem or a new one. Removing the old entry leaves the finding as an error, and only an update accepts it in its new words.
 
 ## Why there are no suppression comments
 

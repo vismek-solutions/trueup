@@ -74,7 +74,7 @@ Some ways to reach a file are not counted, so no rule can judge them:
 |---|---|
 | `0` | clean |
 | `1` | errors |
-| `2` | the baseline holds entries nothing reports any more |
+| `2` | the baseline holds entries nothing reports any more, and [one command removes them](/agents/baseline/#when-you-fix-one) |
 | `3` | no rulebook found |
 | `4` | an argument it does not know, or a config already there where a command would write one |
 | `5` | the rulebook or the baseline would not load |

@@ -1,13 +1,13 @@
 import { relative } from "node:path";
-import { baselinePathIn, writeBaseline } from "../adapters/baseline-file.ts";
+import { baselinePathIn } from "../adapters/baseline-file.ts";
 import { check } from "../main.ts";
 import { resolveInclude } from "../config/load.ts";
 import { exceptionsIn, rulebookGuarded } from "../guard/protected.ts";
 import type { Protection } from "../ports/protection.ts";
-import { acceptanceOf, applyBaseline, baselineOf } from "../ratchet/apply.ts";
+import { applyBaseline } from "../ratchet/apply.ts";
 import { DEFAULT_COMMAND, withCommand } from "../report/invocation.ts";
 import { type ClaimResult, countOf, type Report } from "../report/model.ts";
-import { renderAcceptance } from "./acceptance.ts";
+import { BASELINE_FLAGS, baselineRewriteIn } from "./baseline.ts";
 import { helpLines } from "./help.ts";
 import { baselineIn, rulebookIn, shadowedNotice } from "./preamble.ts";
 import { render, type RatchetSummary } from "./render.ts";
@@ -15,23 +15,14 @@ import { renderGithub } from "./reports/github.ts";
 import { renderGitlab } from "./reports/gitlab.ts";
 import { answering, renderDots, renderNext } from "./reports/tagged.ts";
 
-const REPORT_FLAGS = [
-  "--json",
-  "--gitlab",
-  "--github",
-  "--next",
-  "--dots",
-  "--update-baseline",
-  "--help",
-  "-h",
-];
+const REPORTS = ["--dots", "--next", "--json", "--gitlab", "--github", ...BASELINE_FLAGS];
+
+const REPORT_FLAGS = [...REPORTS, "--help", "-h"];
 
 const VALUED_FLAGS = ["--next="];
 
 const unknownArgumentsIn = (argv: readonly string[], known: readonly string[]): readonly string[] =>
   argv.filter((entry) => !known.includes(entry) && !VALUED_FLAGS.some((flag) => entry.startsWith(flag)));
-
-const REPORTS = ["--dots", "--next", "--json", "--gitlab", "--github", "--update-baseline"];
 
 const reportsIn = (argv: readonly string[]): readonly string[] =>
   REPORTS.filter((flag) => argv.some((entry) => entry === flag || entry.startsWith(`${flag}=`)));
@@ -83,7 +74,8 @@ const presenterFor = ({ argv, rulebook, command, only }: Asked): Present => {
   if (argv.includes("--next") || argv.some((entry) => entry.startsWith("--next="))) {
     return (report, root, ratchet) => renderNext(report, root, { ratchet, only, command });
   }
-  return argv.includes("--dots") ? renderDots : render;
+  if (argv.includes("--dots")) return (report, root, ratchet) => renderDots(report, root, { ratchet, command });
+  return render;
 };
 
 const UNGUARDED = "the rulebook is unguarded: an agent may edit this config, the baseline and the hook settings";
@@ -130,7 +122,7 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
   const usage = usageIn(argv, write);
   if (usage !== null) return usage;
 
-  const updating = argv.includes("--update-baseline");
+  const rewrite = baselineRewriteIn(argv);
 
   const loaded = await rulebookIn({ cwd, config: given, write });
   if (typeof loaded === "number") return loaded;
@@ -183,17 +175,8 @@ export async function runCli({ cwd, argv, config: given, write, parsingIn }: Com
   ];
   const noticed = notices.length === 0 ? report : { ...report, notices };
 
-  if (updating) {
-    const baseline = baselineOf(report, root);
-    writeBaseline(baselinePath, baseline);
-    write(
-      renderAcceptance({
-        ...acceptanceOf({ next: baseline, previous, report }),
-        total: baseline.entries.length,
-        path: relative(cwd, baselinePath) || baselinePath,
-      }),
-    );
-    return EXIT_CLEAN;
+  if (rewrite !== undefined) {
+    return rewrite({ report, previous, root, path: relative(cwd, baselinePath) || baselinePath, write });
   }
 
   if (previous.entries.length === 0) {

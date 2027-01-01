@@ -1,13 +1,14 @@
 import { join, relative } from "node:path";
 import type { Baseline, BaselineEntry } from "../ports/baseline.ts";
 import type { ClaimResult, Finding, Report } from "../report/model.ts";
-import type { Acceptance, RatchetResult } from "./model.ts";
+import type { Acceptance, Pruning, RatchetResult } from "./model.ts";
 
 export const STALE_CLAIM = "every-baseline-entry-is-still-needed";
 
+const LEAVES_FINDINGS_OUT = new Set(["the-analysis-reached-files", "every-delegated-tool-ran"]);
+
 const NEVER_BASELINED = new Set([
-  "the-analysis-reached-files",
-  "every-delegated-tool-ran",
+  ...LEAVES_FINDINGS_OUT,
   "no-change-outgrows-its-review",
 ]);
 
@@ -78,6 +79,25 @@ export function acceptanceOf({ next, previous, report }: ComparedBaselines): Acc
     added: next.entries.filter((entry) => !takenFrom(had, key(entry))),
     retired: previous.entries.filter((entry) => !takenFrom(has, key(entry))),
     first: previous.entries.length === 0,
+  };
+}
+
+export interface ApplyBaselineInput {
+  readonly report: Report;
+  readonly baseline: Baseline;
+  readonly root: string;
+}
+
+export function pruneBaseline({ report, baseline, root }: ApplyBaselineInput): Pruning {
+  const { retired } = acceptanceOf({ next: baselineOf(report, root), previous: baseline, report });
+  const gone = new Set(retired);
+
+  return {
+    kept: { entries: baseline.entries.filter((entry) => !gone.has(entry)) },
+    retired,
+    missed: report.claims
+      .filter((claim) => LEAVES_FINDINGS_OUT.has(claim.claim))
+      .flatMap((claim) => claim.findings.filter((finding) => finding.severity === "error")),
   };
 }
 
@@ -153,12 +173,6 @@ const saidOf = (entry: BaselineEntry, reworded: ReadonlySet<string>): string => 
   return `${entry.claim} no longer reports this: ${entry.message}`;
 };
 
-export interface ApplyBaselineInput {
-  readonly report: Report;
-  readonly baseline: Baseline;
-  readonly root: string;
-}
-
 export function applyBaseline({ report, baseline, root }: ApplyBaselineInput): RatchetResult {
   const keyOf = keying(onePerFileIn(report));
   const unmatched = countedBy(keyOf, baseline.entries);
@@ -186,8 +200,7 @@ export function applyBaseline({ report, baseline, root }: ApplyBaselineInput): R
     guidance: `These baseline entries match nothing any more.
 
 Do this:
-- Fix any finding standing now, because the update accepts those too.
-- Then run \`{trueup} --update-baseline\` to drop the entries.
+- Run \`{trueup} --prune-baseline\` to drop them. It accepts nothing, so a finding standing now still fails.
 
 An entry saying the claim still reports on that file may be the same problem under different words. Read that finding first.`,
     findings: stale.map((entry) => ({

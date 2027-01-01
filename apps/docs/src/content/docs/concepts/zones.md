@@ -75,7 +75,13 @@ In a new project you may want to settle the zones first and write their code lat
 npx trueup --update-baseline
 ```
 
-The build passes from then on, and your boundaries hold from the first file of the zone on. Once that file exists, the baseline still calls the zone empty. The next run ends with exit code 2 and says so, and the same command clears it. Fix any other finding first, because the command accepts everything.
+The build passes from then on, and your boundaries hold from the first file of the zone on. Once that file exists, the baseline still calls the zone empty. The next run ends with exit code 2 and names the command that removes the old entry:
+
+```sh
+npx trueup --prune-baseline
+```
+
+That command [accepts nothing](/agents/baseline/#when-you-fix-one), so an agent can run it while it fills the zones you planned. The rules themselves stay as you wrote them.
 
 ## Roles
 

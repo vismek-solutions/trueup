@@ -9,6 +9,7 @@ const OPTIONS: Record<string, string> = {
   "--gitlab": "the report as a GitLab code quality artifact",
   "--github": "the report as SARIF, for GitHub code scanning",
   "--update-baseline": "accept every finding standing now, so only new ones fail",
+  "--prune-baseline": "remove the baseline entries nothing reports any more, and accept nothing",
   "--config=<path>": "read this rulebook instead of searching upward, for any command that reads one",
   "--help": "this text",
 };

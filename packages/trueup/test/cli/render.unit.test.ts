@@ -180,12 +180,20 @@ describe("the dots report, to the character", () => {
       },
     ]);
 
-    expect(renderDots(counted, "/p", { known: 1, stale: 1 })).not.toContain("<warnings>");
+    expect(renderDots(counted, "/p", { ratchet: { known: 1, stale: 1 } })).not.toContain("<warnings>");
   });
 
   it("adds a baseline line only when there is a baseline", () => {
-    expect(renderDots(MIXED, "/p", { known: 4, stale: 0 })).toContain("<baseline>4 known, 0 stale</baseline>");
+    expect(renderDots(MIXED, "/p", { ratchet: { known: 4, stale: 0 } })).toContain(
+      "<baseline>4 known, 0 stale</baseline>",
+    );
     expect(renderDots(MIXED, "/p")).not.toContain("baseline");
+  });
+
+  it("names the command that drops stale entries, as the project runs it", () => {
+    expect(renderDots(MIXED, "/p", { ratchet: { known: 4, stale: 2 }, command: "pnpm arch" })).toContain(
+      "<baseline>4 known, 2 stale, run `pnpm arch --prune-baseline` to drop them</baseline>",
+    );
   });
 });
 

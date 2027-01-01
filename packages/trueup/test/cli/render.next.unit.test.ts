@@ -13,7 +13,7 @@ const boundaryClaim = (findings: readonly Finding[]): Report["claims"][number] =
 
 const STALE_ENTRY: Report["claims"][number] = {
   claim: "every-baseline-entry-is-still-needed",
-  guidance: "Run it again with --update-baseline to drop them.",
+  guidance: "Run it again with --prune-baseline to drop them.",
   findings: [warning("a-claim no longer reports this: a violation fixed long ago", null)],
 };
 
@@ -55,7 +55,7 @@ describe("the next report, to the character", () => {
     expect(renderNext(warned, "/p", { ratchet: { known: 1, stale: 1 } })).toBe(
       [
         "<summary>nothing failing, warning 1 of 1, 3 claims, 0 errors, 3 warnings</summary>",
-        "<baseline>1 stale</baseline>",
+        "<baseline>1 stale, run `trueup --prune-baseline` to drop them</baseline>",
         "",
         '<claim name="a-warning-claim" warnings="1">',
         "<findings>",
@@ -89,14 +89,14 @@ describe("the next report, to the character", () => {
         "<guidance>",
         "Move the code to a zone that may reach the target.",
         "</guidance>",
-        "<after-fixing>Run `trueup --update-baseline` to drop its entry.</after-fixing>",
+        "<after-fixing>Run `trueup --prune-baseline` to drop its entry.</after-fixing>",
         "</claim>",
       ].join("\n"),
     );
   });
 
   it("names the command the project runs it by, not the one this tool is called by default", () => {
-    expect(renderNext(ACCEPTED, "/p", { command: "pnpm arch" })).toContain("`pnpm arch --update-baseline`");
+    expect(renderNext(ACCEPTED, "/p", { command: "pnpm arch" })).toContain("`pnpm arch --prune-baseline`");
   });
 
   it("leaves a stale entry out of what it offers, since that is not a violation to fix", () => {
@@ -105,7 +105,7 @@ describe("the next report, to the character", () => {
 
   it("counts the stale entries beside the accepted one, since both are baseline work", () => {
     expect(renderNext(ACCEPTED, "/p", { ratchet: { known: 1, stale: 2 } })).toContain(
-      "<baseline>1 of 1 accepted, 2 stale</baseline>",
+      "<baseline>1 of 1 accepted, 2 stale, run `trueup --prune-baseline` to drop them</baseline>",
     );
   });
 
@@ -143,7 +143,7 @@ describe("the next report, to the character", () => {
 
   it("names only the stale count when there is nothing left, since known is not a task", () => {
     expect(renderNext(reportOf([]), "/p", { ratchet: { known: 2, stale: 3 } })).toBe(
-      "<summary>nothing left to fix, 0 claims, 0 errors, 0 warnings</summary>\n<baseline>3 stale</baseline>",
+      "<summary>nothing left to fix, 0 claims, 0 errors, 0 warnings</summary>\n<baseline>3 stale, run `trueup --prune-baseline` to drop them</baseline>",
     );
   });
 
