@@ -104,6 +104,8 @@ trueup left them as they are. Undo what you did not want.
 
 A change is named even when the same command commits it. After a switch to another git branch, the message also says which branch git left and which one it went to.
 
+One change is not named, because it only makes the check stricter: a command that takes entries out of the baseline and does nothing else to it. Deleting the whole file is named.
+
 These changes reach you later or not at all:
 
 - **A command you cancel, or one that goes on in the background.** The message comes with the next shell command. It may then also name a change you made yourself in the meantime.

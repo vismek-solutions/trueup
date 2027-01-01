@@ -162,6 +162,22 @@ describe("a shell command that touches a protected file", () => {
     ).toEqual(["changed .claude/settings.local.json"]);
   });
 
+  it("[shell-changes/user-told] shows a baseline that changed, unless the command only took entries out of it", async () => {
+    const held = (...all: string[]) => JSON.stringify({ entries: all.map((message) => ({ claim: "any", file: null, message })) });
+    const afterHolding = (text: string) => afterRunning(`printf '%s' '${text}' > trueup.baseline.json`);
+    const TOLD = ["changed trueup.baseline.json"];
+    put("trueup.baseline.json", held("a", "a", "b", "c"));
+    expect(await afterHolding(held("b", "a", "c")), "one of two equal entries").toEqual(SILENT);
+    expect(linesOf(await afterHolding(held("b", "a", "a"))), "an entry more, another gone").toEqual(TOLD);
+    expect(linesOf(await afterHolding(held("b", "d"))), "fewer, one of them new").toEqual(TOLD);
+    expect(linesOf(await afterHolding(`${held("b", "d")} `)), "no entry gone").toEqual(TOLD);
+    expect(linesOf(await afterRunning(`echo '${held("b")}' > trueup.baseline.json; rm CLAUDE.md`))).toEqual(["removed CLAUDE.md"]);
+    expect(await afterHolding(held()), "the last one").toEqual(SILENT);
+    expect(linesOf(await afterHolding("{")), "nothing can be read from it").toEqual(TOLD);
+    expect(linesOf(await afterHolding(held()))).toEqual(TOLD);
+    expect(linesOf(await afterRunning("rm trueup.baseline.json"))).toEqual(["removed trueup.baseline.json"]);
+  });
+
   it("[shell-changes/user-told] shows it after a command that ended with an error", async () => {
     await at("PreToolUse");
     running("rm CLAUDE.md");

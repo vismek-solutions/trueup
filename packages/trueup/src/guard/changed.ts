@@ -18,6 +18,17 @@ export const changesBetween = (before: FileStates, now: FileStates): readonly Ch
     .sort()
     .map((path) => ({ path, how: howOf(before[path], now[path]) }));
 
+/** Whether the second list is the first one with something taken out. Equal entries count one by one. */
+export const onlyShrank = (before: readonly string[] = [], now: readonly string[] = before): boolean => {
+  const left = [...before];
+  const held = now.every((entry) => {
+    const at = left.indexOf(entry);
+    if (at !== -1) left.splice(at, 1);
+    return at !== -1;
+  });
+  return held && left.length > 0;
+};
+
 const HEADLINES = {
   command: "Protected files changed while a shell command was running.",
   replacement: "Protected files changed during a replacement across files.",

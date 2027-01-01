@@ -12,7 +12,7 @@ covers:
   - "packages/trueup/src/adapters/commands/**"
 claims:
   - id: user-told
-    says: In Claude Code, after a shell command that changed, added or removed a protected file, the guard shows the user which file it was.
+    says: In Claude Code, after a shell command that changed, added or removed a protected file, the guard shows the user which file it was, unless the command only took entries out of the baseline.
     check: test
   - id: agent-told
     says: After such a command the guard tells the agent to leave the file as it is until the user has decided.

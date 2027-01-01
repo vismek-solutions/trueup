@@ -9,6 +9,7 @@
 
 ### Changed
 
+- The guard shows no message after a shell command that only took entries out of the baseline, such as `trueup --prune-baseline`. Before, it named the baseline after every change. It still names one that gained or changed an entry, or that was deleted.
 - When the baseline holds old entries, `--dots` and `--next` name the command that removes them. The full report and the block for your agent's memory file name it too. Before, the short reports printed only a number.
 
 ## 0.26.0

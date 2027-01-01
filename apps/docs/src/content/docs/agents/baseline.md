@@ -33,7 +33,7 @@ every-import-respects-its-zone-boundary     1 removed
 ```
 
 - **It accepts nothing.** A new violation fails before the command and after it, so an agent can run it without asking you.
-- **You still hear about it.** The baseline is a protected file, so Claude Code shows you [that it changed](/agents/protection/#when-a-shell-command-changes-a-rulebook).
+- **It does not interrupt you.** A shorter baseline only makes the check stricter, so the guard says nothing. Any other change of the file by a command [is shown to you](/agents/protection/#when-a-shell-command-changes-a-rulebook).
 - **It removes nothing after a broken run.** When a linter could not start, its entries only look fixed.
 
 The check fails here on purpose. Otherwise the baseline slowly fills with exemptions nobody dares to delete.
