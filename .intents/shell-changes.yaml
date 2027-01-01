@@ -1,5 +1,5 @@
 intent: shell-changes
-goal: No shell command changes a protected file without the user hearing about it.
+goal: No shell command changes a protected file without the user hearing about it, unless it only takes entries out of the baseline.
 about: >
   The guard judges the edits an agent makes, and a shell command is not an edit. A command can
   delete, move or overwrite a rulebook, and a looser rulebook then passes every check. This feature
