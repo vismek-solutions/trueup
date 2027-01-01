@@ -15,9 +15,14 @@ import type { Runner, WrittenRunner } from "../ports/runner.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
 import type { WrittenRule } from "./written/read.ts";
 
+export interface ZoneGrant {
+  readonly package: string;
+  readonly for: readonly string[];
+}
+
 export interface MemberConfig {
   readonly zones: readonly ZoneDefinition[];
-  readonly allow?: readonly string[] | undefined;
+  readonly allow?: readonly (string | ZoneGrant)[] | undefined;
   readonly boundaries?: readonly BoundaryRule[] | undefined;
   readonly seams?: readonly SeamRule[] | undefined;
   readonly isolate?: readonly IsolationRule[] | undefined;

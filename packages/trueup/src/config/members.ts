@@ -19,7 +19,19 @@ export interface Member {
   readonly config: MemberConfig;
 }
 
-const qualified = (member: Member, zone: string): string => `${member.name}/${zone}`;
+export const qualified = (member: Member, zone: string): string => `${member.name}/${zone}`;
+
+export interface Grant {
+  readonly target: string;
+  readonly opensTo: readonly string[] | "every zone";
+}
+
+export const grantsIn = (member: Member): readonly Grant[] =>
+  (member.config.allow ?? []).map((entry) =>
+    typeof entry === "string"
+      ? { target: entry, opensTo: "every zone" }
+      : { target: entry.package, opensTo: entry.for },
+  );
 
 const zonesOf = (member: Member): readonly ZoneDefinition[] =>
   member.config.zones.map((zone) => ({
@@ -84,7 +96,7 @@ export const grantsOf = (members: readonly Member[], root: string): readonly Mem
     const manifest = manifests.get(member.name);
     if (manifest === undefined) return [];
 
-    const grants = (member.config.allow ?? []).flatMap((target) => {
+    const grants = grantsIn(member).flatMap(({ target }) => {
       const dependency = manifests.get(target)?.name;
       return dependency === undefined || dependency === null ? [] : [{ member: target, dependency }];
     });
@@ -168,19 +180,6 @@ export const directoryLimitsOf = (
     return max === undefined ? [] : [{ within: join(root, member.directory), max }];
   });
 
-export const assertReachable = (members: readonly Member[]): void => {
-  const declared = new Set(members.map((member) => member.name));
-
-  for (const member of members) {
-    for (const target of member.config.allow ?? []) {
-      if (target === member.name) throw new Error(`${member.directory} lists itself in \`allow\``);
-      if (!declared.has(target)) {
-        throw new Error(`${member.directory} may reach ${target}, which is not a member`);
-      }
-    }
-  }
-};
-
 export const namesOf = (member: Member): readonly string[] =>
   member.config.zones.map((zone) => qualified(member, zone.name));
 
@@ -188,26 +187,6 @@ export const doorsOf = (member: Member): readonly string[] => {
   const doors = member.config.zones.filter((zone) => zone.role === "api");
   return doors.length === 0 ? namesOf(member) : doors.map((zone) => qualified(member, zone.name));
 };
-
-const openIn = (member: Member, invited: boolean): readonly string[] => (invited ? doorsOf(member) : []);
-
-const grantedTo = (member: Member, members: readonly Member[]): readonly string[] => {
-  const invited = new Set(member.config.allow ?? []);
-  return members
-    .filter((other) => other.name !== member.name)
-    .flatMap((other) => openIn(other, invited.has(other.name)));
-};
-
-export const reachRules = (members: readonly Member[]): readonly BoundaryRule[] =>
-  members.flatMap((member) => {
-    const allow = [...namesOf(member), ...grantedTo(member, members)];
-
-    return zonesOf(member).map((zone) => ({
-      from: zone.name,
-      allow,
-      anchor: "imported-module" as const,
-    }));
-  });
 
 export const expanded = (
   rules: readonly BoundaryRule[],

@@ -4,19 +4,17 @@ import type { WrittenMember } from "@vismek-solutions/trueup-schema";
 import { checkoutAt } from "../paths/checkout.ts";
 import { toPosix } from "../paths/posix.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
-import { doorNotes, listed } from "./doors.ts";
+import { assertReachable, doorNotes, listed, reachRules } from "./doors.ts";
 import { withDerivedDoors } from "./exports.ts";
 import { named, strayKeysIn, type ConfigKind } from "./keys.ts";
 import { configIn, memberDirectories, type Membership, membershipIn } from "./member-folders.ts";
 import {
   apiSurfaces,
-  assertReachable,
   boundariesOf,
   directoryLimitsOf,
   expanded,
   grantsOf,
   isolateOf,
-  reachRules,
   rulesOf,
   seamsOf,
   zonesInnermostFirst,

@@ -101,7 +101,9 @@ zones:
     patterns: [src/**]
 ```
 
-Naming lib there opens lib's api zones and nothing else. If lib had no api zone, all of lib would be open. So one of the two imports in this file gets past the check, and one does not.
+Naming lib there opens lib's api zones and nothing else. If lib had no api zone, all of lib would be open. The entry holds for every zone of web, unless you [name the zones it is for](#opening-a-package-to-some-zones-only).
+
+So one of the two imports in this file gets past the check, and one does not.
 
 ```ts
 // apps/web/src/cart.ts
@@ -227,6 +229,34 @@ boundaries:
 ```
 
 Such a boundary can name only the package's own zones, and it judges only imports that stay inside the package. To open another package, use the [allow list of the member](#what-a-member-may-reach).
+
+### Opening a package to some zones only
+
+A plain name under allow opens the other package to every zone of this one. When only some zones should reach it, write the package and those zones:
+
+```yaml
+# apps/web/trueup.yaml
+format: 1
+allow:
+  - package: lib
+    for: [pages]
+zones:
+  - name: pages
+    patterns: [src/pages/**]
+  - name: db
+    patterns: [src/db/**]
+```
+
+The same import now passes in a page and is refused in the database code:
+
+```
+every-import-respects-its-zone-boundary     1 error
+    apps/web/src/db/orders.ts:1:10  is web/db and may not reach lib/api: formatMoney from packages/lib/src/index.ts
+```
+
+- **Name every zone that needs the package.** A zone for tests counts too, when its tests import the package directly.
+- **Each name has to be a zone of this package.** The config is refused otherwise, so a typing mistake cannot pass unseen.
+- **Give each package one entry.** A second entry beside one with zones is refused, because the two could say different things.
 
 ### Forbidding a package something from the root
 

@@ -71,7 +71,7 @@ const EVERY_ROOT_KEY = {
 
 const EVERY_MEMBER_KEY = {
   ...EVERYWHERE,
-  allow: ["schema"],
+  allow: ["schema", { package: "shared", for: ["core"] }],
   doorsFromExports: false,
 } as const satisfies Required<WrittenMember>;
 
@@ -135,6 +135,7 @@ const MEMBER_REFUSED: Written = {
   "no zones": { allow: ["schema"] },
   "a key of the main file": { ...ROOT, runners: [] },
   "an unknown key": { ...ROOT, allows: [] },
+  "a package opened to some zones without naming them": { ...ROOT, allow: [{ package: "shared" }] },
   "a newer format": { ...ROOT, format: 2 },
   "a zone with the api role beside the derived one": { doorsFromExports: true, zones: [{ ...ZONE, role: "api" }] },
   "a zone called api beside the derived one": { doorsFromExports: true, zones: [{ ...ZONE, name: "api" }] },
