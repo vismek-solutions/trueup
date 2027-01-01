@@ -3,6 +3,7 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FileStates } from "../../ports/protection.ts";
+import { readBaseline } from "../baseline-file.ts";
 import { hooksSaidAt } from "./hook-settings.ts";
 
 export interface WatchedRoot {
@@ -19,10 +20,12 @@ export interface Watched {
   readonly settings: readonly string[];
 }
 
-/** What stood in the project at one moment. Notes of an older version name no branch. */
+/** What stood in the project at one moment. Notes of an older version name no branch and no accepted entries. */
 export interface Snapshot {
   readonly states: FileStates;
   readonly branch?: string | null | undefined;
+  /** A digest of each entry, by the path of the baseline that holds it. */
+  readonly accepted?: Readonly<Record<string, readonly string[]>> | undefined;
 }
 
 export interface Ledger extends Snapshot {
@@ -65,6 +68,18 @@ const stateAt = (path: string): string | null => {
 
 export const hookStatesAt = (paths: readonly string[]): FileStates =>
   Object.fromEntries(paths.map((path) => [path, digestOf(hooksSaidAt(path))]));
+
+export const acceptedAt = (baselines: readonly string[]): NonNullable<Snapshot["accepted"]> =>
+  Object.fromEntries(
+    baselines.flatMap((path) => {
+      try {
+        const { entries } = readBaseline(path);
+        return [[path, entries.map(({ claim, file, message }) => digestOf(JSON.stringify([claim, file, message])))]];
+      } catch {
+        return [];
+      }
+    }),
+  );
 
 export const statesAt = (paths: readonly string[]): FileStates =>
   Object.fromEntries(

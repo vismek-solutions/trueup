@@ -1,7 +1,7 @@
 import { relative } from "node:path";
 import { messageFor, type ToolEvent } from "../../adapters/commands/hook.ts";
 import type { Ledger, Snapshot, Watched } from "../../adapters/commands/ledger.ts";
-import { changesBetween, changesTold, type Occasion } from "../../guard/changed.ts";
+import { changesBetween, changesTold, type Occasion, onlyShrank } from "../../guard/changed.ts";
 import type { Start } from "./asked.ts";
 
 export interface Compared {
@@ -20,10 +20,9 @@ const nameIn = ({ roots }: Watched, path: string): string => {
 };
 
 export const toldSince = ({ during, event, last, now }: Compared): string | null => {
-  const changes = changesBetween(last.states, now.states).map((change) => ({
-    ...change,
-    path: nameIn(last.watched, change.path),
-  }));
+  const changes = changesBetween(last.states, now.states)
+    .filter(({ path, how }) => how !== "changed" || !onlyShrank(last.accepted?.[path], now.accepted?.[path]))
+    .map((change) => ({ ...change, path: nameIn(last.watched, change.path) }));
   if (changes.length === 0) return null;
   return messageFor(event, changesTold(changes, { during, before: last.branch, now: now.branch }));
 };

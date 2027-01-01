@@ -1,5 +1,6 @@
+import { baselinePathIn } from "../../adapters/baseline-file.ts";
 import { type CommandEvent, messageFor } from "../../adapters/commands/hook.ts";
-import { readLedger, type Snapshot, type Watched, writeLedger } from "../../adapters/commands/ledger.ts";
+import { acceptedAt, readLedger, type Snapshot, type Watched, writeLedger } from "../../adapters/commands/ledger.ts";
 import { branchAt } from "../../adapters/git/branch.ts";
 import { rulebooksInCheckoutAbove } from "../../config/load.ts";
 import { NOTHING_TO_COMPARE } from "../../guard/changed.ts";
@@ -11,7 +12,11 @@ const during = "command";
 
 const snapshotOf = (watched: Watched): Snapshot => {
   const root = watched.roots[0]?.root;
-  return { states: statesOf(watched), branch: root === undefined ? null : branchAt(root) };
+  return {
+    states: statesOf(watched),
+    branch: root === undefined ? null : branchAt(root),
+    accepted: acceptedAt(watched.roots.map((one) => baselinePathIn(one.root))),
+  };
 };
 
 const answerBefore = async (start: Start, event: CommandEvent): Promise<string | null> => {
