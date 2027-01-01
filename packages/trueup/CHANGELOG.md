@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `trueup --prune-baseline` removes the baseline entries nothing reports any more. It never accepts a finding, so an agent can run it while it works. Before, only `--update-baseline` removed them, and it also accepted every new violation.
+
+### Changed
+
+- When the baseline holds old entries, `--dots` and `--next` name the command that removes them. The full report and the block for your agent's memory file name it too. Before, the short reports printed only a number.
+
 ## 0.26.0
 
 ### Changed

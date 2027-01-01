@@ -60,6 +60,8 @@ This project's structure is enforced. Zones: spec, components, hooks, api, domai
 - `trueup --dots` — check the whole project. Run it before calling a change done. It prints
   one character per claim and explains only what failed.
 - `trueup --next` — the first problem to fix, with its remedy. `--next=<claim>` picks the claim.
+- `trueup --prune-baseline` — drop the baseline entries the check calls stale. It accepts nothing
+  new, so it is safe to run whenever the check asks for it.
 - `trueup docs <topic>` — the guide behind a claim, when its printed remedy is not enough.
   Name every topic in one call; a claim name works as a topic. With no topic it lists the pages.
 - `trueup intents show` — what each feature promises, when the project has a `.intents` directory.

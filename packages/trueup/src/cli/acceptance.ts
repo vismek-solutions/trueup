@@ -1,5 +1,5 @@
 import type { BaselineEntry } from "../ports/baseline.ts";
-import type { Acceptance } from "../ratchet/model.ts";
+import type { Acceptance, Pruning } from "../ratchet/model.ts";
 import { messageLines } from "../report/lines.ts";
 import { plural } from "./render.ts";
 
@@ -34,12 +34,38 @@ const rowsFor = ({ entries, word, width, detail }: RowsInput): string[] =>
     ...(detail ? found.flatMap(entryLines) : []),
   ]);
 
+const widthFor = (entries: readonly BaselineEntry[]): number =>
+  Math.max(44, ...entries.map((entry) => entry.claim.length + 2));
+
+export interface PruningInput extends Pruning {
+  readonly path: string;
+}
+
+export function renderPruning({ path, kept, retired, missed }: PruningInput): string {
+  if (missed.length > 0) {
+    return [
+      `nothing removed from ${path}, because this run may have missed findings. Fix this first:`,
+      "",
+      ...missed.flatMap((finding) => messageLines({ message: finding.message, head: "    ", indent: "        " })),
+    ].join("\n");
+  }
+
+  const left = `${kept.entries.length} left`;
+  if (retired.length === 0) return `nothing to remove from ${path} · ${left}`;
+
+  return [
+    `removed ${retired.length} ${retired.length === 1 ? "entry" : "entries"} from ${path} · ${left}`,
+    "",
+    ...rowsFor({ entries: retired, word: "removed", width: widthFor(retired), detail: true }),
+  ].join("\n");
+}
+
 export function renderAcceptance({ total, path, added, retired, first }: AcceptanceInput): string {
   const head = `accepted ${plural(total, "finding")} into ${path}`;
   const changed = [...added, ...retired];
   if (changed.length === 0) return `${head} · nothing changed`;
 
-  const width = Math.max(44, ...changed.map((entry) => entry.claim.length + 2));
+  const width = widthFor(changed);
   const counts = [
     ...(added.length === 0 ? [] : [first ? "the first baseline" : `${added.length} new`]),
     ...(retired.length === 0 ? [] : [`${retired.length} retired`]),

@@ -356,7 +356,7 @@ describe("adopting the ratchet from the command line", () => {
     expect(output).toContain("nothing failing");
     expect(output).toContain("<baseline>1 of 1 accepted</baseline>");
     expect(output).toContain("may not reach domain");
-    expect(output).toContain("`trueup --update-baseline` to drop its entry");
+    expect(output).toContain("`trueup --prune-baseline` to drop its entry");
   });
 
   it("keeps that a clean exit, since an accepted violation is not a failure", async () => {

@@ -99,6 +99,9 @@ const unmatched = (report: Report, only: string): string =>
     ),
   ].join("\n");
 
+const staleText = (stale: number, command: string): string =>
+  stale === 0 ? "0 stale" : `${stale} stale, run \`${command} --prune-baseline\` to drop them`;
+
 export function renderNext(report: Report, root: string, options: NextInput = {}): string {
   const { ratchet, only, command = DEFAULT_COMMAND } = options;
   const claims = only === undefined ? report.claims : answering(report.claims, only);
@@ -118,7 +121,7 @@ export function renderNext(report: Report, root: string, options: NextInput = {}
     ].join("\n");
   }
 
-  const stale = ratchet === undefined || ratchet.stale === 0 ? "" : `${ratchet.stale} stale`;
+  const stale = ratchet === undefined || ratchet.stale === 0 ? "" : staleText(ratchet.stale, command);
   const staleLine = stale === "" ? [] : tagged("baseline", stale);
   const warnings = problemsIn(scoped, warns);
   const warning = warnings[0];
@@ -147,7 +150,7 @@ export function renderNext(report: Report, root: string, options: NextInput = {}
       root,
       at,
       counted: { accepted: String(owed.findings.length) },
-      after: tagged("after-fixing", `Run \`${command} --update-baseline\` to drop its entry.`),
+      after: tagged("after-fixing", `Run \`${command} --prune-baseline\` to drop its entry.`),
     }),
   ].join("\n");
 }
@@ -157,7 +160,10 @@ const markOf = (findings: readonly Finding[]): string => {
   return findings.length === 0 ? "." : "!";
 };
 
-export function renderDots(report: Report, root: string, ratchet?: RatchetSummary): string {
+export type DotsInput = Omit<NextInput, "only">;
+
+export function renderDots(report: Report, root: string, options: DotsInput = {}): string {
+  const { ratchet, command = DEFAULT_COMMAND } = options;
   const at = locator();
   const { coverage } = report;
 
@@ -178,7 +184,9 @@ export function renderDots(report: Report, root: string, ratchet?: RatchetSummar
       "coverage",
       `${plural(coverage.files, "file")}, ${plural(coverage.edges, "edge")}, ${coverage.unresolvedImports} unresolved`,
     ),
-    ...(ratchet === undefined ? [] : tagged("baseline", `${ratchet.known} known, ${ratchet.stale} stale`)),
+    ...(ratchet === undefined
+      ? []
+      : tagged("baseline", `${ratchet.known} known, ${staleText(ratchet.stale, command)}`)),
     ...(warned.length === 0 ? [] : tagged("warnings", warned.join(", "))),
     ...(report.notices ?? []).flatMap((notice) => tagged("notice", notice)),
     ...detail,
