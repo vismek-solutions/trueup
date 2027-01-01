@@ -1,7 +1,7 @@
 import { reachOf } from "../../main.ts";
 import type { ResolvedConfig } from "../../config/model.ts";
 import { plural } from "../render.ts";
-import { items, tagged } from "../tags.ts";
+import { described, items, tagged } from "../tags.ts";
 
 type Zone = ResolvedConfig["zones"][number];
 
@@ -64,7 +64,7 @@ const rowsFor = (run: Run, directory: string, project: Zoned): readonly string[]
       const marks = [zone.role, zone.shared === true ? "shared" : undefined].filter((mark) => mark !== undefined);
       const said = marks.length === 0 ? "" : ` (${marks.join(", ")})`;
       const shown = zone.patterns.map((one) => (directory === "" ? one : one.slice(directory.length + 1)));
-      return `${zone.name}, ${held}, ${shown.join(", ")}${said}`;
+      return described(`${zone.name}, ${held}, ${shown.join(", ")}${said}`, zone.description);
     }),
   );
 

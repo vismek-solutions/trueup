@@ -147,11 +147,12 @@ Settings with several options, such as zones and text, have a section of their o
 ### Zones
 
 ```ts
-{ name: string, patterns: string[], role?: "wiring" | "tests" | "api", shared?: boolean }
+{ name: string, patterns: string[], description?: string, role?: "wiring" | "tests" | "api", shared?: boolean }
 ```
 
 A file belongs to the first [zone](/concepts/zones/) whose patterns match it, in the order you declared them.
 
+- **description** tells people and agents what belongs in the zone. See [where it is shown](/concepts/zones/#saying-what-a-zone-is-for).
 - **role** changes what a rule expects of the zone. See [what each role changes](/concepts/zones/#roles).
 - **shared** marks a zone written to serve the layer that uses it. It changes what counts as a second customer in [the colocation check](/checks/placement/#a-layer-that-serves-one-layer).
 

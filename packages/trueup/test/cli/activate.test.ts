@@ -60,7 +60,7 @@ describe("the block an agent reads at the start of a session", () => {
         "<zones>",
         ZONE_SAID,
         "* engine, 2 files, src/engine/**, src/machinery/**",
-        "* domain, 1 file, src/domain/** (api)",
+        "* domain, 1 file, src/domain/** (api): What a warrant is.",
         "* shared, 1 file, src/shared/**",
         "* ui, 1 file, src/ui/**",
         "and 1 file in no zone at all",

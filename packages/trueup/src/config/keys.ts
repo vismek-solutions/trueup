@@ -69,7 +69,10 @@ interface Shape {
 
 const ZONE: Shape = {
   named: "a zone",
-  keys: { name: true, patterns: true, role: true, shared: true } satisfies Record<keyof ZoneDefinition, true>,
+  keys: { name: true, patterns: true, description: true, role: true, shared: true } satisfies Record<
+    keyof ZoneDefinition,
+    true
+  >,
 };
 
 const BOUNDARY: Shape = {

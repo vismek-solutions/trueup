@@ -36,6 +36,13 @@ describe("placing a file that does not exist yet", () => {
     );
   });
 
+  it("says what a zone is for beside the place, when the rulebook describes that zone", async () => {
+    const { output } = await explainIn(fixtureAt("activated"), ["--read-by=src/domain/order.ts"]);
+
+    expect(output).toContain("\n* domain, at src/domain: What a warrant is.\n");
+    expect(output).toContain("\n* shared, at src/shared\n");
+  });
+
   it("offers every zone that may reach it while nothing reads it yet", async () => {
     const { output } = await explain(DOMAIN);
 

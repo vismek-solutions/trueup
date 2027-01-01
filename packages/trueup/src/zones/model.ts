@@ -3,6 +3,7 @@ export type ZoneRole = "wiring" | "tests" | "api";
 export interface ZoneDefinition {
   readonly name: string;
   readonly patterns: readonly string[];
+  readonly description?: string | undefined;
   readonly role?: ZoneRole | undefined;
   readonly shared?: boolean | undefined;
 }

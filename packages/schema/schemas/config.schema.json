@@ -227,8 +227,12 @@
             "description": "The files of the zone, as patterns such as src/api/**. They count from the folder of this config.",
             "$ref": "#/definitions/texts"
           },
+          "description": {
+            "description": "What belongs in the zone, in your own words. Agents and people read it when they look for the place of a file. No check judges it.",
+            "$ref": "#/definitions/text"
+          },
           "role": {
-            "description": "What the zone is for, when it is not ordinary code. Wiring puts the program together, tests holds the tests, and api is what other packages may import.",
+            "description": "The part the zone plays, when it is not ordinary code. Wiring puts the program together, tests holds the tests, and api is what other packages may import.",
             "enum": ["wiring", "tests", "api"]
           },
           "shared": {

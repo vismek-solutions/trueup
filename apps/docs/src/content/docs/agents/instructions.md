@@ -20,7 +20,7 @@ CLAUDE.md is the file in your project root that Claude Code reads at the start o
 
 ## Handing an agent the whole shape
 
-The hook runs a command that prints every zone, what each zone may reach, and which settings are switched on:
+The hook runs a command that prints every zone with [its description](/concepts/zones/#saying-what-a-zone-is-for), what each zone may reach, and which settings are switched on:
 
 ```sh
 npx trueup activate

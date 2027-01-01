@@ -4,6 +4,7 @@
 
 ### Added
 
+- A zone takes a `description` that says what belongs in it. `trueup activate` and `trueup explain` show it, so an agent knows what a zone is for, also while the zone is empty. Older versions refuse a `trueup.yaml` that holds the key, so update trueup everywhere first.
 - `trueup --prune-baseline` removes the baseline entries nothing reports any more. It never accepts a finding, so an agent can run it while it works. Before, only `--update-baseline` removed them, and it also accepted every new violation.
 
 ### Changed

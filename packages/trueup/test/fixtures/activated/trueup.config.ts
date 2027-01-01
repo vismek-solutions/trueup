@@ -4,7 +4,7 @@ import { defineConfig } from "../../../src/config/model.ts";
 export default defineConfig({
   zones: [
     { name: "engine", patterns: ["src/engine/**", "src/machinery/**"] },
-    { name: "domain", patterns: ["src/domain/**"], role: "api" },
+    { name: "domain", patterns: ["src/domain/**"], description: "What a warrant is.\n", role: "api" },
     { name: "shared", patterns: ["src/shared/**"] },
     { name: "ui", patterns: ["src/ui/**"] },
   ],

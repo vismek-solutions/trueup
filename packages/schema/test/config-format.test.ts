@@ -10,7 +10,7 @@ const ZONE = { name: "core", patterns: ["src/core/**"] };
 
 const EVERYWHERE = {
   zones: [
-    { ...ZONE, role: "wiring", shared: true },
+    { ...ZONE, description: "What the shop sells.", role: "wiring", shared: true },
     { ...ZONE, name: "spec", role: "tests" },
     { ...ZONE, name: "door", role: "api", shared: false },
   ],
@@ -101,6 +101,7 @@ const REFUSED: Written = {
   "zones that are no list": { zones: ZONE },
   "a zone without patterns": { zones: [{ name: "core" }] },
   "a zone with an unknown key": { zones: [{ ...ZONE, pattern: "src/**" }] },
+  "a zone with an empty description": { zones: [{ ...ZONE, description: " " }] },
   "a zone with an unknown role": { zones: [{ ...ZONE, role: "main" }] },
   "one pattern that is no list": { zones: [{ ...ZONE, patterns: "src/**" }] },
   "a blank pattern": { zones: [{ ...ZONE, patterns: [""] }] },
