@@ -3,13 +3,16 @@ members:
   - packages/*
 zones:
   - name: docs
+    description: The public guides and the site that shows them.
     patterns:
       - apps/docs/**
   - name: scripts
+    description: Helpers for working on this repository, such as trying a release or measuring the checks. Users never get them.
     patterns:
       - scripts/**
     role: wiring
   - name: tooling
+    description: The test setup of the whole workspace.
     patterns:
       - vitest.config.ts
     role: wiring

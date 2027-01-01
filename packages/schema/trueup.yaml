@@ -1,19 +1,24 @@
 format: 1
 zones:
   - name: test
+    description: Tests of the two file formats.
     patterns:
       - test/**
     role: tests
   - name: shared
+    description: Reads YAML and finds the line of a mistake. It knows neither of the two formats.
     patterns:
       - src/shared/**
   - name: intent
+    description: The format of the files in .intents, for features and for shared terms.
     patterns:
       - src/intent/**
   - name: config
+    description: The format of trueup.yaml, for a project and for one package. What a setting does belongs in trueup.
     patterns:
       - src/config/**
   - name: api
+    description: What other programs may import. Only exports, with no code of its own.
     patterns:
       - src/index.ts
     role: api
