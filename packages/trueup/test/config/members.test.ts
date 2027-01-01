@@ -122,6 +122,49 @@ describe("what one member may reach in another", () => {
   });
 });
 
+describe("a member that opens another one to some of its zones", () => {
+  const openedBy = (allow: readonly unknown[]) =>
+    nowhere(async (project) => {
+      const write = (folder: string, settings: object): void => {
+        mkdirSync(join(project, folder), { recursive: true });
+        writeFileSync(join(project, folder, "trueup.config.ts"), `export default ${JSON.stringify(settings)};\n`);
+        writeFileSync(
+          join(project, folder, "package.json"),
+          JSON.stringify({ name: `@acme/${folder}`, dependencies: { "@acme/other": "*" } }),
+        );
+      };
+      const zone = (name: string): object => ({ name, patterns: [`src/${name}/**`] });
+      write(".", { members: ["shop", "shared", "other"] });
+      write("shop", { zones: [zone("pages"), zone("db")], allow });
+      write("shared", { zones: [zone("wire")] });
+      write("other", { zones: [zone("all")] });
+
+      const { config } = await loadConfig(join(project, "trueup.config.ts"));
+      const reach = config.boundaries.map((rule) => [rule.from, rule.allow.filter((to) => !to.startsWith("shop/"))]);
+      return { reach: Object.fromEntries(reach), grants: config.grants.flatMap(({ grants }) => grants) };
+    });
+
+  it("keeps the other zones out, while a plain name still opens a member to all of them", async () => {
+    const { reach, grants } = await openedBy(["other", { package: "shared", for: ["pages"] }]);
+
+    expect(reach).toMatchObject({ "shop/pages": ["other/all", "shared/wire"], "shop/db": ["other/all"] });
+    expect(grants.map(({ member }) => member), "both forms need a dependency").toEqual(["other", "shared"]);
+  });
+
+  it("is refused when it names no zone of its own, a key nothing reads, or the same member twice", async () => {
+    await expect(openedBy([{ package: "shared", for: ["pages", "page"] }])).rejects.toThrow(
+      "shop opens shared to page, but its own zones are pages and db",
+    );
+    await expect(openedBy([{ package: "shared", zones: ["pages"] }])).rejects.toThrow(
+      "sets `zones` in allow[0], which a package opened to some zones does not read.",
+    );
+    await expect(openedBy(["shared", { package: "shared", for: ["pages"] }])).rejects.toThrow(
+      "shop lists shared more than once in `allow`.",
+    );
+    await expect(openedBy([{ package: "typo", for: ["pages"] }])).rejects.toThrow("shop may reach typo, which is not a member");
+  });
+});
+
 describe("a member that lies inside another one", () => {
   it("keeps its own files, which the outer member's widest zone and its rules never see", async () => {
     const report = await reportForConfig(join(fixtureAt("nested-members"), "trueup.config.ts"));

@@ -7,7 +7,7 @@ import type { ProtectionRule } from "../ports/protection.ts";
 import type { TextSettings } from "../text/claims.ts";
 import type { WordSwap } from "../text/checks/wording.ts";
 import type { ZoneDefinition } from "../zones/model.ts";
-import type { ArchitectureConfig, MemberConfig } from "./model.ts";
+import type { ArchitectureConfig, MemberConfig, ZoneGrant } from "./model.ts";
 
 const ROOT: Record<keyof ArchitectureConfig, true> = {
   assets: true,
@@ -127,11 +127,16 @@ const PROTECT: Shape = {
   keys: { paths: true, except: true, decision: true } satisfies Record<keyof ProtectionRule, true>,
 };
 
-const MEMBER_SETTINGS: Readonly<Record<string, Shape>> = { zones: ZONE, boundaries: BOUNDARY, seams: SEAM, isolate: ISOLATION };
+const GRANT: Shape = {
+  named: "a package opened to some zones",
+  keys: { package: true, for: true } satisfies Record<keyof ZoneGrant, true>,
+};
+
+const EVERYWHERE: Readonly<Record<string, Shape>> = { zones: ZONE, boundaries: BOUNDARY, seams: SEAM, isolate: ISOLATION };
 
 const SETTINGS: Readonly<Record<ConfigKind, Readonly<Record<string, Shape>>>> = {
-  root: { ...MEMBER_SETTINGS, text: TEXT, reviewable: REVIEW, protect: PROTECT },
-  member: MEMBER_SETTINGS,
+  root: { ...EVERYWHERE, text: TEXT, reviewable: REVIEW, protect: PROTECT },
+  member: { ...EVERYWHERE, allow: GRANT },
 };
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>

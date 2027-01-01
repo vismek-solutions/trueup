@@ -15,8 +15,28 @@
     "rules": { "$ref": "config.schema.json#/definitions/rules" },
     "maxFilesPerDirectory": { "$ref": "config.schema.json#/definitions/maxFilesPerDirectory" },
     "allow": {
-      "description": "The other packages this one may import from.",
-      "$ref": "config.schema.json#/definitions/texts"
+      "description": "The other packages this one may import from. A plain name opens a package to every zone.",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          { "$ref": "config.schema.json#/definitions/text" },
+          {
+            "type": "object",
+            "required": ["package", "for"],
+            "additionalProperties": false,
+            "properties": {
+              "package": {
+                "description": "The name of the other package.",
+                "$ref": "config.schema.json#/definitions/text"
+              },
+              "for": {
+                "description": "The zones of this package that may import from it. The others may not.",
+                "$ref": "config.schema.json#/definitions/texts"
+              }
+            }
+          }
+        ]
+      }
     },
     "doorsFromExports": {
       "description": "Reads the public files of the package from the exports in its package.json.",

@@ -154,7 +154,13 @@ const rootOnly = {
   text: textSettings,
 };
 
-const memberOnly = { allow: texts, doorsFromExports: flag };
+const zoneGrant = fields({
+  named: "a package opened to some zones",
+  needed: { package: text, for: texts },
+  extra: {},
+});
+
+const memberOnly = { allow: listOf(either(text, zoneGrant)), doorsFromExports: flag };
 
 const movedTo = (place: string, keys: object): Readonly<Record<string, string>> =>
   Object.fromEntries(Object.keys(keys).map((key) => [key, `move it to ${place}`]));

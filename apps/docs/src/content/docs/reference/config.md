@@ -249,13 +249,13 @@ Every rulebook, your rule files with what they import, the baseline and the hook
 A member is one package inside [a workspace](/concepts/monorepos/) that keeps its own rules.
 
 ```ts
-{ zones: ZoneDefinition[], allow?: string[], boundaries?, seams?, isolate?, rules?, maxFilesPerDirectory?, doorsFromExports?: boolean }
+{ zones: ZoneDefinition[], allow?: (string | { package: string, for: string[] })[], boundaries?, seams?, isolate?, rules?, maxFilesPerDirectory?, doorsFromExports?: boolean }
 ```
 
 These are all the keys a member takes. Every other key stays in the root config, and the run refuses a member that sets one. They stand in [the trueup.yaml of the package](/concepts/monorepos/#what-init-writes-for-each-package). A trueup.config.ts there passes them to defineMember, as the root passes its own to defineConfig.
 
 - **zones** is required, and its patterns count from the package's own folder. So do the ones under isolate.
-- **allow** names the other packages this one may reach. See [what a member may reach](/concepts/monorepos/#what-a-member-may-reach).
+- **allow** names the other packages this one may reach. See [what a member may reach](/concepts/monorepos/#what-a-member-may-reach). An entry with package and for opens one [to some zones only](/concepts/monorepos/#opening-a-package-to-some-zones-only).
 - **doorsFromExports** builds the api zone from the exports field of package.json. See [when that works](/concepts/monorepos/#the-door-is-written-down-twice).
 - **rules** see only this package. See [rules that belong to one package](/concepts/monorepos/#rules-that-belong-to-one-package).
 
