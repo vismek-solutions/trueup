@@ -196,7 +196,7 @@ A pass belongs to the code it was recorded on. When the test file or anything un
 
 ### Finding what nobody promised
 
-A test that names neither a claim nor its feature is not sorted yet. It may check something your application does and no intent file mentions. The command counts these tests and never fails because of them. To see their titles, ask for the list:
+A test that names neither a claim nor its feature is not sorted yet. It may check something your application does and no intent file mentions. The command counts these tests and does not fail because of them, unless you [ask it to](#requiring-a-mark-on-every-test). To see their titles, ask for the list:
 
 ```sh
 npx trueup intents check --results=.trueup-intents.json --unsorted
@@ -217,6 +217,31 @@ test/basket.test.ts
 Look for titles that describe something a user would notice, such as the basket kept for 30 days. If you want the application to do that, write it down as a promise and name the claim in the test. [Mark the others as technical](#marking-a-technical-test).
 
 The list holds only tests from the recorded run. Something the application does without any test does not show up here. When a test file did not load, a line below the count names the file, because its tests are missing.
+
+### Requiring a mark on every test
+
+Once all your tests are sorted, you can keep them that way. Add this flag to the command your build server runs:
+
+```sh
+npx trueup intents check --results=.trueup-intents.json --fail-unsorted
+```
+
+One test without a mark is then enough to fail it. The answer ends with the titles and the way to fix them:
+
+```
+Tests that are not sorted:
+
+test/basket.test.ts
+  keeps a basket for 30 days
+
+1 of 3 tests is not sorted, because it names no claim and no feature. --fail-unsorted makes this an error.
+  fix: put [<intent>/<claim>] in the title, or [<intent>/technical] for a technical test
+1 of 3 claims pass. Nobody has checked whether the tests match the claims.
+```
+
+A mark in the title of a `describe` counts for every test inside it. A test file that did not load fails the command too, because nobody can see whether its tests are sorted.
+
+A new project can start with the flag. In an older one, sort the existing tests first, because the flag makes no difference between an old test and a new one.
 
 ### Looking up one feature
 

@@ -136,6 +136,35 @@ test/extra.test.ts
     ]);
   });
 
+  it("fails for an unsorted test and for a file that did not load once a project asks for it", () => {
+    const strict = (...more: string[]) =>
+      project.ask("check", "--results=results.json", "--fail-unsorted", ...more);
+    expect(strict()).toEqual(project.check());
+
+    project.write("test/extra.test.ts", ADDS_FOUR_WITHOUT_A_CLAIM);
+    project.runTests();
+    expect(strict()).toMatchObject({
+      exit: 1,
+      said: expect.stringContaining(`test/extra.test.ts
+  rounding > goes up
+  goes [down] (skipped)
+
+2 of 5 tests are not sorted, because they name no claim and no feature. --fail-unsorted makes this an error.
+  fix: put [<intent>/<claim>] in the title, or [<intent>/technical] for a technical test
+1 of 3 claims pass.`),
+    });
+    expect(JSON.parse(strict("--json").said).blocked).toBe(true);
+
+    project.write("test/extra.test.ts", 'import "./gone.ts";\n');
+    project.runTests();
+    expect(strict()).toMatchObject({
+      exit: 1,
+      said: expect.stringContaining(
+        "test/extra.test.ts did not load, so its tests are missing here. --fail-unsorted makes this an error.\n",
+      ),
+    });
+  });
+
   it("names a test file that did not load, and no file that failed after its tests were recorded", () => {
     project.write("test/broken.test.ts", 'import "./gone.ts";\n');
     project.write("test/hook.test.ts", FAILS_IN_A_HOOK);
