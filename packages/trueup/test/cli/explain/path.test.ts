@@ -138,6 +138,13 @@ describe("explaining a path before writing it", () => {
     );
   });
 
+  it("says what the zone is for when the rulebook describes it, and nothing about it otherwise", async () => {
+    const described = lines("<zone>domain</zone>", "<zone-description>What a warrant is.</zone-description>", "<may-reach>");
+
+    expect(await saidBy(fixtureAt("activated"), "src/domain/new.ts")).toContain(described);
+    expect(await saidBy(fixtureAt("activated"), "src/ui/new.ts")).not.toContain("zone-description");
+  });
+
   it("says nothing about vocabulary for a zone no seam rule covers", async () => {
     const { output } = await explain("src/shared/other.ts");
     expect(output).toContain("<zone>shared</zone>");

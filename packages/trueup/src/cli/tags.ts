@@ -13,6 +13,9 @@ export const tagged = (name: string, body: string | readonly string[], attribute
 export const items = (values: readonly string[]): readonly string[] =>
   values.length === 0 ? ["none"] : values.map((value) => `* ${value.replaceAll("\n", "\n  ")}`);
 
+export const described = (said: string, description = ""): string =>
+  description.trim() === "" ? said : `${said}: ${description.trim()}`;
+
 export const spoken = (values: readonly string[]): string =>
   values.length < 2 ? values.join("") : `${values.slice(0, -1).join(", ")} and ${values.at(-1)}`;
 

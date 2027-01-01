@@ -31,7 +31,7 @@ const packageVersion = textLike(
 const zone = fields({
   named: "a zone",
   needed: { name: text, patterns: texts },
-  extra: { role: oneOf("wiring", "tests", "api"), shared: flag },
+  extra: { description: text, role: oneOf("wiring", "tests", "api"), shared: flag },
 });
 
 const boundary = fields({

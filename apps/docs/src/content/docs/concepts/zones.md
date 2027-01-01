@@ -81,7 +81,44 @@ The build passes from then on, and your boundaries hold from the first file of t
 npx trueup --prune-baseline
 ```
 
-That command [accepts nothing](/agents/baseline/#when-you-fix-one), so an agent can run it while it fills the zones you planned. The rules themselves stay as you wrote them.
+That command [accepts nothing](/agents/baseline/#when-you-fix-one), so an agent can run it while it fills the zones you planned. The rules themselves stay as you wrote them. Give each planned zone [a description](#saying-what-a-zone-is-for), so the agent knows what you meant it for.
+
+## Saying what a zone is for
+
+A name such as domain can mean something else to everyone who reads it. Add a description, and say in a sentence or two what belongs in the zone and what does not:
+
+```yaml
+zones:
+  - name: domain
+    description: The rules of the shop, such as prices and discounts. No network and no screen.
+    patterns: [src/domain/**]
+  - name: screens
+    description: What a customer sees. It asks the domain for every number.
+    patterns: [src/screens/**]
+```
+
+An agent reads it at the start of a session when you [hand it the whole shape](/agents/instructions/#handing-an-agent-the-whole-shape). It reads it again when it asks where a file belongs:
+
+```sh
+npx trueup explain src/domain/discount.ts
+```
+
+```
+<answer>
+<paths>
+* src/domain/discount.ts
+</paths>
+<zone>domain</zone>
+<zone-description>The rules of the shop, such as prices and discounts. No network and no screen.</zone-description>
+<may-reach>
+* domain
+</may-reach>
+</answer>
+```
+
+- **It helps most in a zone you planned.** While the zone has no file, its description is all an agent can learn about it.
+- **No check judges it.** A description that forbids the network stops nobody. Write a [boundary](/concepts/boundaries/) for what must hold.
+- **Put it in quotes when it holds a colon.** YAML would read the words before the colon as a key.
 
 ## Roles
 

@@ -1,5 +1,5 @@
 import { reachOf, type Homes, type Rulebook } from "../../main.ts";
-import { items, listed, spoken, tagged } from "../tags.ts";
+import { described, items, listed, spoken, tagged } from "../tags.ts";
 import type { FullDirectory } from "./crowding.ts";
 
 export interface Home {
@@ -129,10 +129,15 @@ const reportedLines = ({ reported }: HomeLinesInput): readonly string[] => {
   );
 };
 
+const openLines = ({ homes, rules }: HomeLinesInput): readonly string[] => {
+  const descriptions = new Map(rules.zones.map(({ name, description }) => [name, description]));
+  return items(homes.map((home) => described(placed(home), descriptions.get(home.zone))));
+};
+
 export const homeLines = (input: HomeLinesInput): readonly string[] =>
   tagged("new-file", [
     ...listed("reaches", input.needs),
     ...listed("read-by", input.readers),
-    ...tagged("may-live", input.homes.length > 0 ? items(input.homes.map(placed)) : ["nowhere", ...deadEnd(input)]),
+    ...tagged("may-live", input.homes.length > 0 ? openLines(input) : ["nowhere", ...deadEnd(input)]),
     ...reportedLines(input),
   ]);

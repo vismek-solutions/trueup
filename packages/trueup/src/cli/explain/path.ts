@@ -87,8 +87,11 @@ export const placementLinesFor = (opened: Opened, path: string): readonly string
       return [...listed("may-not-name", sampleOf(names), owner), ...listed("may-not-repeat", sampleOf(literals), owner)];
     });
 
+  const description = config.zones.find(({ name }) => name === zone)?.description?.trim() ?? "";
+
   return [
     ...tagged("zone", zone ?? "none"),
+    ...(description === "" ? [] : tagged("zone-description", description)),
     ...crowdingLines(opened, path),
     ...tagged("may-reach", treeLines(placement.mayReach)),
     ...siblingLines(siblingsIn({ rules: config.isolate ?? [], root, project, path })),
